@@ -317,6 +317,12 @@ pinned". One hit is a STOP before D1, fixed forward through a reviewed PR. A pin
 release is backported to every line that release could roll back to before that line can roll back,
 because a rollback runs the rolled-back tree's own workflow.
 
+**Window open: every P row has its DONE line, read from the runbook's own list** (release D,
+L-D-54). Before the first window dispatch, re-read the runbook's order line and list each P row
+with its DONE evidence (a progress line or a run-record line), never from memory. Release D's
+window opened with P5 (three PR base moves and a package merge) never run, because the progress
+entry was read in place of the runbook's list; a review caught it before a deploy needed it.
+
 ## 6. Records
 
 - **Every time in a record comes from `date -u` in the same command** (release D, L-D-01, then
