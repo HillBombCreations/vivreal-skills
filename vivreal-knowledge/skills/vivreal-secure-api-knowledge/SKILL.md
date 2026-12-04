@@ -104,6 +104,45 @@ tier id is the case to think about: nothing rewrites it when a package folds a t
 - **Two Cognito pools, and an HTTP route binds to ONE.** The `/api/admin/*` routes (count the `Path: /api/admin` events in `cloudformation/`, never quote a number: they sit in `getGroupInformation.yaml` and, for the four admin push routes, `userAndAuth.yaml`) use `MyAdminCognitoAuthorizer`, the dedicated admin pool (`Vivreal-Admin-Identity`, MFA), so a customer-pool token is rejected at the gateway there. **One exception on purpose:** `PUT /api/admin/groups/{groupID}/prospect` takes the DEFAULT (customer pool) authorizer, because the site loader signs in there and sends no `x-user-ctx`; its controller gates on `ADMIN_EMAILS`. Read each event's `Auth` block before assuming the pool. `PUT /api/group/featureFlags` accepts either pool; every other route inherits the customer pool.
 - `iam simulate-principal-policy` on the role (the granted actions `allowed`, a control `implicitDeny`) is only a PRE-CHECK: a simulation evaluates the resource ARN and context keys you hand it, and twice in v7 it passed grants the real call then denied. The proof of a grant is the first real call (`vivreal-infra:vivreal-iam-secrets`).
 
+## Release D (read at the approved head `06dcad9b`; live with step D1)
+
+Written as the state after D1; re-read at `origin/stable` before you act on a row. A row behind a flip says so.
+- **A first build that never finishes** (F682): the instantiation worker's run state is durable on the site
+  (`sites.instantiation.runState`, an undeclared path written with `{ strict: false }`;
+  `src/instantiateTemplateWorker/durableRunState.js`), and every worker write is a compare-and-set on
+  `instantiation.runId` (`firstBuildRun.js`), so a late event, a duplicate, a replaced run or a stopped site writes
+  nothing; build bookkeeping never moves the root `updatedAt`. A new scheduled job, `src/firstBuildTimeout/`, stops a
+  first build past its bound (`rules.js`, the one place the bounds are read, each rule re-applied in its write) and
+  notifies the owner; its alarms start held (`src/alarmVerifier/holdList.js`). "Owner edited" is decided by
+  `src/shared/buildFingerprint.js` comparing what a re-run would overwrite with `instantiation.buildFingerprint`.
+  **The counting rule** (`src/shared/planCountedSites.js`, three twins held equal over one fixture): a site counts
+  toward the plan unless it is a STOPPED first build (failed-family status, never served, born with an address).
+  "Count the group's sites live" now means this rule.
+- **Domain payment retry** (F227): `POST /api/domain/order/retry-payment` (`retryDomainPayment.js`, owner or admin
+  behind `withSiteRole` and the frozen gate) opens a retry card page for a held purchase, dormant until K15 is `on`
+  and the purchase machine starts at `EntryChoice` (K18); it refuses an order under a staff claim (K19), a gate not
+  `ready`, a hold past `closesAt`, or any unsettled earlier attempt. Check K15's value before you rely on it.
+- **Video after the save** (F253): a save stores the original and upserts one conversion job per new video
+  (`queueVideoConversions.js`, `$setOnInsert` only, then `{ v: 1, jobId }`); VR_CMS_API owns the queue, the state
+  machine and the in-place swap. It never fails the save: a failed send leaves the job `queued` for the CMS sweeper.
+- **Menus three deep** (F548): `menuDepth: 3`, `footerColumns: 6`, `footerColumnLinks: 20`
+  (`src/createSites/scripts/chromeStyles.js`); a break answers `MENU_TOO_DEEP` or `MENU_TOO_MANY_LINKS` in owner
+  words (`ownerSafe`), which the AI connection relays.
+- **Smaller** (F645, F666, F713, F724, F778): a block's own switch is counted (`getSites.js`); a site values save
+  confirms against `recentSaves`, so a save whose reply was lost is not refused (`updateSiteValues.js`); the OAuth
+  callback's other profile providers (`oauthCallback.js`); a rebuild's `refresh.state` can be `held`
+  (`siteRebuildRefSchema.js`); the transfer-out audit rows carry `entityType`, `entityId` and `groupID`, so they
+  are written at last (`domainTransferOut.js`).
+- **Upgrade moments** (UPG): `src/upgrades/` owns the registry and the control plane. Tenant routes
+  `GET /api/upgrades/active` (what the app may show, decided here: audience, frequency, holdout, live state) and
+  `POST /api/upgrades/events`; admin routes under `/admin/upgrades` (list, audit, checkouts, `_all`, one piece, its
+  memory and takers). A piece's state is one rule (`effectiveState.js`): the stored `state`, else the registry's
+  shipped default, else `off`. Checkout carries `upgSource`. An old site a swap replaced is hidden while its delete
+  finishes.
+- **A last name is optional** (COG-1 to COG-8): Cognito requires `family_name`, so a one-name account stores `-`
+  (`src/shared/noFamilyName.js`); every member row, answer, audit actor and token says `''` (`ownerFamilyName`).
+  `-` exactly is the placeholder; `-Doe` is a real name.
+
 ## Release C (live 2026-11-24 as v2.33.0; read at the deployed `origin/stable` `7e3c2334`)
 
 The deployed tree equals the approved head `1bd1e017` (#405) first read here except for the version stamps and one doc

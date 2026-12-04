@@ -134,6 +134,26 @@ VR_Client_API is **SAM** (`sam-template.yaml`) with **one explicit API Gateway e
 - **The business time zone is the site's zone (v7.1, owner 2026-10-20).** `getSiteDetails` serves `siteDetails.values.timezone` as the business zone (`groups.timezone`), falling back to the site's own stored value (`src/shared/siteTimeZone.js`). Both go through `canonicalTimeZone`, the rule VR_Secure_API stores a zone with: a link or another case becomes the canonical IANA name, `UTC` is accepted, a fixed offset is refused. Templates spreads the value into `siteData.timezone`, the zone every renderer date falls back to; a zone a page or section sets still wins on that page.
 - **The calendar feed lists occurrences (v7.1).** `/sites/:siteId/feeds/schedule.ics` emits one event per occurrence of a repeating stop, decided by the renderer's own `readStopTiming`, `stopOccurrences` and `scheduleTimezone` from `@hillbombcreations/site-renderer/bindings` (`src/api/site/feeds/_helpers/feedOccurrences.js`), so the feed and the Schedule page agree by construction. Zone chain (`generateScheduleIcs.js`, `resolveTimezone`): the schedule toolbar's zone, the page labels' zone, the business zone, then UTC. Window: 90 days back, 26 weeks ahead, capped at `MAX_STOP_OCCURRENCES` with upcoming occurrences kept first. A repeating stop's end date means "repeat until that date". One-off stops keep the UID they always had. The feed therefore moves with THIS repo's renderer pin, which need not equal Templates': read both lockfiles before comparing page and feed.
 
+## Release D (VR_Client_API read at the approved head `fbc86e24`; live with step D3)
+
+Written as the state after D3; re-read at `origin/stable` before you act on a row.
+- **Purchase by option** (F660, F709, F782): one function, `purchaseOptions(provider, item)`
+  (`src/api/site/_helpers/purchaseOptions.js`), names the options a product is bought by for both read tools and the
+  purchase, so an agent can name only what it was shown (`names` never comes from `usingVariant.values`). The Site MCP's
+  `initiate_purchase` (`src/api/site/tools/initiatePurchase.js`) resolves the provider with the mutex reader (none is
+  `NOT_AVAILABLE` on a paused list, else `NO_PAYMENTS`), checks the product is on this shop's list and `purchasable`,
+  then the option and the quantity (above 3 is `QUANTITY_NEEDS_SITE`), for Stripe and Square alike.
+- **Seasons** (F749): a list read computes `seasonOut` for a product shown as coming back (when, never why) and adds it
+  to the public integration fields; `purchasability.js` reads a product out of season, or one judged with no day, as
+  `out_of_season`, so checkout and the Site MCP refuse it and the refusal names the lines.
+- **Coupon refusals are expected** (F761): the 409 for a code that no longer passes, or whose cap filled before its
+  hold, is an `expectedDenial` (`src/api/tenant/_helpers/coupon.js`): logged at warn, counted by the
+  `UncapturedRefusals` filter, no Sentry event; the status, sentence and body are unchanged.
+- **Square links close on time** (F781): a cart's Square payment link stores `linkClose` (`{ at, kind: 'cart' }`), the
+  close time VR_CMS_API's sweep reads (`squarePaymentLinks.js`).
+- **The site read's fields** (F667): `getSiteDetails` leaves out the portal's save stamps (`lastSave`,
+  `recentSaves`), which nothing under `src/` or in the renderer's agent module reads.
+
 ## Release C (live 2026-11-24; read at the deployed lines: VR_Client_API `origin/stable` `8249a02f` v2.25.0, VR_Client_Auth `origin/main` `8a182057`)
 
 Each deployed tree equals its approved head first read here (Client `3555c68` #145, Client Auth `65f70e3` #34) except

@@ -79,6 +79,16 @@ this public repository.
   unroutable placement still Deny, and no error returns an Allow. A 403 on a valid key during Atlas maintenance was a
   cached Deny before this (`vivreal-knowledge:vivreal-client-stack-knowledge`).
 
+## Release D: a sign-in with no last name (COG-1 to COG-8)
+
+Cognito requires `family_name`, so a one-name Google or LinkedIn profile used to be refused at sign-up. VR_OnCall_Webhook's
+stack `vivreal-cognito-names` (read at its approved head `9ee1bf30`, `cloudformation/CLAUDE.md`) serves two more pool keys
+from one function: `InboundFederation` fills a missing family name with the placeholder `-`, and `PreTokenGeneration`
+turns a stored `-` into an empty `family_name` in every ID token; alarms `vivreal-cognito-names-errors` and
+`-throttles`. Behind it, every reader says `''`: VR_Main_API's `ownerNames` wherever an identity is built, VR_Secure_API's
+`ownerFamilyName` (`src/shared/noFamilyName.js`) on member rows, answers and audit actors, and a last name is optional
+in Settings (COG-7). `-` exactly is the placeholder; `-Doe` is a real name.
+
 ## Debugging 401/403
 
 - **403 (CMS) / 502 (Secure) on a brand-new route** → API Gateway does not know the route. None of CMS, Secure or Client has a catch-all `{proxy+}`, so an unknown path never reaches Express, it falls through to the default IAM-protected resource and the Cognito authorizer never fires. The CMS 403 is SigV4/IAM on that fall-through resource, *not* an auth bug. Fix, CMS (since CMS #266): declare the path and method in the API's route list, `cloudformation/base.yaml` `ExpressApi.DefinitionBody.paths`, with an explicit `security`; never a SAM `Type: Api` event and never a new permission (each function has ONE, scoped to the API's prod stage, so console Test Invoke is refused). Fix, Secure and Client: add the per-route event in the `cloudformation/` fragment or `sam-template.yaml`. Never hand-edit a generated `allRoutes.yaml`. Deploy-config miss; the full CMS checklist is in `vivreal-cms-api-knowledge`. (Main API is exempt, public routes, no gateway authorizer.) See `vivreal-lambda`.

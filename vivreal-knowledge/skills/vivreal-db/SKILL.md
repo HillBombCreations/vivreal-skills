@@ -366,6 +366,18 @@ Main database (`Vivreal`) unless named:
   a new customer site), and each page's `updatedAt` moves only when its content changes (the per-page save guard).
 - Subscriber rows from the checkout tick carry `consentSource: 'checkout'` and `consentRef` (schemas 1.71.0).
 
+## Collections release D adds (read at VR_CMS_API's approved head `d56b47eb`; live with step D2)
+
+- `pickup_reminder_settings` (main database, F711): one document per business, `{ _id: '<groupID string>',
+  pickupRemindersOn, changedAt, offAt }`, no person stored, read and written through the native collection (no Schemas
+  model). **Only a stored boolean `false` is off**; absent, `null`, `"false"` or anything else is on.
+- `video_conversions` (the `Vivreal` database, F253): one job per new video, upserted by `_id` with `$setOnInsert` only;
+  the job document is the truth for the converter's state machine (`queued`, a lease, `done`, `gone`, `failed`,
+  `not_reversible`).
+- `sites.instantiation.runState` and `instantiation.buildFingerprint` (VR_Secure_API, F682): undeclared paths on the
+  site schema, written with `{ strict: false }`; a hydrated document has no getter for an undeclared path, so read them
+  with `.lean()` or the native driver.
+
 ## Known drift (measured 2026-10-15; re-measure before relying on it)
 
 - **The domain orders live in `Vivreal.domainOrders` (camelCase).** The lowercase `domainorders` the old model name produced is gone after VR_Secure_API #231 and its data migration. This is the mongoose collection-name lowercasing trap: always pass `collectionName`, and suspect it whenever a query returns zero rows against a database you believe has data.

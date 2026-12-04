@@ -89,6 +89,31 @@ Every schedule is a classic EventBridge rule (`rate(...)`/`cron(...)`), each ove
 - **`siteRebuildSweeper`, the rebuild a few minutes after a save** (release B B-2, #118 merged as `108b5fae`, live 2026-11-18; `src/handlers/siteDeploy/siteRebuildSweeper/index.js`): every minute, for each live Templates site, it reads the delivery stamp VR_Secure_API's webhook worker leaves on the site's revalidate row and starts ONE bare RELEASE build on `stable` shortly after the newest save, within the owners' caps (per site a day, the tier's monthly budget, the fleet a day; read them in the handler). The nightly `liveRebuildSweep` stays as the net under it. Each build is recorded in `Vivreal.site_rebuilds` (unique index on `appId`, built at BR-16). **The lever is SSM, read every tick** (`shared/siteRebuild/control.js`): `<ssm-prefix>/site-rebuild/mode` (`off`, `shadow`, `on`; missing means off, so a merge changes nothing), `.../allowlist` and `.../paused`. `shadow` logs `would_start` and starts nothing; `on` builds the sites the allowlist names. Release B's pilot (BR-32) and fleet (BR-33) steps turn it on, so read the live mode and allowlist before saying a save rebuilds: while it builds nothing, a save reaches only the instances it revalidated. Its six alarms were created with actions off and switched on in #120 (live 2026-11-19, merge `5db6f7d2`; `vivreal-infra:vivreal-observability`), which also moved `vivreal-route53-registered-domains-near-cap` to 48, 80 percent of the raised registered-domain quota of 60.
 - **Persisted deploy stage status** (#104): `seeding`, `creating_branch` and `creating_app` now write `deployment.status`, `message` and `updatedAt` onto the site document as they broadcast (`src/shared/persistDeployStage.js`), as a compare-and-set that never moves a site backwards; a brand-new site created as `deploying` with no app yet counts as pre-pipeline.
 
+## Release D (read at the approved head `8e71e370`; live with step D5)
+
+Written as the state after D5; re-read at `origin/main` before you act on a row.
+- **A held order's payment retry** (F227): the domain purchase machine starts at `EntryChoice`; an input with
+  `resumeFrom: 'payment'` goes through `ResumeChoice` to `ActivateStripeSubscription`, anything else to the Fail state
+  `UnknownResume`, and every input without it takes the old path from `RecheckAvailability`. Secure starts the resume
+  (`domain-order-<id>-pay-<N>`) only while its retry gate reads `"StartAt": "EntryChoice"` on the live definition, so
+  the K15 flip waits on this deploy. `activateStripeSubscription` names the attempt from the second on (K11).
+- **A first build's `failed` has a third writer** (F682): Secure's first-build timeout job stops a first build past
+  its bound, so `markSiteFailed` and `checkDomainAssociation` are no longer the only writers of a first build's
+  `failed`. Build bookkeeping never moves the site's root `updatedAt`, which the nightly sweep reads.
+- **A held rebuild** (F724): a rebuild the sweeper holds is `held`, with `refresh.heldClass` and `refresh.until`
+  (`cap` for `day-cap`, `month-budget` and `fleet-cap` until the next 00:00Z; `paused` for `fleet-paused`; `failed` for
+  `failed-twice`, until null); a pending record not yet due is judged against the caps it would meet now
+  (`capBlock` in `policy.js`).
+- **Sync rebuilds** (UPG-L5): the sweeper also reads `lastOwnerDeliveryAt` (Secure stamps it on every delivery whose
+  `reason` is not `sync`; Schemas 1.72.0), so a sync start is counted as a sync and an owner's as theirs, and the
+  fleet's count holds both.
+- **Capacity failures** (F750): `markSiteFailed` gives a capacity failure with no `move` the W-16 push
+  (`capacity_hourly`, on our side; `src/shared/amplify/siteCapacity.js`).
+- **Smaller** (F737, F746, F766, F768): every read client sets its attempts and an alarm's datapoint resets as
+  designed (F737); the deploy workflow's test step has `timeout-minutes: 30` and the deploy job 40 (F746, L-C-34);
+  `SCRIPT_POLICY_VALUES` in `expectedState.js` is pinned to Templates' literal `enforce` and `report-only` by `test/unit/script-policy-values.test.js` (F766); an expected-state key
+  the audit does not require is kept (F768, `src/shared/siteState/expectedState.js`).
+
 ## Release C (live 2026-11-24; read at the deployed `origin/main` `87c2ae12`)
 
 Deployed twice in release C under an owner exception to P-one-promote (GO-C-D5-FIXFWD): #121 merged as `03ae7c9b` (tree
@@ -141,7 +166,7 @@ compared file by file with the GitHub compare API on 2026-11-24.
 - Don't rename `checkDomainAssociaion` (typo in state machine + handler).
 - "Render differently for ecommerce vs showcase" belongs in Vivreal_Templates + site-renderer, NOT here (runtime ignores `templateType`).
 - Seed builders + template manifests live ONLY here (`src/shared/seeding/`, `src/shared/templates/`); the old `VR_Secure_API/src/createSites/services/templates` + `buildCollectionGroups`/`buildPages` files no longer exist. VR_Secure_API keeps only integration helpers under `services/HelperFunctions/` and a hardcoded `countExpectedSeeds()` per template, bump that count if you add seeds here.
-- **After a save:** a fresh instance serves the build copy until a rebuild; the site rebuild sweeper builds a few minutes after saves where its lever lets it: whether it builds is the SSM lever, read every tick: `<ssm-prefix>/site-rebuild/mode` (`off`, `shadow` or `on`; missing or anything else is off), `<ssm-prefix>/site-rebuild/allowlist` (`none`, a comma list of app ids, or exactly `fleet:all`) and `<ssm-prefix>/site-rebuild/paused`. A site gets the build only when the mode is `on` and the allowlist admits its app. Read the live values, never this file: `aws ssm get-parameters --names <ssm-prefix>/site-rebuild/mode <ssm-prefix>/site-rebuild/allowlist --query 'Parameters[].[Name,Value]'` (the pilot and fleet steps of release C, FL-4, move them; the parameter semantics are `src/shared/siteRebuild/control.js` in Vivreal_EventHandler); `siteRebuildSweeper` above.
+- **After a save:** since Templates' release D build dates each stored page at its build (F698, `VIVREAL_SEED_DATING`), a fresh instance renders a page older than its 300 s window on its first request instead of answering the build copy as fresh, so the sweeper is not what brings new instances current; the site rebuild sweeper builds a few minutes after saves where its lever lets it: whether it builds is the SSM lever, read every tick: `<ssm-prefix>/site-rebuild/mode` (`off`, `shadow` or `on`; missing or anything else is off), `<ssm-prefix>/site-rebuild/allowlist` (`none`, a comma list of app ids, or exactly `fleet:all`) and `<ssm-prefix>/site-rebuild/paused`. A site gets the build only when the mode is `on` and the allowlist admits its app. Read the live values, never this file: `aws ssm get-parameters --names <ssm-prefix>/site-rebuild/mode <ssm-prefix>/site-rebuild/allowlist --query 'Parameters[].[Name,Value]'` (the pilot and fleet steps of release C, FL-4, move them; the parameter semantics are `src/shared/siteRebuild/control.js` in Vivreal_EventHandler); `siteRebuildSweeper` above.
 
 ## Before you report an absence
 

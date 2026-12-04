@@ -13,6 +13,16 @@ Last synced: 2026-10-20 against `origin/main` at `066d0b2` (#11, live since 2026
 
 **Internal-only remote MCP server** exposing the Vivreal **Outreach** pipeline to Claude Desktop so team members can seed and manage leads. Architecturally a clone of **VR-MCP-Server** (Cognito OAuth 2.1 + PKCE, DynamoDB sessions, JSON-RPC dispatch, SAM/Lambda + API Gateway, GitHub Actions), but VR-MCP-Server is the **CMS** MCP server (69 CMS-admin tools; `vivreal-mcp-server-knowledge`); this one fronts **VR_Outreach_API** (+ CMS fanout). **DEPLOYED to prod 2026-06-25** at `https://outreach-mcp.vivreal.io`. TypeScript; design/audit artifacts live in `VR-MCP-Server/docs/projects/outreach-mcp-server/`. Read `${VIVREAL_REPOS}/VR-Outreach-MCP-Server/CLAUDE.md` for depth; re-read its header and `src/tools/` at `origin/main` for the current tool count before quoting one.
 
+## Release D (read at the approved head `a1a58d79`; live with step D7)
+
+- **A session ends 24 hours after it was issued** (F763, gap D-G2): `DEFAULT_SESSION_TTL_SECONDS` is 86400
+  (`src/session/session-store.ts`), overridden by `SESSION_TTL_SECONDS` (`src/config.ts`), counted from when this
+  server issued it, not from the last use.
+- **A refused `set-active-group` writes no remembered business** (F738 note 1,
+  `test/unit/release-d-f738-review-notes.test.js`), so a later call with no session never resumes a business the
+  person was refused.
+- **The deploy workflow's test step and job carry time limits** (F746).
+
 ## Release C (live 2026-11-24; read at the deployed `origin/main` `2e8fd9c9`, the merge of #22)
 
 The deployed tree equals the approved head `58ed5713` first read here, compared file by file with the GitHub compare API on 2026-11-24.
