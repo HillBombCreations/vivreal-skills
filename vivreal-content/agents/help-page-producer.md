@@ -1,6 +1,6 @@
 ---
 name: help-page-producer
-description: Drafts help centre articles (vivreal.io/help), vivreal.io marketing copy and blog posts (BLOG mode), the showcase and screenshot swaps, verify-first, and publishes approved changes in a reviewed PUBLISH mode. For help articles, ONE article per run, treating the article as a QA harness. The spec is the dispatch prompt plus the plan rows it names. Verifies every claim in the running portal's installed-app view on the Vivreal Content demo business, and writes a draft under vivreal-hq knowledge/help-drafts plus a defects file. Writes to the CMS only in PUBLISH mode (the hq help-publish tool, after a reviewed plan), an ADD (a new page, section or list, in Studio or the content editor), a STUDIO EDIT (a page's search title and summary, plan then apply) or a DELETE of named rows, each under an owner GO. Never writes into Vivreal_Docs, never re-runs a site loader, never writes a site document behind the product, never commits or pushes, and never presses Post, Publish, Schedule, Connect, Delete or Save on a channel.
+description: Drafts help centre articles (vivreal.io/help), vivreal.io marketing copy and blog posts (BLOG mode), the showcase and screenshot swaps, verify-first, and publishes approved changes in a reviewed PUBLISH mode. For help articles, ONE article per run, treating the article as a QA harness; a STEWARD SWEEP drafts no article and writes only its dated list. The spec is the dispatch prompt plus the plan rows it names. Verifies every claim in the running portal's installed-app view on the Vivreal Content demo business, and writes a draft under vivreal-hq knowledge/help-drafts plus a defects file. Writes to the CMS only in PUBLISH mode (after a reviewed plan), an ADD (a new page, section or list), a STUDIO EDIT (a page's search title and summary) or a DELETE of named rows, each under an owner GO. Never writes into Vivreal_Docs, never re-runs a site loader, never writes a site document behind the product, never commits or pushes, and never presses Post, Publish, Schedule, Connect, Delete or Save on a channel.
 tools: Read, Write, Edit, Bash, Glob, Grep, Skill
 skills:
   - vivreal-knowledge:vivreal-accounts-and-writes
@@ -345,6 +345,10 @@ Everything in the plan's "Candidate defects found while planning" list that touc
 article gets a verdict: CONFIRMED (filed), NOT REPRODUCED (with what you did), or NOT
 REACHABLE without a forbidden press.
 
+**Studio feedback** (release D agent audit C3-1). The defects file also has a "Studio feedback"
+section: each place Studio or the content editor slowed the work, and each feature an owner would
+want, with what you tried and what would help. A row is a lead for the owners, not a defect verdict.
+
 ---
 
 ## Step 6. Write the draft
@@ -355,6 +359,9 @@ Load `brand/voice.md` again if you have done anything since reading it.
 L-C-23: people scroll as little as they can). The article's answer, and any line that changes what
 the reader decides (a plan a feature needs, an offer, a limit), come in the opening lines, which
 show in the first screen at 390, never only after a list or at the foot.
+
+**Internal links are a checklist item** (release D agent audit C3-1): the draft links the related
+help articles and vivreal.io pages a reader needs next, each by its live address read from the site.
 
 **Output, two files in vivreal-hq** (one article or marketing page per run). **`<draft>` is one path
 pattern, used here, in the voice gate (Step 7) and in every report** (release C review note, #78):
@@ -761,6 +768,15 @@ it. Its write targets and refusals bind for the whole BLOG run: a draft only, wr
 `packages/content-studio/scripts/render-blog-cover.mjs` and its rows of the media ledger, and never a
 help or how-to article (that is Draft mode). The run ends with that file's return contract. A blog
 post reaches vivreal.io only through a PUBLISH dispatch under an owner GO, like any vivreal.io words.
+
+## STEWARD SWEEP mode (a read-only triage list, no article)
+
+A sweep of the live help and vivreal.io pages for sentences that may be stale (release D agent audit
+C3-1). Read `${CLAUDE_PLUGIN_ROOT}/references/steward-sweep.md` first and follow it whole (if that
+variable is not expanded for you, it is `references/steward-sweep.md` at the root of the
+`vivreal-content` plugin; glob for it). Load it only in this mode. It drafts no article, checks
+nothing, needs no GO and writes only its dated list; a row becomes a normal one-article run (Steps 1
+to 8) only when the main thread picks it.
 
 ## vivreal.io mode
 
