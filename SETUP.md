@@ -59,6 +59,16 @@ claude                   # Claude Code's own sign-in
 Never a shared key, and never a token pasted into a chat. Publishing a package needs `write:packages` as well, and
 only on the machine that publishes.
 
+Then point the browser tool's output folder outside every clone, once per machine, so the Playwright MCP never
+writes `.playwright-mcp/` into a checkout (release D, L-D-04; `shared-standards` `references/browser-tool-output.md`).
+Claude Code reads it when it starts, so it takes effect from the next session:
+
+```bash
+# Windows, in PowerShell: [Environment]::SetEnvironmentVariable('PLAYWRIGHT_MCP_OUTPUT_DIR', "$env:TEMP\playwright-mcp", 'User')
+# macOS / Linux, in your shell profile:
+export PLAYWRIGHT_MCP_OUTPUT_DIR="${TMPDIR:-/tmp}/playwright-mcp"
+```
+
 ## 3. Clone hq and open it
 
 ```bash
@@ -118,7 +128,7 @@ claude plugin install <name>@vivreal-skills --scope user
 Sessions in a repo that declares no plugins get the hooks and skills only from a user-scope install,
 so install the core set at user scope once per machine: `vivreal-principal`, `vivreal-workflow`,
 `vivreal-knowledge`, `vivreal-infra`, `vivreal-agent-review`, `vivreal-db-explorer`,
-`vivreal-sentry`, `vivreal-ops`, `vivreal-product`, `vivreal-cms`, `vivreal-fullstack` and
+`vivreal-sentry`, `vivreal-product`, `vivreal-cms`, `vivreal-fullstack` and
 `vivreal-proxy-factory`. The vivreal-workflow hooks then print the owners' shared rules (hq
 `docs/standards/live-values.md` and `INDEX.md` from hq `origin/main`) into every session and
 subagent. A new owner's machine follows vivreal-hq `docs/ONBOARDING.md` from here.

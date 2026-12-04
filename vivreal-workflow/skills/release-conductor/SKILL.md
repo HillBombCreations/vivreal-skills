@@ -11,7 +11,7 @@ skill is the HOW for the main thread and cites those IDs as `P-<id>`. It never s
 the agent cap, the model, the current release, who runs it and where its state lives are keys of
 `docs/standards/live-values.md`, and the number you act on is the one printed at session start.
 
-It is for whichever thread dispatches agents: the main thread, or a coordinator or
+It is for whichever thread dispatches agents: the main thread, or a
 delivery-orchestrator run. An agent that dispatches nothing does not need it.
 
 ## 1. Before the first dispatch
@@ -22,7 +22,7 @@ delivery-orchestrator run. An agent that dispatches nothing does not need it.
    "last fetched" note, fetch and read them yourself:
    ```bash
    export MSYS_NO_PATHCONV=1
-   git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin
+   GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin
    git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:docs/standards/live-values.md
    git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:docs/standards/INDEX.md
    ```
@@ -97,68 +97,38 @@ exception an owner must approve, never the plan's default.
 
 The cap and its counting rule are P-cap (the live value `agent-cap`, per machine): count every
 running coder, reviewer, researcher, walker, publisher, ledger agent and plan-editing agent, and
-any agent whose own background run is still going. A granted extra slot replaces a freed one, it
-never stacks. A lowered cap never stops a running agent; it applies to the next dispatch. Heavy
-local runs have their own limit (P-heavy-runs), whatever the agent count.
+any agent whose own background run is still going. A resumed agent takes a slot. A granted extra
+slot replaces a freed one, it never stacks. A lowered cap never stops a running agent. Heavy local
+runs have their own limit (P-heavy-runs), whatever the agent count.
 
-**A resumed agent takes a slot** (release B, L-B-19). Sending a finished agent new work with
-SendMessage restarts it, and it counts toward the cap exactly like a new dispatch. Count running
-work, resumed agents included, before EVERY dispatch and EVERY resume, call by call: in a turn that
-makes several calls, recount before each one, never once for the turn. Release B went one over the
-cap twice that way (L-B-19, then L-B-25: two resumes in one turn beside three running agents).
+**The count line, from a fresh agent list read, before every dispatch and every resume** (L-C-07,
+L-D-17). Immediately before each Agent call and each SendMessage that restarts a finished agent,
+read the agent list (ListAgents, or the background task list) and copy the running names from it:
+`running: <n> (<names>) / cap: <the live agent-cap as it stands now>`, plus `/ slot <k>: <purpose>`
+for a slot granted for a purpose. Make the call only when n is below the cap; never count from
+memory, which dropped a running builder and sent a third agent against a cap of 2 (L-D-17).
 
-**The count line, written before every dispatch and every resume** (release C, L-C-07, the third
-repeat: a resume made 4 against a cap of 3, and the resumed builder was stopped with nothing
-written). Before each Agent call and each SendMessage that restarts a finished agent, write the
-line `running: <n> (<names>) / cap: <the live agent-cap as it stands now>` from the agent list, and
-make the call only when n is below the cap. A turn with three calls writes the line three times.
+**Four rules a dispatch most often breaks** (detail and history: `references/slots.md`):
+- **A lowered cap outranks slot-stays-with-piece** (L-D-16): no refill above it, not even a
+  finished piece's own review or fix.
+- **A conditional cap ends with its condition** (L-D-27): test it against what is running before
+  the first dispatch and on every resume; a question offering more slots names the base it adds to.
+- **A slot granted for a named purpose takes only that purpose** (L-D-26, WALKERS-ONLY); any other
+  dispatch into it is asked first, in the same turn.
+- **Zero running is never a resting state** (L-D-35): a turn that ends with no agent running while
+  the release path has a ready step is a slip.
 
-**Recount after each stop, against the cap as it stands then** (L-C-15). A cap can be conditional
-(an extra slot granted only while two walkers run): when the condition ends, the cap drops with it,
-and a dispatch in the same turn counts against the lower number. Closing one of two walkers dropped
-the cap from 4 to 3, and a fourth agent went out in that turn, one over (stopped at once, nothing
-written).
+**A STOP lends its slot, and the release engineer comes back in the same turn the STOP clears**
+(release D, L-D-53). While a STOP waits on a fix, its builder and reviewer use the slots. The
+run-record watch (every STOP, NEED, PROVEN and DONE line) and each agent's completion notice are
+what ping the main thread; on that ping it writes CLEAR and dispatches a fresh release engineer in
+the same turn, with no gap between them. Say this plan to the owners at the STOP (who holds the slot
+now, what will ping, and that the release engineer returns in the turn the STOP clears), so a free
+slot never reads as a stalled release.
 
-**Over the cap by a slip: stop one agent, do not leave it running** (owner amendment to P-cap,
-2026-11-19: "ok so lets stop an agent dont just leace it running"; the hq rule text follows in its
-own PR). Stop the agent whose stop loses the least (one that has written nothing yet, or a read
-whose output is already saved), never a release engineer mid-deploy, and re-dispatch its work when
-a slot frees. This is the only stop the cap allows; it corrects a slip and never makes room for new
-work (item 4 below).
-
-**A slot stays with its piece until that piece is approved** (owner, 2026-11-18, L-B-21). The
-builder, then its reviewer, then the same builder for the findings, then the re-review, until PASS,
-one after another in that one slot; only then does the slot take new work. The walk takes the next
-slot an approved piece frees, and does not wait for the other pieces.
-
-**The slot check (P-release-focus), in the session of the owner who runs the current release**
-(the live value `release` names who). A slot held by an unapproved piece (above) is not free; the
-check decides only a slot no piece holds. Before any dispatch that is not on the release's path:
-
-1. **Is a step on the release path ready with no running agent on it?** A step is a build, a
-   review, a fix, a walk, a release step, or a precondition of one. If yes, that step takes this
-   slot, and the side work waits.
-2. **Does every path step wait on an owner?** Then ask that owner for the GO now (section 4),
-   in the same turn. While you wait, a free slot may take side work: no slot is held empty for the
-   path. The moment a path step can start, it takes the next free slot.
-3. **Does a path step wait on another running agent** (the live walk that follows a release
-   engineer's ship, say)? Hold no slot for it either: it takes that agent's slot when the agent
-   finishes, and the free slot runs post-release work now.
-4. **Never stop a running agent to make room** for new work (P-cap); the one stop is the slip
-   correction above.
-5. **The one exception to items 2 and 3: while a walk runs, one slot is held for its fixes**
-   (release B, L-B-22). A walk's fix has to start while the walker is still running, and item 4
-   means no running agent can make room: on release B the last free slot went to a post-release
-   coder minutes before the walk's first finds, and their builder waited for a slot. From the walk's
-   start to its end marker, the next slot that frees is held for the walk's fix loop, never given to
-   side work; side work takes only the slots beyond it.
-
-Side work, in order (P-idle-slots): the current release's post-release list, then research and
-planning for the next release. **Help and marketing drafting is release work, not after-work**
-(HELP-MKT-IN-PLAN): each page row takes a free slot DURING the release, and only its publish waits
-for the deploy; the steps are `references/help-and-marketing.md`. A repo already in flight runs to approval before any new repo
-starts (P-finish-repo). In the other owner's session, work only the rows that owner claimed in
-the sheet's Assigned to column (P-sheet); never staff the release path unprompted.
+Read `references/slots.md` before the first dispatch of a session: recounting after a stop, the
+over-cap stop, a slot staying with its piece (and working on it while it waits, L-D-30), the
+five-step slot check (P-release-focus) with the slot held for a walk's fixes, and side work order.
 
 ## 3. Dispatch
 
@@ -167,67 +137,40 @@ the sheet's Assigned to column (P-sheet); never staff the release path unprompte
   commands, full authority and any GO in the FIRST prompt, verified premises, a short report,
   done means pushed (vivreal-skills: committed on a local branch, one PR per batch, pushed only
   when ready to merge, P-skills-push-after-review). Pass the live `model` on every dispatch (P-model).
-- **One builder per repo per batch** (P-one-builder): it takes the repo's whole list on one
-  branch and one PR, keeps a progress file, and is resumed with SendMessage rather than replaced.
-  The whole planned PR is built, then reviewed once (P-build-then-review).
+- **One builder per repo per batch** (P-one-builder, BUILD-D-ONE-GO, L-D-11): it takes the repo's
+  whole list on one branch and one PR in one dispatch, keeps a progress file, and is resumed with
+  SendMessage rather than replaced. A plan's parts are an order inside that run, never a dispatch
+  or a review each. The whole planned PR is built, then reviewed once (P-build-then-review).
 - **Route each find at once** to the running builder that owns that repo or area, by
   SendMessage ("after your current commit, do X in the same run, then report once"), including
   work that became ready because a dependency landed (P-route-finds). A new agent only when
-  nothing owns it and a slot is free. In a release's final stretch, P-ship-first decides instead.
+  nothing owns it and a slot is free. In a release's final stretch, P-ship-first decides instead,
+  except for a find in a package whose next version has not published yet, which that version
+  fixes (L-D-48).
 - **Preparing is not dispatching.** After an environment readiness report, launch the agent that
   uses it in the same turn.
 - **Never tell a coder to "consult an expert".** That consumes the coder's own task. Name the
   knowledge skill it should load instead.
-- **A brief names a worktree for every repo it touches, never a clone at the root** (release B,
-  L-B-45; release C, L-C-01, F641). The hq clone IS an owner's own checkout, and so is every clone
-  beside it: on 2026-11-20 three agents ran a read-only fetch or command in the hq clone although
-  the same brief said to run nothing there, and on 2026-11-21 three more (a fetch, a worktree add
-  and remove, a `git show`). Every brief names the worktree path under `$VIVREAL_REPOS/_wt/` for each
-  repo (for hq reads, `$VIVREAL_REPOS/_wt/hq-main`), made by the main thread before the dispatch when the
-  repo has none, and says plainly that nothing runs in a clone. The vivreal-workflow owner-checkout
-  guard refuses a subagent's command in one (shared-standards, "Path resolution").
-- **The main thread runs nothing in an owner's checkout either** (release C, L-C-11, a repeat of
-  L-B-45). The guard lets the main thread through, so this one is a habit: on 2026-11-23 the main
-  thread ran a read-only `git status` in the hq clone to see whether a file had local edits. Ask the
-  owner instead, or copy the file to your scratch folder (a `cp` started from that folder) and
-  compare `git -C "$VIVREAL_REPOS/_wt/hq-main" hash-object <the copy>` with
-  `git -C "$VIVREAL_REPOS/_wt/hq-main" rev-parse origin/main:<path>`.
-- **A renderer publish brief scopes its fleet diff to the affected sites** (P-template-validate and
-  P-fleet-diff as amended, release C lesson L-C-03). A read of each site's composed sections picks
-  the sites whose pages draw a changed component; the report shows that list, how it was read, and
-  one unaffected site as a control. A change whose rows reach every site (a Templates batch) still
-  renders and builds every site. `vivreal-workflow:package-publisher` carries the steps.
-- **Briefs for a screen name the owners' UI rules** (release B, L-B-46). A design, review or walk
-  brief that touches a portal or customer-site screen names `vivreal-knowledge:vivreal-portal-knowledge`
-  `references/ui-rules.md` and what each agent owes against it: `vivreal-principal:designer` reads it
-  in full, cites the rule ids per screen and checks its recurring misses; `vivreal-principal:reviewer`
-  runs its UI-rules row (artifact rubric 4a for a design, workflow item 2a for a diff);
-  `vivreal-product:qa-walker` gives every changed screen a rules row in the walk plan. A
-  `vivreal-product:regular-user` brief never names the rules (it must stay naive); it asks for the
-  screen's title, the view and a screenshot with each confusion, so the reviewer can map it. Release
-  C's designs applied the rules only because each brief asked by hand.
-- **Content adds go through the product's own screens** (P-content-through-ui). A new help page, a
-  blog post or a collection item is added in Studio or the portal's content editor by an agent
-  acting as an owner would, signed in as `vivreal-knowledge:vivreal-accounts-and-writes` says, under
-  the owner's GO quoted in its dispatch; for a help or vivreal.io page that agent is
-  `vivreal-content:help-page-producer`. Brief a one-off database script
-  (`vivreal-workflow:ops-one-shot`) only for a step those screens cannot do, and name that step and
-  why in the brief.
-- **A help producer's PLAN revision may be a resume; every PUBLISH APPLY and every ADD is a fresh
-  dispatch** (release B, L-B-39) whose first prompt quotes the owner's GO verbatim (P-go-form) and
-  pins the reviewed plan's sha256. A GO relayed into a resumed producer is refused by design, as a
-  release engineer's is (section 7). Ask a producer to fold review notes only BEFORE the review
-  that passes its plan: a fold after it makes a new plan sha, which that pass no longer covers, so
-  a delta review is owed before any APPLY.
-- **Every WSL step in a brief starts by changing into the worktree** inside one quoted login-shell
-  command, `wsl.exe -e bash -lc 'cd /mnt/<drive>/<clones>/_wt/<worktree> && <command>'`. A bare `wsl ...`
-  runs in the folder the Bash call reset to, which is often an owner's own checkout, a plain
-  `bash -c` (several briefs on 2026-11-17) runs the Windows npm, and without `-e` an outer shell
-  expands every `$` there first. A brief puts a long step in a script file, and for a worktree WSL
-  git cannot read it names a clone made from a
-  `git bundle` on WSL's own disk, never a Windows install as the fallback (two slips on 2026-11-17).
-  The rest (prove Linux node first, which needs the vivreal-skills `SETUP.md` WSL step, and
-  `setsid -f`) is in `vivreal-workflow:shared-standards`, `references/wsl.md`.
+- **Every brief also carries** (detail: `references/dispatch.md`): a worktree for every repo it
+  touches, never a clone (L-B-45, L-C-01), and the main thread runs nothing in one either (L-C-11);
+  the dev docs the change touches, from `docs:impact`, as a map to verify (L-D-13); a progress
+  file the agent appends to row by row, summaries last (L-D-02); a handshake that is a file or a GO
+  in the brief, never "message the main thread" (L-D-33); a size its context can finish (L-D-34);
+  no command that prints a credential (L-D-46); a named demo business checked absent from the live
+  data, for a mockup (L-D-08); the owners' UI rules, for a screen (L-B-46); every WSL step changing
+  into the worktree first.
+- **A plan goes to review only when complete** (PLAN-DONE-BEFORE-REVIEW, L-D-29): designs drawn,
+  reviewed and owner-approved, then folded, then ONE review; a fold brief asks for every passed
+  line kept verbatim and a size report per changed section (L-D-44).
+- **A renderer publish brief scopes both gates to a sample** (SAMPLE-SITES-CONFIRMED, L-D-32,
+  L-D-39): a handful of affected sites plus one control for the render diff, the Studio gate on
+  the candidate for the kits that draw a changed part plus one control, never a baseline run and
+  never every site; one real-browser probe for a new placement (L-D-47). Steps:
+  `vivreal-workflow:package-publisher`.
+- **Content adds go through the product's own screens** (P-content-through-ui), by an agent acting
+  as an owner (for a help or vivreal.io page, `vivreal-content:help-page-producer`), and a
+  producer's PUBLISH APPLY or ADD is a fresh dispatch quoting the GO and the plan's sha256 (L-B-39);
+  its PLAN needs no GO (L-D-09). Detail: `references/dispatch.md`.
 
 ## 4. Owners
 
@@ -251,6 +194,12 @@ the sheet's Assigned to column (P-sheet); never staff the release path unprompte
   dialog only for what the release path needs next (a GO, a STOP decision); put every other question
   (backlog placement, next-release scope) in the session's report or the release state, and
   keep the slots working while it waits.
+- **At "stepping away", ask everything at once, then decide** (release D, L-D-05; its P- rule
+  text comes by its own reviewed hq PR). When an owner says they are stepping away, put every
+  foreseeable question in ONE dialog now, with standing delegations offered (take the recommended
+  option, reviewed mockups approved, small GOs), then never block on a single question again:
+  decide by the recommendation and record each call in the release state with its time. Two single
+  questions in a row after "stepping away" had the owner answer each by hand.
 - **Words need no owner sitting** (owners, Justin 2026-11-21T00:51:53Z, L-C-02; its hq
   `docs/standards/process.md` row comes by its own reviewed hq PR). Owner-facing words (screens, emails, help pages, a design's lines) are
   approved by a voice pass against hq `brand/voice.md` (`vivreal-product:marketing-auditor`) plus
@@ -277,7 +226,15 @@ the sheet's Assigned to column (P-sheet); never staff the release path unprompte
 
 - **A reviewed walk plan first** (P-walk-plan): every change in the release maps to a row with
   preconditions, steps, the expected result, a REFUSE check and the view, and every blocker is
-  cleared before the walk GO. Walk the exact flows before any recording (P-walk-before-footage).
+  cleared before the walk GO. **Every row that tests click, focus, touch or keyboard behaviour has a
+  WebKit (Safari) leg**, and Firefox on macOS where the behaviour is a platform convention
+  (WEBKIT-WALK-LEGS, L-D-38): a Chromium-only walk passed a pick that every Safari user lost, so
+  a walk plan without those legs is not ready for review.
+- **Dry-start the stack before asking for the walk GO** (release D, L-D-18), a named walk
+  precondition: start the full stack once on the walk heads exactly as the walk will run it
+  (production builds, every site and every flag), read `probe` 0 and every service ready, then stop
+  it. Release D proved its harness on a smoke run only, and the walk stopped three times before its
+  first row (about four hours). Walk the exact flows before any recording (P-walk-before-footage).
   A row that needs a Sentry event (the local portal sends none) or a Stripe event in key mode
   (`stripe listen --forward-connect-to` forwards only connected accounts' events) is planned not
   walkable (NW) with its named proof, or given a harness path, before the walk GO (release C,
@@ -299,7 +256,9 @@ the sheet's Assigned to column (P-sheet); never staff the release path unprompte
   4. **After the last row** (the walker's `## WALK PASS 1 COMPLETE` line), every approved fix moves
      into the stack together, in one restart, then one walk over every failed row and the rows each
      fix's rerun list names (`vivreal-workflow:vivreal-writing-plans`, "The walk plan and its fix
-     loop"), repeated until every row passes.
+     loop"), repeated until every row passes. The fix plan folds what has landed while the walk
+     runs (L-D-30), and goes to review only once every design and mockup it needs is approved and
+     folded (L-D-29).
 - **A walk brief copies the plan's NW list for its lanes, word for word** (release C, the part 10
   brief named two rows the plan makes not walkable locally). Never retype or summarise it.
 - **The stack starts detached** (release C, H-P10-1: a usage limit cut the walker's background
@@ -329,8 +288,9 @@ the sheet's Assigned to column (P-sheet); never staff the release path unprompte
 - **From the walk's start to its end marker, the next slot that frees is held for its fixes,**
   never given to side work (section 2, item 5); the walk itself never waits for it.
 - **Watch the defects file, keep the machine awake, and clean up after the walk**: the steps are
-  `references/walks.md` (the defects watch and its re-arm, done files, helpers and watch pipes, the
-  keep-awake, the restart handshake). Read it before arming the first watch.
+  `references/walks.md` (the harness in hq `packages/fleet-ops/e2e-local/walk/`, the defects watch
+  and its re-arm, one message at a time to a running walker (L-D-28), done files, helpers and watch
+  pipes, the keep-awake, the restart handshake). Read it before arming the first watch.
 - **Keep the walk's known errors off the Sentry quota:** add the project's IP inbound filter for
   the walk machine before the walk, and remove it after.
 - **Warn the owners before a walk's refusal and membership rows, and read Sentry right after**
@@ -349,8 +309,27 @@ the first deploy to the last lane's end, no shared lock held across another lane
 dispatches with `HANDOFF` lines, ghost runs listed and watched, an alarm paused only between two
 verifier runs, and no site deleted while its deploy runs.
 
+**W0: every tool a deploy workflow downloads is pinned** (release D, L-D-52). Before D1, grep each
+deploy workflow the run will use, on its deploy line, for an unpinned download (`get-cli`,
+`install.sh`, `@latest`, a `curl` piped to a shell, an action at a branch), with the command in
+`vivreal-infra:vivreal-deploy-proof`, "Before the deploy: every tool the workflow downloads is
+pinned". One hit is a STOP before D1, fixed forward through a reviewed PR. A pin added after a
+release is backported to every line that release could roll back to before that line can roll back,
+because a rollback runs the rolled-back tree's own workflow.
+
+**Window open: every P row has its DONE line, read from the runbook's own list** (release D,
+L-D-54). Before the first window dispatch, re-read the runbook's order line and list each P row
+with its DONE evidence (a progress line or a run-record line), never from memory. Release D's
+window opened with P5 (three PR base moves and a package merge) never run, because the progress
+entry was read in place of the runbook's list; a review caught it before a deploy needed it.
+
 ## 6. Records
 
+- **Every time in a record comes from `date -u` in the same command** (release D, L-D-01, then
+  L-D-07 three more times: a habit note did not hold). A record script takes its time as an
+  argument filled by `$(date -u +%Y-%m-%dT%H:%M:%SZ)` in the same command line; a sheet cell that
+  carries a time is written only after a `date -u` call in the same turn. Never type an "as of" time
+  from memory.
 - **Release state** (P-release-state): `progress.md` on the branch the live value `release-state`
   names, with a `## Lessons` list. Pull before you write it and push right after; both owners'
   sessions write it. Keep a checkpoint current so a lost session costs a status check, not work.
@@ -382,6 +361,12 @@ verifier runs, and no site deleted while its deploy runs.
 - **A "stalled" notice describes the output stream, not the process.** Before relaunching, check
   the agent list and the agent's working directory for new writes; a relaunch beside a live
   agent in the same directory races it toward the same irreversible step.
+- **Before the first dispatch after a resume, test every conditional cap against what is
+  running** (L-D-27, section 2); a cap whose condition has ended is the base cap.
+- **A resume message restates the whole remaining list** (release D, L-D-12). A portal builder
+  resumed after a usage limit opened its PR with about a third of the batch unbuilt and reported
+  done. The message names every unbuilt row from the builder's progress file and says the PR opens
+  only when every row is built, bar a row blocked by a named outside input.
 - **Resume a rate-limited agent with SendMessage**, never a duplicate dispatch, and count it first:
   a resumed agent takes a slot (section 2). An agent cut off
   by a usage limit while the live `model` changed is re-dispatched fresh on the current model from
@@ -397,6 +382,10 @@ verifier runs, and no site deleted while its deploy runs.
   write after a STOP (a merge, a fix-forward PR, a deploy, a promote) is a FRESH dispatch whose first
   prompt quotes every GO it relies on verbatim (P-go-form), including the GOs of the first
   dispatch; a release engineer declines a write asked for in a resume message, rightly.
+- **A cleared STOP and the fresh release-engineer dispatch are one turn** (release D, L-D-53). When
+  the ping arrives (the run-record watch or a completion notice), the main thread writes CLEAR and
+  makes the fresh dispatch, quoting every GO, in that same turn; section 2 has the slot plan the
+  owners hear at the STOP.
 - **The same holds while it runs** (release B, L-B-24). A GO that widens a RUNNING release
   engineer's timing, scope or proof (a waived gate, a dropped watch) is never sent by message: it
   declines it and stops. Ask it to stop at a safe point (or let it reach one), then make a fresh
@@ -420,7 +409,9 @@ verifier runs, and no site deleted while its deploy runs.
     `inventory:connections` and `inventory:dependencies`) ONCE, as its last step; never ask for a
     re-run mid-pass, and never forward another agent's regenerated tables as a trigger (they are a
     cross-check). Release C's pass ran three regenerations of over 20 minutes each and took close to
-    three hours (L-C-38).
+    three hours (L-C-38). The connections table tool now reads AWS with a 60 s deadline per read, six
+    at a time, and a timed-out read voids the run by name (release D, F697); never merge a change
+    to it while a regeneration runs (L-C-40).
   - **Skills** (`SK:` rows, P-post-release-skills): re-sync the skills and tighten agents from the
     release's slips; skills changes are reviewed on a local branch and pushed as one PR only when
     ready to merge (P-skills-push-after-review).
@@ -436,7 +427,9 @@ verifier runs, and no site deleted while its deploy runs.
 1. **Classify it:** an owner rule (P), a repo trap or fact (T), an agent behaviour (A), a
    main-thread playbook step (O), a run note, session state (S) or something personal (U).
 2. **Send it home now,** by a reviewed PR (for vivreal-skills, the current batch's PR): an owner rule to hq `docs/standards/process.md` and
-   `INDEX.md`; a trap to its vivreal-skills knowledge skill, `shared-standards` or the anti-pattern
+   `INDEX.md`, ALWAYS by a reviewed hq PR, never pushed to hq `main` the way a live value is
+   (release D, L-D-37: a rule and a budget raise went straight to `main` by copying an older
+   direct rules commit; only a one-line live value goes direct, section 10); a trap to its vivreal-skills knowledge skill, `shared-standards` or the anti-pattern
    catalog; agent behaviour to that agent's definition; a playbook step to this skill (skills
    changes go on the current batch's local branch, take a definition review, and ship in that batch's
    one PR, pushed only when ready to merge, P-skills-push-after-review). A run note goes to hq
@@ -457,7 +450,8 @@ verifier runs, and no site deleted while its deploy runs.
 
 **The owner's words take effect in this session at once; the commit carries them to every other
 session.** Only a key in `live-values.md`, and only on an owner's words taken per P-go-form. It is
-the one exception to P-review-every-change: a direct one-line commit to hq `main`. Run it in a kept
+the one exception to P-review-every-change: a direct one-line commit to hq `main`. Nothing else
+goes direct, a rule or a lint budget included (L-D-37). Run it in a kept
 hq worktree at `origin/main`, never an owner's checkout. Nothing to install: the lint and its tests
 have no dependencies.
 
@@ -466,7 +460,7 @@ export MSYS_NO_PATHCONV=1
 W="$VIVREAL_REPOS/_wt/hq-live-values"
 test -e "$W/.git" || git -C "$VIVREAL_REPOS/_wt/hq-main" worktree add --detach "$W" origin/main
 # One chain: a dirty worktree stops it here, before the checkout can carry the edit along.
-test -z "$(git -C "$W" status --porcelain)" && cd "$W" && git fetch origin && git checkout --detach origin/main
+test -z "$(git -C "$W" status --porcelain)" && cd "$W" && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin && git checkout --detach origin/main
 # Edit the ONE line of that key inside the live-values markers, keeping `- <key>: <value> | <source>`.
 npm run standards:lint
 node --test "packages/fleet-ops/standards-lint/test/**/*.test.js"
@@ -490,7 +484,8 @@ failed. This session keeps the new value meanwhile. Then restore the file you ed
 prints nothing, so the kept worktree does not block the next flip; only the session that made the
 edit restores it (P-shared-checkout). Otherwise commit with the subject
 `live-values: <key> <new value>` and the body `Owner: "<exact words>", <Justin|Hunter>, <ISO time>`,
-push with `git push origin HEAD:main`, and prove it: `git ls-remote origin refs/heads/main` equals
+push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push origin HEAD:main`, and prove it:
+`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/main` equals
 `git rev-parse HEAD`. A rejected push: fetch, check out `origin/main` again, re-apply the line,
 re-run the three checks, never force. The standards-lint workflow then runs on the push; a red run
 is reverted by the same recipe. No `npm test` and no `npm ci`: a one-line edit inside the live

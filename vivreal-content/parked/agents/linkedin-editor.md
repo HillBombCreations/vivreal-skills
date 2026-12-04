@@ -34,7 +34,7 @@ color: blue
 
 ## Workflow
 
-Same skeleton as `short-form-editor` (coverage check → recorder dispatch, or
+The parked short-video editor's skeleton (coverage check → recorder dispatch, or
 `needs_footage` when the job carries a session manifest path, which means the
 director already owns the browser session → style DNA → self-check → render →
 review folder), with these differences:

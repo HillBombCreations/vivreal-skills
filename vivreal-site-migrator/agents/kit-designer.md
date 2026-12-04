@@ -72,7 +72,14 @@ device the exemplar doesn't have.**
    - **Distinct fictional brand + persona** (never the exemplar's or another template's identity):
      a brand name (+ 2 alternates) and any persona the kit needs (e.g. a "Meet the Maker" chef),
      flagged as invented and needing blessing.
-   - **Theme:** the exemplar's palette/type as fleet-safe `theme` tokens + `motionPreset`.
+   - **Theme:** the exemplar's palette/type as fleet-safe `theme` tokens + `motionPreset`. **Store
+     a real border colour measuring at least 3:1 on the kit's grounds** (release D, L-D-23 (8);
+     UI-F8): Templates can define `--border` and `--accent` as non-colours, so a field with no stored
+     border colour shows no outline. Every decorative colour the kit leaves unset falls back to its
+     brand colours (BRAND-FALLBACK), never a fixed neutral.
+   - **No offset or stagger by default** (release D, L-D-19, L-D-22 (7)): a card-grid stagger or
+     layout offset is proposed only when the exemplar uses it and it reads well with the kit's real
+     card count, as a GATE-1 choice with a screenshot, never added silently (UI-F6).
 
 6. **Write the design brief** at
    `docs/projects/industry-example-site-templates/HANDOFF-<VERTICAL-N>.md`, following the

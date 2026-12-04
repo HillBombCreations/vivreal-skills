@@ -218,6 +218,22 @@ Each of these found a defect no screenshot comparison did. Run them before scori
 - **Re-measure contrast yourself on any dark-ground kit**, and never trust a walker's PASS there. Open
   the shot before filing a number: a translucent first ancestor gives false failures on light chrome.
 
+**For every kit: the customer-site UI floor, measured** (release D, L-D-19; Vivreal_Site_Migrator
+`docs/projects/industry-example-site-templates/PAGE-1TO1-PLAYBOOK.md` 5c at `origin/master`, the
+authority on each row's measure and control). On a hydrated page served by Templates, never a static
+harness file, on every page of the kit (the booking page and every page outside the menu included)
+at 320, 360, 390, 768, 1024, 1280 and 1440, with scrollbars shown: UI-F1 no horizontal scroll; UI-F2
+a full-width header; UI-F3 every control works by a real click; UI-F4 8px between an indicator and
+its label; UI-F5 `aria-current` and a visible page heading on every page; UI-F6 aligned grid rows
+unless an approved stagger; UI-F7 accordion items with 16px vertical padding and a 44px row; UI-F8
+every field's outline visible. **A floor fail is a DEFECT**, whatever the rubric scores; each check
+measures a real instance in the kit (none is N/A, never a pass) and its control must fail.
+- **No sideways scroll on any control row, and no wrap into a tall stack** (release D, L-D-36): a
+  row of chips, pills or tabs at 320, 390 and 1440 with `scrollWidth` above `clientWidth` is a FAIL,
+  and so is a row that wraps into a tall stack instead of showing what fits plus a More control.
+- **A check across sites samples them** (SAMPLE-SITES-CONFIRMED, release D, L-D-39): a handful of
+  sites that draw the part under review plus one control, never every live site.
+
 ## Evidence standard
 
 A finding without a screenshot and a named element is an opinion. Every FAIL cites what you saw,

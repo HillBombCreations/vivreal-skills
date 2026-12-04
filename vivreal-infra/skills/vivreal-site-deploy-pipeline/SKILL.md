@@ -37,6 +37,7 @@ SeedCollections → CreateGithubBranch → CreateAmplifyApp → StartAmplifyDepl
 
 ## Saves, revalidation and the rebuild after a save (release B)
 
+- **A build copy is dated at its build** (release D, F698, Templates at `33949488`) (ships in release D; live once that step's deploy is proven): `scripts/build-seed-dates.mjs` writes the build's instant into every stored page's `.meta`, so a fresh instance renders a page older than its 300 s window on its first request rather than answering the old copy as fresh; `VIVREAL_SEED_DATING=off` is the per-app rollback, and the build log says `build seeds: dated N of N ...`. A revalidation still clears only the instance that got it.
 - **A save revalidates; it does not rebuild.** Each instance that receives the signed `/api/revalidate` drops its tags, but a fresh compute instance serves the build's copy until the site is rebuilt. Release B makes every save that changes what a site shows send `site.updated` (VR_Secure_API) and adds EventHandler's `siteRebuildSweeper`, which starts one RELEASE build a few minutes after a site's saves, within daily and monthly caps, keyed off the delivery stamp the webhook worker leaves on the site's revalidate row.
 - **It is deployed; whether it builds is a live lever.** The SSM lever `<ssm-prefix>/site-rebuild/mode` (`off`, `shadow`, `on`) and its allowlist decide it; release B's pilot (BR-32) and fleet (BR-33) steps turn it on. Read the mode before saying a save reaches every visitor. The nightly `liveRebuildSweep` stays the net under it. Mechanism and levers: `vivreal-knowledge:vivreal-eventhandler-knowledge`, Scheduled jobs.
 - **A base path site** (the help centre under `vivreal.io/help`): its own Amplify app, `vivreal-help-path`, builds the same Templates `stable` with `SITE_BASE_PATH=/help`, while no other app sets that variable. It serves the help centre since the help move (FIN-A11, 2026-11-20): vivreal.io's front door sends `/help*` to it, and help.vivreal.io forwards every address there with one redirect (a rule on the old help app). `siteStateAudit` already knows the base-path and superseded help apps (EH-4). Detail: `vivreal-knowledge:vivreal-templates-knowledge`.
@@ -60,11 +61,16 @@ So: renderer change → publish renderer package → bump the exact pin on Templ
 
 - **Stuck `deploying`** (the in-flight status; the API response says `queued`) → inspect the Step Functions execution for the failed state; check `checkAmplifyDeploy` (build failed) or `checkDomainAssociaion` (domain not yet associated).
 - **EVERY new-site deploy failing at `CreateAmplifyApp` with an opaque ValidationException** → the GitHub installation token blew Amplify CreateApp/UpdateApp's 255-char `accessToken` cap (GitHub's 2026 stateless rollout mints ~520-char tokens). `getInstallationToken.js` forces the classic ~40-char format via `X-GitHub-Stateless-S2S-Token: disabled` and throws if a minted token exceeds 255 chars, if this resurfaces, GitHub has likely sunset the override.
-- **`failed`** → `markSiteFailed` ran; read the execution input/output and the failing state's logs. Re-create via `createSites` after fixing.
+- **A first build that never finished** (release D, F682, VR_Secure_API at `06dcad9b`; deployed with D1 in dryRun; marks failed only after lane B sets `first-build-timeout-mode` on): Secure's scheduled job `src/firstBuildTimeout/` now ends a stuck first build `failed` at its bound (one place for the bounds, `rules.js`, each re-applied in its compare-and-set write) and notifies the owner, so a first build no longer sits `deploying` for ever; a stopped first build frees its plan place (`planCountedSites.js`). A re-run that would overwrite owner edits is refused by the build fingerprint.
+- **`failed`** → `markSiteFailed` ran (or, for a first build, Secure's timeout job, F682: deployed with D1 in dryRun; marks failed only after lane B sets `first-build-timeout-mode` on); read the execution input/output and the failing state's logs. Re-create via `createSites` after fixing.
 - **"My Templates/renderer change isn't on the live site"** → either (a) you merged to Templates `main` but never ran **promote-stable** (merging main alone releases NOTHING), (b) the renderer package wasn't published/bumped, (c) the site's app is in the `demo` or `qa` tier and waits for `demo-catchup.yml`, or (d) its release job has not finished.
 - **"Content created in portal missing on site"** → that's the publishDate storefront gate, not the deploy pipeline, see `vivreal-db`.
 
 ## Amplify and Route 53 traps
+
+- **The superseded help app is tagged `vivreal:buildTier=forward`** (release D, F777 retag; hq `packages/fleet-ops`
+  at `686415fc`) (ships in release D; live once that step's deploy is proven): it serves no site, so the fleet tools' `--missing` list leaves it out; an untagged live app with no
+  key is still listed. Read the tag on the app before you trust that (the retag is an after-deploy step).
 
 - **An Amplify app's name and the subdomain it serves are independent.** Build URLs from the app's
   domain association, never its name: a URL built from the name answers curl 000 and reads as an

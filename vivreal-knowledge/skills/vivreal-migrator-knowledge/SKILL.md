@@ -93,6 +93,33 @@ The package runs inside VR_Secure_API's `instantiateTemplateWorker` in productio
   authoring overlays, its reviewer counted 11, and 7 shipped.
 - **Fixed kits reach the picker only when republished.** A kit fixed on master stays as published in the registry row until its republish (release B's BR-34 for the kits these checks caught): a picker instantiation before that runs the OLD blueprint. Read the row's blueprint, never assume master is what a new site gets. The republish is staged by `vivreal-site-migrator:kit-stager` (an owner GO: new content-hash prefixes in the template store, the Studio pack, every object proven, the row move dry-run only), then the row move under its own GO.
 
+## Release D (read at the approved head `1eeaa91e`, Vivreal_Site_Migrator #110)
+
+Re-read at `origin/master` before you act on a row. Each rule is held by a committed test named here.
+- **The kits pin the published engine** (KC-1): `@hillbombcreations/site-renderer` is pinned EXACTLY in the root
+  devDependencies, and `tests/kit-pages-draw-on-day-one.test.js` measures the kits' served pages on that engine,
+  refusing any other version, a range, a link or a changed dist byte. Move the pin, its lockfile entry and KC-1's
+  recorded digest together in one PR. `npm ci` needs a token that reads the org's packages.
+- **Every kit page draws on day one** (F815-K, F820): with every list treated as empty, a page with no words of its own
+  fails KC-1 unless it is policy-shaped; a content or credits page keeps one short line from the kit, worded true
+  with any mix of photos (no kit needs a visible photo credit; both photo licences need no attribution).
+- **Every product page that can sell stores `addToCart`** (F655, `tests/kit-product-page-sells.test.js`, no kit exempt) (ships in release D; live once that step's deploy is proven):
+  the standard product page draws its buy box only when the stored detail list names it.
+- **Resale words are true** (F771, F772): a resale item carries no button label, and the related row's labels are
+  the ones DS-24 chose (`tests/kit-resale-items-carry-no-button-label.test.js`, `kit-related-labels-are-true.test.js`).
+- **Sample dates stay current** (F651, `tests/kit-dated-lists-meet-both-movers.test.js`): a kit's dated list must meet
+  both movers, the seed worker (`sampleDates.js`, a list whose stored `type` is `events` or `schedule`) and the portal's
+  try page (`rebaseSampleDates.ts`, an item with an ISO `start` or `startDate`, or a page that draws it as dates).
+- **Venue facts are examples** (F740): every capacity or parking line in the venue kits starts "Example text."; the
+  docs quote the test commands with the network guard's `--require` (F160).
+- **Every browser a test or a capture opens is muted** (F703, P-mute-audio: `tests/browser-launches-are-muted.test.js`).
+- **"Default-absent" is proven against live data** (L-D-22 (4)): a read-only count of live site documents holding the
+  field, beside a known-present field as the control, then a hydrated Templates diff of a real site; authoring captures
+  prove nothing about live sites.
+- **The customer-site UI floor** (L-D-19; `PAGE-1TO1-PLAYBOOK.md` 5c, UI-F1 to UI-F8, and `docs/template-flow.md`): a kit
+  clears it on a hydrated page served by Templates, at seven widths, before any owner sees it; a fail is a DEFECT
+  (`vivreal-portal-knowledge` `references/ui-rules.md` section 15).
+
 ## Release C (merged 2026-11-24; read at `origin/master` `535f3daa`, the merge of #103, site loader 0.10.0)
 
 The merged tree equals the release C head `431fc5b` first read here, compared file by file with the GitHub compare API on 2026-11-24.

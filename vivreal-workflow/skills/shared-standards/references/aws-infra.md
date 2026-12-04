@@ -66,7 +66,7 @@ workflow is enabled.
 - `rollback.yml` (dispatch-only) moves `stable` back to a prior `v*` tag and yanks it
   (`yanked-vX.Y.Z` tags stop a later promote re-deploying that version).
 - Deployed-version check: portal `curl https://vivreal.io/app/release.json`; backends
-  `git ls-remote origin refs/heads/stable` + the tag + the deploy run log.
+  `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/stable` (in the repo's read worktree) + the tag + the deploy run log.
 - Each repo's `docs/RELEASE.md` is the full runbook, read it before touching that repo's
   deploy config.
 

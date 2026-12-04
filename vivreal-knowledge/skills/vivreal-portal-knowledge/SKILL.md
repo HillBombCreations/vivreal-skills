@@ -18,7 +18,8 @@ A **Next.js 16 web app** (App Router, React 19, TS strict, Tailwind 4 + Radix), 
 ## Portal UI rules: the owners' corrections (read before any UI work)
 
 **Read [references/ui-rules.md](references/ui-rules.md) in full before any change an owner will
-see** (a screen, a sheet, a card, a form, a page top, a word). It holds 82 rules in 14 themes,
+see** (a screen, a sheet, a card, a form, a page top, a word). It holds 85 rules in 14 themes
+(and a 15th section, the UI floor every customer site clears, UI-F1 to UI-F8, release D),
 written from the owners' UI feedback record (vivreal-hq `docs/standards/portal-ui-feedback.md`),
 their framing answers of 2026-11-19 and one later correction, each with the shared component to use (paths read at
 `origin/stable` `9974e41b`) and the record's `UF-` ids. The ones caught most often:
@@ -30,6 +31,10 @@ their framing answers of 2026-11-19 and one later correction, each with the shar
 - Titles wrap to at most two lines, then "..."; names show as the owner typed them; every card in
   a list is the same shape; short paired controls (Show and Sort by) share one row at 390.
 - After any save, the screen still scrolls and takes input, in the installed app at 390 first.
+- Release D (ships in release D; live once that step's deploy is proven): every form field is `Field` or `FieldGroup` with a shared piece and no box class (the
+  guards leave nothing to count); sheet content keeps a 16 or 24px side gutter; a tick sits centred
+  on its label's first line; a show-or-hide section is one box (copy `EditorGroup`); no control row
+  scrolls sideways or wraps into a tall stack.
 - A rule marked as a gap has no shared component yet: do not hand-roll one; ask. A framing
   question no rule, record entry or approved plan settles: stop and report it to whoever
   dispatched you, who asks the owners; never guess.
@@ -55,6 +60,65 @@ their framing answers of 2026-11-19 and one later correction, each with the shar
 - Helpers: `injectCtxParams()` sets `key` + `groupID` (CMS-shaped). For Secure-API endpoints whose Joi validator names the tenant key `dbKey` and rejects unknown params, use `p.set('dbKey', ctx.dbKey); p.set('groupID', ctx.groupID)` **instead of** `injectCtxParams()`, sending `key` alongside gets the request rejected as an unknown param (see `analytics/site-traffic` and `webhooks` routes, which do it manually and document why). **The same rule decides any NEW param:** Secure's `Joi.object().keys({...})` rejects unknown keys by default, so before a proxy sends a param "ahead of" a backend release, read that route's validator on the DEPLOYED release line (MCP #42 broke production this way); the backend ships the key optional first.
 - FOUR upstreams: `NEXT_PUBLIC_CMS_URL` (`/tenant/*`), `NEXT_PUBLIC_SECURE_URL` (`/api/*`), `NEXT_PUBLIC_MAIN_API` (`/api/*`), `NEXT_PUBLIC_OUTREACH_URL` (`/proxy/outreach/*` routes, only the public and Studio-facing ones since v0.37; the CRM moved to vivreal-hq `packages/admin-app`).
 
+
+## Release D (read at the approved head `2d2eb5f1`, `release-d/portal`; pending: ships in release D with step D14; live once that step's deploy is proven)
+
+Written as the state after D14 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row. A row that waits
+on a later flip says so. The UI rules it adds are in `references/ui-rules.md`.
+
+- **The switcher's businesses** (F182): `group/list` (`src/lib/auth/groupList.ts`) reads Secure
+  `GET /api/groupInfo` for the verified requester and answers only the switcher's fields per business,
+  keyed by the group `key`; `AuthContext` reconciles it at boot, so the switcher refreshes on load.
+- **Activity** (F172): one owner sentence per entry, read only from what the entry stores
+  (`src/lib/audit/activitySentences.ts`, 124 actions, `domain.paymentRetried` included); a staff
+  operator is never named ("The Vivreal team").
+- **Sign-in posts** (F728): `user/login` and `user/login/code` take `ssoLogin/business`'s check
+  (`src/lib/auth/sameOriginJsonPost.ts`: `Sec-Fetch-Site: same-origin` or an exact `Origin`, and
+  `content-type: application/json`), so a cross-site `text/plain` form is refused.
+- **The tags leave the app** (F454, F752): `NEXT_PUBLIC_VIVREAL_APP_TAGS`
+  (`src/lib/security/appTags.ts`): `kept` builds the old tags after Accept; `removed`, unset or empty
+  builds none and takes the vendor sources out of the policy; any other value fails the build. F752's
+  stricter script policy has its own build setting (`src/lib/security/appScriptPolicy.ts`), watched,
+  then enforced. Which value is live waits on the flips (F454-3 to F454-5, F752's): read the branch's
+  key names and the served policy, never assume.
+- **Studio** (F548, F610, F648, F706, F719, F755): menus nest three deep, and `previewMenuPathFrom`
+  (`src/lib/sites/previewMenuPath.ts`) reads the open branch from the preview's message for the
+  renderer's `menuOpenPath`; one header per view (`usePanelViewHeading`); one before-Save sentence
+  (`SaveBar.tsx`); a Design save sends only what it authors (`useSiteSave.ts`), so a stale tab never
+  puts back other settings; the plan tag's words are a setting, "Words on the tag", blank meaning
+  Most popular (`sectionConfigCopy.ts`); the preview runs the shop query locally with
+  `holdShopControls` (`previewProductsOverrides.tsx`) and draws `seasonOut` (`previewProductBridge.ts`).
+- **Add a page** (F194): two views in a phone sheet, a two-pane window with the live preview on a
+  computer (QA-2); each type is a `PageTypeCard`; Copy a page is `CopyPageDialog`.
+- **Make a copy** (F785 to F792): every door follows `src/lib/copy/makeACopy.ts`. Lists go through
+  `collections/copy`, products and posts through `integrations/objects/copy`, each forwarding the
+  client's `X-Idempotency-Key` to the CMS lease (one key per press, the same on its retry); offline,
+  a copy is refused before the request, never queued; a copy starts safe (hidden, a draft, stock 0).
+- **Lists** (F663): a list changed since it was read goes back to its dialog (`LIST_CHANGED`,
+  `src/lib/errors/ownerMessage.ts`), and a late socket event never hands back an older copy.
+- **Sites** (F682, F724, F750, F765): the Websites meter counts with the plan rule
+  (`readPlanSiteCount`: a stopped first build frees its place); the Home tile and the site picker name
+  `liveUpdateHeld`, `liveUpdateFailed`, `failedCapacity` (no room for a new site) and `notLive` (never
+  served, `hasServed`); the gone-links takeover keeps its sentence for a role that cannot fix it.
+- **The rebuild chip** (F724, F773 to F776): each state names its own mark (`stateChip.ts`: the check for `live`
+  alone, a filled dot in progress, a hollow one for a held update); a state's words replace the visits figure on the
+  Home tile; `useSiteRefresh` (`src/lib/sites/siteRefresh.ts`) is one timer re-armed from the last read on the
+  monotonic clock, with a 30-minute window per episode, and a held time is re-rendered when it passes; a list read
+  from saved session state is `[]` until hydration ends, with `loading` saying so, so the server render and the first
+  browser render match (`useSubscribersSummary.ts`).
+- **Selling** (F227, F711, F749, F783): a held domain purchase retries its payment through
+  `sites/domain/order/retry-payment` (Secure `POST /api/domain/order/retry-payment`, `HeldOrderCard.tsx`);
+  the Pickup reminders card on Sales (`PickupRemindersCard.tsx`) is drawn only when the fleet lever
+  sends reminders for that business; "Set a season" for several products (`SeasonSheet.tsx`, the
+  `integrations/season` proxy); a low-stock line judges each option by its own stored number, 0 out,
+  never low (`renderProduct.tsx`).
+- **Video** (F253): `media/video-conversions` reads the state of up to 20 stored videos (CMS
+  `GET /tenant/media/videoConversions`) for the converting line under a video and "Getting ready" on
+  a tile.
+- **Upgrade moments** (UPG): `src/lib/upgrades/registry.ts` is the app's pinned copy of Secure's
+  registry (id, scope, dismissal); audience, frequency, holdout and live state come from Secure's
+  `GET /api/upgrades/active`, never the app. An email link's `from=<piece>.<version>` is taken out of
+  the address at once and carried into checkout as `upgSource` (`emailLink.ts`).
 
 ## Release C (live 2026-11-24 as v0.47.0; read at the deployed `origin/stable` `429e1b00`)
 
@@ -158,7 +222,7 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 
 - Server Components by default; `'use client'` only for interactivity. Feature pattern: `Client.tsx` / `Loader.tsx` / `Dialog.tsx`.
 - **SSR-safe**: guard `window`/`document`. Respect `prefers-reduced-motion`.
-- **Privacy masking** (`@/lib/privacy`): everything masked by default in Sentry Replay + Clarity. `{...privacyUnmask}` ONLY on static app chrome (nav labels, button text). **Never** unmask user/API data (collection names, group names, author info).
+- **Privacy masking** (`@/lib/privacy`): everything masked by default in Sentry Replay (and in Clarity while the app builds it; release D's F454 (ships in release D; live once that step's deploy is proven) takes Clarity out unless `NEXT_PUBLIC_VIVREAL_APP_TAGS` is `kept`). `{...privacyUnmask}` ONLY on static app chrome (nav labels, button text). **Never** unmask user/API data (collection names, group names, author info).
 - Signed media via `/api/proxy/get-media`. Factory routes via `createProxyHandler()`. `get-media` is ALSO the read-time signer for inline RTE images, the rich-text editor stores S3 keys (`data-media-key`), never a signed `src`, and signs them here at render time (see Rich text editor below).
 
 ## Rich text editor (long text)
@@ -196,6 +260,7 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 
 - `void activeCtx` in `Resolved` server components is intentional, `<Suspense key={activeCtx}>` remounts on profile switch to force re-fetch.
 - Most dashboard routes are `force-dynamic`, don't add caching.
+- **A walk or test that counts network requests leaves out the service worker's own fetches** (release D, L-D-50). Playwright's `context.on('request')` also reports the portal worker's StaleWhileRevalidate fetches, so every cached read counted twice and a defect was filed against correct code. Count only `request.serviceWorker() === null`; blocking the worker alone was not enough in release D's harness (HARNESS-B3).
 - Theme CSS vars inject client-side in `Providers` `useEffect` → brief flash on first load.
 - The portal is **light-only**, there is no dark theme; a bare `dark:` utility is a bug (Tailwind v4 with no `@custom-variant dark` resolves it against the OS `prefers-color-scheme`, rendering dark styles on a permanently-light surface).
 - **The installed app (PWA) is the main mobile view** (owner 2026-10-06): walk and capture standalone first, the 390 browser second; standalone-only defects (doubled safe-area insets) are invisible in the browser.

@@ -179,7 +179,7 @@ never from memory of what a sibling repo does. For a release-line repo, derive t
 live rather than guessing or remembering a name:
 
 ```bash
-git ls-remote --heads origin 'release/v*' | sed 's#.*refs/heads/##' | sort -V | tail -1
+GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --heads origin 'release/v*' | sed 's#.*refs/heads/##' | sort -V | tail -1
 ```
 
 The `sed` is load-bearing, without stripping the ref prefix first `sort -V` sorts on the SHA that
@@ -197,7 +197,7 @@ follows it rather than on the version and silently returns the wrong line.
 | VR-MCP-Server | main | main | `deploy.yaml` | stack state |
 | vivreal-hq admin-app | main | `deploy/admin-app` | fast-forward | Amplify job |
 
-**Backport (train repos), commits already merged to `main`:** `gh workflow run backport.yml -R HillBombCreations/<repo> -f commits="<merge sha> [<sha> ...]" -f target=release/vX.Y -f dry_run=true`; read the run's plan; then the same call with `dry_run=false`. Oldest first; the workflow adds `-m 1` for a merge commit itself. **It pushes server-side and runs NO husky gate**, so it is only for commits that passed review on `main`. Proof: `git fetch origin && git log origin/release/vX.Y --grep "cherry picked from commit <sha>"` finds it. A hand-written fix or a conflicting cherry-pick goes through `docs/RELEASE.md` section 3 Option B (local push to the line, through the full husky gate, never `--no-verify`). Ship: dispatch `promote.yml` with `target=release/vX.Y`, enabled for that one dispatch as above. Nothing ships a backport on its own: there is no Monday cron to ride. Never `release-cut.yml` for a backport.
+**Backport (train repos), commits already merged to `main`:** `gh workflow run backport.yml -R HillBombCreations/<repo> -f commits="<merge sha> [<sha> ...]" -f target=release/vX.Y -f dry_run=true`; read the run's plan; then the same call with `dry_run=false`. Oldest first; the workflow adds `-m 1` for a merge commit itself. **It pushes server-side and runs NO husky gate**, so it is only for commits that passed review on `main`. Proof: `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin && git log origin/release/vX.Y --grep "cherry picked from commit <sha>"` finds it. A hand-written fix or a conflicting cherry-pick goes through `docs/RELEASE.md` section 3 Option B (local push to the line, through the full husky gate, never `--no-verify`). Ship: dispatch `promote.yml` with `target=release/vX.Y`, enabled for that one dispatch as above. Nothing ships a backport on its own: there is no Monday cron to ride. Never `release-cut.yml` for a backport.
 
 **A fleet-wide Amplify env or setting change runs through hq's fleet-rollout, never by hand.** On
 2026-10-21 a redeploy of 21 customer sites replaced each app's env map and dropped
@@ -478,7 +478,7 @@ released; all of them are about a check reading wrong.
 - **Write `date -d` windows in ISO with `Z`.** `date -u -d '2026-10-14T21:05Z -1 min'` gives
   21:04. The plain form `'2026-10-14 21:05 -1 min'` reads the `-1` as a timezone offset, the
   start lands after the end, and `logs start-query` refuses the window.
-- **`git push --delete` runs the pre-push hook.** In a repo whose husky pre-push runs a test
+- **A push with `--delete` runs the pre-push hook.** In a repo whose husky pre-push runs a test
   suite that is failing, a remote branch cannot be deleted that way. Delete the ref through the
   GitHub API (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`).
 - **Build the release line itself before promoting.** A clean cherry-pick can still leave the

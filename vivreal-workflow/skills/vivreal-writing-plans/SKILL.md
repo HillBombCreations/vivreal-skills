@@ -32,6 +32,13 @@ Before defining tasks, map which files are created/modified and what each is
 responsible for. Design units with clear boundaries; prefer small focused files;
 in existing repos follow established patterns.
 
+**Map the blast radius from the dev docs too** (release D, L-D-13). Run
+`npm run docs:impact -- <repo>:<path>` (and `docs:route` for a symptom) in the kept hq worktree
+for each changed path, and give the plan a blast-radius section listing the documents, use cases
+and pinning tests it returns, each verified at the deploy line, never taken as proof; a document
+found untrue becomes a DOC row. Release D found its blast radius late from code reads alone
+(four layouts behind one fix, a counter with writers in three repos).
+
 ## Cross-repo plans: shared values and package consumers (REQUIRED)
 
 A plan that touches more than one repo carries both of these, so no builder waits on another:
@@ -42,6 +49,11 @@ A plan that touches more than one repo carries both of these, so no builder wait
   name, fail on anything else). Sequence one repo after another only on a real runtime
   dependency (a published package, a deployed API), never because a test reads the other
   checkout: the open-backlog plan held EventHandler behind the portal for words already approved.
+- **Every read one repo serves another is a contract row** (release D, L-D-15). The sweep lists
+  each screen field a design names, in prose or in its route and screen tables, with the route
+  that serves it (repo, method, path, the field in the response). A field with no route is an
+  unpinned contract, planned before review: release D pinned its shared values but missed three
+  admin reads named only in a design's tables, and the backend passed review twice without them.
 - **Words approved without an owner sitting (owners, Justin 2026-11-21T00:51:53Z, L-C-02).** A plan
   never schedules an owner word sitting and never holds a build on the owners' choice of words. Each owner-facing line in
   the shared values table names its approval: a voice pass against hq `brand/voice.md`
@@ -85,6 +97,11 @@ row's count is at most 1:
   alarm (did-not-run, no data) gets `TreatMissingData: notBreaching`, or actions off with a flip after
   its first datapoint: release C's new CMS did-not-run alarm breached at creation and paged the owners
   (L-C-27). The plan lists every new alarm with its missing-data setting.
+- **One builder and one review per repo** (BUILD-D-ONE-GO, release D, L-D-11; P-one-builder,
+  P-build-then-review). The plan names one builder for each repo's whole list and one review of
+  the whole batch. Parts (P-1, P-2) are an order inside that one run, never a dispatch or a review
+  each; a part waiting on an outside input is finished by the same builder by resume. Release D
+  split the portal into twelve parts with "a delta review per part", and three plan reviews passed it.
 - **One row per repo.** Every stack, app and dated step of a repo is in its one row. Splitting a
   repo across rows (an app or a stack in a row of its own, so each reads 1 or 0) hides a count of 2:
   a release B final plan did that for one repo and its review failed it (NEW CLASS).
@@ -142,7 +159,25 @@ section, one row per page, and a plan without it fails review (the plan's auto-r
 
 ## The walk plan and its fix loop (REQUIRED in a release plan)
 
-Every change maps to a walk row before the walk GO (P-walk-plan). Release C added these:
+Every change maps to a walk row before the walk GO (P-walk-plan). Release D added these:
+
+- **A WebKit (Safari) leg on every row that tests click, focus, touch or keyboard behaviour**
+  (WEBKIT-WALK-LEGS, release D, L-D-38), and a Firefox on macOS leg where the behaviour is a
+  platform convention. The walk plan has a browsers column. WebKit and Firefox on macOS do not focus
+  a button on click, so a list closed on `focusout` lost every Safari user's pick while Chromium
+  passed it. A release plan's walk plan without those legs fails review.
+- **A WB dry-start row is a named walk precondition** (release D, L-D-18): start the full stack once
+  on the walk heads exactly as the walk runs it (production builds, every site, every flag), read
+  `probe` 0 and every service ready, stop it, then ask for the walk GO. Release D proved its harness
+  on a smoke run only, and the walk stopped three times before its first row (about four hours).
+- **Site checks are sampled, never every site** (SAMPLE-SITES-CONFIRMED, release D, L-D-39): a row
+  or a gate that checks customer sites names a handful of affected sites (each changed part drawn
+  at least once, found by a read of each site's composed sections) plus one unaffected control.
+  "This code runs on every page" is not "every site is affected": a part switched off at publish,
+  or an alt-text-only change that unit tests pin, adds no site. A plan step that composes or walks
+  every live site fails review.
+
+Release C added these:
 
 - **The fix loop is WALK-THEN-FIX** (P-local-validate; release C lessons L-C-21 and L-C-06). The
   plan's "what passes, and what reruns after a fix" section says: one walker run walks every lane in
@@ -270,6 +305,19 @@ Every plan MUST start with this header:
 
 ## Auto-review (terminal: REQUIRED)
 
+**Send it for review only when it is complete** (PLAN-DONE-BEFORE-REVIEW, release D, L-D-29). No
+row may still wait on a design, a mockup, an owner answer or a read that decides its fix: designs
+and mockups are drawn, reviewed and owner-approved, then folded into their rows, then the plan
+gets ONE review. A row whose fix waits on a confirming read stays out, or is planned as the read
+alone with its fix as a later fold. Release D sent a walk fix plan to review four times with six
+rows marked `[WAITS MOCKUP]`.
+
+**A fold revision keeps every passed line** (release D, L-D-44). Fixing a review's findings never
+rewrites what that review passed: diff the revision against the previous one, restore any passed
+line the fold dropped, and report the size of each changed section beside the fix list. A revision
+that rewrote one section from 19.4 to 9.4 KB dropped 15 of 16 red-at-base tests the passed revision
+had, and spent one of the three allowed passes.
+
 After saving the plan and running the inline self-review, dispatch the reviewer
 agent in **artifact mode** on the plan:
 
@@ -280,10 +328,12 @@ prompt: Review the plan at docs/projects/<slug>/plan.md in ARTIFACT mode against
   vs the spec/research, scope correctness (no creep, nothing missing), risk and
   blast-radius coverage, convention fit, missing edge cases / failure modes,
   testability of the plan, and every item of the vivreal-writing-plans skill's
-  "Deployments per repo", "Runbook commands and STOP conditions", "Help and marketing
-  this release makes untrue or adds" and "Plan traps" lists (FAIL a plan that deploys a
-  repo more than once in the release unless an owner exception is recorded in hq
-  decisions.md, and a release plan without the help and marketing section). Verdict PASS or
+  "Deployments per repo", "Runbook commands and STOP conditions", "The walk plan and its
+  fix loop", "Help and marketing this release makes untrue or adds" and "Plan traps" lists
+  (FAIL a plan that deploys a repo more than once in the release unless an owner exception
+  is recorded in hq decisions.md, a release plan without the help and marketing section,
+  a walk plan whose click, focus, touch or keyboard rows have no WebKit leg, a plan with a
+  row still waiting on a design or an answer, and a fold revision that dropped passed lines). Verdict PASS or
   FAIL with section citations. Write to
   docs/projects/<slug>/plan-review-N.md.
 ```

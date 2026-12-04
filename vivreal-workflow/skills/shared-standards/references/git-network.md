@@ -24,12 +24,14 @@ login prompt nobody can see. So every one an agent runs (`ls-remote`, `fetch`, `
   This call is **capped, not prevented**: without `GIT_TERMINAL_PROMPT=0` a missing login can still
   wait on git's prompt until the deadline ends it. Make the worktree right after it and fetch
   there from then on.
-- **A hooked push** runs its repo's gate first, so its deadline covers the hook: `GIT_TERMINAL_PROMPT=0`
-  and a `timeout` just under the Bash call's own (a call of `timeout: 600000` takes `timeout 590`).
+- **A hooked push** runs its repo's gate first, so its deadline covers the hook: both variables
+  and a `timeout` just under the Bash call's own (a call of `timeout: 600000` takes `timeout 590`):
+  `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`.
 
 ## A timeout is VOID
 
 `timeout` exits 124. Report the step VOID with its reason, in the shape hq's tools use
+<!-- guard-check: skip, an error message quoted, not a command -->
 (`git ls-remote timed out after 60 s in <folder>`), never as a pass and never as an empty answer
 (an empty `ls-remote` read as "no such branch" is the false zero of
 `vivreal-workflow:verification-discipline`). Retry it once; a second timeout is reported, not

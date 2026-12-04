@@ -41,6 +41,21 @@ neither is the module list itself. Alongside the tools there are guided **prompt
 
 `/oauth/authorize` sends a signed-out or stale owner to the portal's own `/login`, whose password form goes through VR_Main_API's `/api/user/login` on the portal's app client, so Main's emailed sign-in code applies here too, on the same `/login`, before it returns to Allow access. Approve accepts only an ID token issued to the portal client and signed in recently (`src/auth/middleware.ts`), and each connection refreshes its ID token on the portal client (`src/auth/downstream.ts`). The Cognito broker is retired (`src/auth/broker.ts`) and no route reaches Cognito's hosted pages, so any text that says this server signs people in on Cognito's page is stale. Which other ways into the user pool still accept a password is not written here (`vivreal-infra:vivreal-auth-architecture`, System 3).
 
+## Release D (read at the approved head `319f69d1`; pending: ships in release D with step D6, which deploys on its merge to `main`; live once that step's deploy is proven)
+
+- **Menus three deep** (F548, F738): the menu tool's `add` takes an optional `inside` (the label or link of the
+  menu link to put the new one inside, one level down); a menu goes 3 levels deep and a menu link holds at most 12
+  links, refused in the voice pass's words (`MENU_TOO_DEEP_WORDS`, `MENU_TOO_MANY_LINKS_WORDS` in
+  `src/tools/sites.ts`). One rule for `remove-site-page` and `update-site` (`src/tools/menuTakeOut.ts`,
+  `pathStillReached`): when a page that stays still answers at the address, its links stay.
+- **Variant lists** (F663, F759): `src/constants/variantLimits.ts` pins this server's copy of the shared caps (the CMS
+  enforces them; this server only says them) and sends the list save's stamp, `expectedUpdatedAt`, as this server
+  read it, never the caller's; a 409 `LIST_CHANGED` means read the list again, then retry.
+- **Make a copy of a list** (F786): through VR_CMS_API's `POST /tenant/collectionGroup/copy`, always
+  `withItems: false` (an AI connection copies the fields and settings, never the items), with one v4
+  `X-Idempotency-Key` per tool call reused only by that call's retry; the CMS's refusals are relayed as sent
+  (`src/tools/collections.ts`).
+
 ## Release C (live 2026-11-24; read at the deployed `origin/main` `9951f1d6`, the merge of #65)
 
 The deployed tree equals the approved head `2a3d6215` first read here, compared file by file with the GitHub compare API on 2026-11-24.

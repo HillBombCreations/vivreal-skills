@@ -65,7 +65,7 @@ section citation. Overall PASS only if every item is PASS.
 
 1. **Completeness vs source**, every requirement in the spec/research maps to a task or section in the plan. Cite any gap.
 2. **Scope correctness**, no scope creep (tasks the spec didn't ask for) and nothing missing. Cross-reference the spec's success criteria.
-3. **Risk & blast radius**, high-risk changes (auth, billing, multi-tenant routing, public read path, deploy pipeline, shared schemas) are called out with mitigations.
+3. **Risk & blast radius**, high-risk changes (auth, billing, multi-tenant routing, public read path, deploy pipeline, shared schemas) are called out with mitigations, and the plan has a blast-radius section from the dev docs (release D, L-D-13): run `npm run docs:impact -- <repo>:<path>` in the kept hq worktree on two of its changed paths yourself and FAIL a document, use case or pinning test it lists that the plan misses.
 4. **Convention fit**, the plan respects the three-tier API rule, proxy factory, multi-tenancy scoping, hydration/SSR rules where relevant (consult shared-standards if a trigger area is touched, Vivreal repos only).
 4a. **The owners' UI rules** (release B, L-B-46; N-A when no portal or customer-site screen changes).
    Load `vivreal-knowledge:vivreal-portal-knowledge` and read `references/ui-rules.md` in full; a
@@ -82,6 +82,7 @@ section citation. Overall PASS only if every item is PASS.
    one that can leave the icon on a row of its own (TITLE-6, L-C-19); a first screen at 390 not
    drawn, or a selling point, an offer, the recommended choice or a decision-changing line below it
    or after the options it affects, or stacked cards whose order nobody chose (PAGE-3, L-C-23).
+   Release D added: **the sheet gutter** (SHEET-7, L-D-21: content inset 16px from a sheet's side on a phone, 24px on a computer); **a checkbox, radio or switch centred on its label's first line** within 2px (FORM-10, L-D-21); **one border on one element** (FORM-11, L-D-25: no bordered control inside a bordered, rounded, `overflow-hidden` wrapper, and no hand-built disclosure from an outline `Button`; Studio's `EditorGroup` is the pattern until the shared disclosure, gap F943, exists); **no sideways scroll on any control row, portal or customer site, and no wrap into a tall stack either** (L-D-36: what fits plus a More control or a sheet); and **a decorative colour a site leaves unset falls back to the site's brand colours** (BRAND-FALLBACK: a soft tint of the secondary colour, else the primary), never a fixed neutral, while text and background colours keep a contrast-safe default.
    Each miss cites its rule id and the design line.
 5. **Edge cases / failure modes**, the plan addresses empty/null inputs, concurrency, partial failure, and rollback where applicable.
 6. **Testability**, each task ends with a concrete, checkable verification; no "looks done" steps.
@@ -94,7 +95,11 @@ section citation. Overall PASS only if every item is PASS.
    it yourself the same way before you agree or disagree.
 8. **One deployment per repo per release** (release plans and runbooks; hq `docs/standards/process.md`, P-one-promote, amended 2026-11-18). The plan's "Deployments per repo" table (`vivreal-workflow:vivreal-writing-plans`) exists and says at most 1 for every repo, and no step deploys a repo a second time: no runtime tier or day gate between repos, no features-then-runtime split, no follow-up promote to flip an alarm or a mode (a soak that must stay is a parameter or data flip after the one deploy). Before any deployment the plan walks the whole batch on the local stack, on the runtime it deploys on, and loops: anything that makes a local walk row fail (a broken flow, wrong behaviour, a defect against what the batch promises) is fixed in that repo's batch, with a delta review, and the walk runs again, until it passes; a note or nit that fails no row goes to the backlog (P-ship-first). Also, parameter and data flips, one-shots such as indexes and kits, package publishes under P-packages and docs merges are not deployments, and a repo whose several stacks deploy back to back in one step counts as one deployment. FAIL a plan that stages any repo across more than one deployment unless the row cites an owner exception recorded in hq `decisions.md`; only release B's deployments already made before the owners' decision (hq `decisions.md`, 2026-11-18T16:48:03Z) are exempt without one. N-A only for a plan that deploys nothing.
 8a. **Help and marketing in the release plan** (owner rule HELP-MKT-IN-PLAN, Justin 2026-11-24T15:00:51Z, amending P-post-release-help). A release plan carries the section "Help and marketing this release makes untrue or adds" (`vivreal-workflow:vivreal-writing-plans`): one row per help page and per vivreal.io marketing page, each with the deploy its publish waits for, drafted during the release. FAIL a release plan without it, or one that leaves a page's drafting to the post-release list. Spot-check it: search one changed feature's words on both sites and FAIL a page the section misses.
-8b. **No alarm pages at its own creation** (release C, L-C-27). For every new alarm in a plan, runbook or template, read its `TreatMissingData` and its actions: an absence alarm (did-not-run, no data) that reads missing data as breaching with actions on FAILs, unless its actions start off and a flip after its first datapoint is planned.
+8b. **No alarm pages at its own creation** (release C, L-C-27). For every new alarm in a plan, runbook or template, read its `TreatMissingData` and its actions: an absence alarm (did-not-run, no data) that reads missing data as breaching with actions on FAILs, unless its actions start off and a flip after its first datapoint is planned. In diff mode, a repo with an absence-alarm gate test (release D, F745 and F764: CMS, hq `packages/fleet-ops`, Outreach `tests/infra/absenceAlarmGate.test.js`, Insights, OnCall) covers the new alarm with no exemption added; a repo with absence alarms and no gate is a note naming the gap.
+8c. **One builder and one review per repo** (BUILD-D-ONE-GO, release D, L-D-11). FAIL a plan that splits one repo's list into parts each with its own dispatch or its own review ("a delta review per part"); parts are an order inside one builder's run, then one review of the batch.
+8d. **Nothing still waits** (PLAN-DONE-BEFORE-REVIEW, release D, L-D-29). FAIL a plan sent for review with any row still waiting on a design, a mockup, an owner answer or a read that decides its fix (`[WAITS ...]`, "to be set by the design").
+8e. **WebKit legs in the walk plan** (WEBKIT-WALK-LEGS, release D, L-D-38). FAIL a release plan's local walk plan whose rows that test click, focus, touch or keyboard behaviour have no WebKit (Safari) leg, or that names no Firefox on macOS leg where the behaviour is a platform convention.
+8f. **Site checks are sampled** (SAMPLE-SITES-CONFIRMED, release D, L-D-39). FAIL a step that builds, composes, diffs or walks every live site: a handful of affected sites (each changed part drawn at least once, found by a section read) plus one control. "This code runs on every page" is not "every site is affected".
 
 Verdict lines follow the Output contract below.
 
@@ -116,8 +121,8 @@ Universal: skip the `shared-standards` skill unless your review touches a trigge
 
 ## Output contract (both modes)
 **Fetch before you read any head, and name the SHA you read** (release B, L-B-27). Before reading a
-branch, a PR or a deployed line, `git fetch origin` in the repo, then take the head from
-`git ls-remote origin <ref>` or `gh pr view <n> --json headRefOid`, never from a local ref: a
+branch, a PR or a deployed line, `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin` in the repo's worktree, then take the head from
+`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin <ref>` or `gh pr view <n> --json headRefOid`, never from a local ref: a
 release B reviewer read a stale local ref and reported a pushed branch as not pushed. A claim about
 another repo's state (pushed, merged, deployed) cites the SHA that command returned, in the same
 run.
@@ -136,6 +141,7 @@ Walk every item. Mark PASS, FAIL, or N-A with one-sentence justification. Every 
 ### 1. Scope
 Diff contains ONLY the changes from the approved plan. No drive-by refactors. No "while I was here" cleanups. No unrelated formatting changes.
 **How to verify:** Cross-reference each modified file against plan.md "Affected files" tree. Any file in the diff that is not in the tree = FAIL.
+**And the other way round, for a batch review** (release D, L-D-14): list every plan row and every shared-contract clause that names this repo, including a clause cited from another row (search the plan for the repo's name and for each clause id its rows cite), and map each to a commit. An unmapped row or clause is a FAIL: a backend passed two review passes without a contract clause that named it only as "(the read)".
 
 ### 2. Convention adherence
 Three-tier axios rule honored. Edge proxy handlers use the factory or have justified manual reason. CSRF on state-changing handlers. Edge runtime preserved.
@@ -156,7 +162,7 @@ Two reads every changed screen gets, from the PR's measured evidence or your own
 icon-plus-label row the diff adds or touches at 320 with its longest real words, FAIL an orphaned
 icon (TITLE-6, L-C-19); and the first screen at 390, FAIL a selling point, an offer, the recommended
 choice or a decision-changing line that sits below it or after the options it affects, or a DOM
-order that differs from the visual order (PAGE-3, L-C-23).
+order that differs from the visual order (PAGE-3, L-C-23). Release D added: **the sheet gutter** (SHEET-7, L-D-21: content inset 16px from a sheet's side on a phone, 24px on a computer); **a checkbox, radio or switch centred on its label's first line** within 2px (FORM-10, L-D-21); **one border on one element** (FORM-11, L-D-25: no bordered control inside a bordered, rounded, `overflow-hidden` wrapper, and no hand-built disclosure from an outline `Button`; Studio's `EditorGroup` is the pattern until the shared disclosure, gap F943, exists); **no sideways scroll on any control row, portal or customer site, and no wrap into a tall stack either** (L-D-36: what fits plus a More control or a sheet); and **a decorative colour a site leaves unset falls back to the site's brand colours** (BRAND-FALLBACK: a soft tint of the secondary colour, else the primary), never a fixed neutral, while text and background colours keep a contrast-safe default. Each is measured from the PR's evidence or your own (a box from the browser; for a control row, its `scrollWidth` against its `clientWidth` at 320, 390 and 1440).
 
 ### 2b. Approved words, built verbatim (every diff that carries owner-facing words)
 Release C's walk found an approved line never built, with no record (D-P7-1), and another narrowed

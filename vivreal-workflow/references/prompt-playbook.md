@@ -17,7 +17,7 @@ saying "use the applicable skills":
 2. **Workflow role-agents**, `researcher` → `architect` → `coder` → `reviewer`, chained
    through artifacts in `docs/bugs/<slug>/` or `docs/projects/<slug>/`.
 3. **Auto-invoked specialists**, keyed on **trigger words** (nouns and symptoms), e.g.
-   a Sentry ID → `sentry`, `VR_Secure_API` billing → `vivreal-secure-api-knowledge`
+   a Sentry ID → `researcher` (Sentry work), `VR_Secure_API` billing → `vivreal-secure-api-knowledge`
    "churn"/"funnel" → `growth`.
 
 > **"Please use the applicable skills" is a weak trigger.** Auto-invocation keys on
@@ -40,7 +40,7 @@ saying "use the applicable skills":
 > Investigate it end-to-end across the stack, find the root cause (not just the symptom), then write a fix plan and implement it.
 > Cite file:line for the root cause, pull Sentry telemetry if a trace ID is given, and run lint + type-check before you call it done. Pause and show me the plan before making changes if the blast radius is non-trivial.
 
-Naming the **Sentry ID** auto-pulls the `sentry` agent; naming the **service** pulls its knowledge skill;
+Naming the **Sentry ID** auto-pulls `researcher` for Sentry work; naming the **service** pulls its knowledge skill;
 "root cause not symptom" + "cite file:line" matches the researcher contract. Deterministic
 equivalent: **`/coordinator`** (full bug pipeline with a review gate).
 
@@ -64,8 +64,8 @@ review it, then **`/implement`**.
 > **[Sentry issue `____` / it started around `____` / affects group `____`.]**
 > Trace the request end-to-end from the telemetry, browser → proxy → backend Lambda → MongoDB → WebSocket, and tell me where it failed and why. If the cause looks like infrastructure (throttling, Atlas saturation, timeouts), confirm it against the live AWS/Atlas metrics.
 
-"Trace end-to-end from telemetry" + a Sentry ID triggers `sentry`; the "if infra, confirm against
-live metrics" clause chains into `vivreal-ops`. Automated by **`/sentry-trace --aws`**.
+"Trace end-to-end from telemetry" + a Sentry ID triggers `researcher` (Sentry work); the "if infra, confirm against
+live metrics" clause chains into researcher's live-state leg. Automated by **`/sentry-trace --aws`**.
 
 ---
 
@@ -149,7 +149,7 @@ fixes); `/bump-package` encodes the multi-repo discovery, the surgical lockfile 
 > Audit **[area/module]** for **[concern, dead code, perf, inconsistent patterns, security]** and fix what's genuinely worth fixing. Investigate first, show me what you found and what you propose to change, get my sign-off, then implement and self-review. No scope creep beyond what we agree on.
 
 "Audit … fix what's worth fixing … investigate → propose → approve → implement" is the
-`coordinator` single-dispatch shape / **`/orchestrate`** (audit mode) contract. "No scope creep"
+**`/orchestrate`** (audit mode, delivery-orchestrator) contract. "No scope creep"
 keeps an audit from becoming a rewrite.
 
 ---
@@ -183,7 +183,6 @@ goal is a reusable template, not a customer's real content.
 Content work is operated FROM vivreal-hq, its agents working in an hq worktree (`${VIVREAL_REPOS}/_wt/<hq worktree>`; shared-standards, "Path resolution") (the standalone `vivreal-content` repo was
 consolidated into it 2026-08-03 and is now dead source, frozen at that commit), its in-repo
 `content-planner` agent and the specialists it directs (`carousel-editor`, `footage-recorder`,
-`short-form-editor`, `linkedin-editor`, `guide-writer`,
 `help-page-producer`, `tutorial-maker`) own calendars, drafts, and rendered assets (the tooling
 moved out of the portal 2026-06-25; `content-creator` and its sub-specialists were retired
 2026-08-06). From anywhere else: voice/copy *critique* routes to `marketing-auditor`, and
@@ -197,8 +196,8 @@ knowledge-base map (strategy, posting playbook, earned media, niche verticals).
 | You want… | Put this in the prompt | Routes to |
 |---|---|---|
 | A specific backend's gotchas | The repo name (`VR_Secure_API`, `VR_CMS_API`, `VR_Client_API`, `VR_Main_API`, `VR_Outreach_API`, `Vivreal_EventHandler`, the portal) | the matching per-repo **knowledge skill** (`vivreal-<repo>-knowledge`) |
-| Production telemetry | A **Sentry ID/URL**, "trace end-to-end", "what happened when I…" | `sentry` |
-| Live infra state | "throttling", "Atlas saturation", "Step Functions execution", "reserved concurrency" | `vivreal-ops` |
+| Production telemetry | A **Sentry ID/URL**, "trace end-to-end", "what happened when I…" | `researcher` (Sentry work) |
+| Live infra state | "throttling", "Atlas saturation", "Step Functions execution", "reserved concurrency" | `researcher` (live state) |
 | Cost/margin | "gross margin", "can we afford", "cost at N customers" | `finance-auditor` |
 | Funnel/conversion numbers | "signups", "churn", "funnel", "WoW", "acquisition" | `growth` |
 | Copy/voice critique | "is this on-brand", "audit this copy/email/headline" | `marketing-auditor` |
@@ -225,7 +224,7 @@ knowledge-base map (strategy, posting playbook, earned media, niche verticals).
 | `/orchestrate` | Non-bug work: features, refactors, audits, migrations |
 | `/implement` | Principal-level implementation of an approved plan |
 | `/reviewer [slug]` | Final adversarial review gate; a slug runs the 13-point bug-fix review |
-| `/test` | Regression / e2e tests (the tester holds the test quality rules) |
+| `/test` | Regression / e2e tests (a test-only coder run; `shared-standards` `references/test-authoring.md` holds the test quality rules) |
 | `/vuln-fix` | Dependency vulnerability triage at the deployed line into release items (gate: the open alerts equal the accepted set) |
 | `/bump-package` | Bump a shared dep across all consumer repos |
 | `/db-query` / `/db-schema` | Safe tenant-scoped MongoDB query / schema lookup |

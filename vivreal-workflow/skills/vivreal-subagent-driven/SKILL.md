@@ -1,6 +1,6 @@
 ---
 name: vivreal-subagent-driven
-description: 'Use when executing an approved Vivreal plan.md/design.md task-by-task in the current session. Vivreal-owned fork of the subagent-driven-development discipline; dispatches a fresh coder agent per task, a reviewer pass (spec + quality) after each, and a final whole-branch reviewer pass at the end. Drives the vivreal-workflow agents (coder, reviewer, tester) as the subagents. Triggers on: execute the plan, run the plan, implement task-by-task, subagent-driven, build out the plan.'
+description: 'Use when executing an approved Vivreal plan.md/design.md task-by-task in the current session. Vivreal-owned fork of the subagent-driven-development discipline; dispatches a fresh coder agent per task, a reviewer pass (spec + quality) after each, and a final whole-branch reviewer pass at the end. Drives the vivreal-workflow agents (coder, reviewer) as the subagents. Triggers on: execute the plan, run the plan, implement task-by-task, subagent-driven, build out the plan.'
 ---
 
 # Vivreal Subagent-Driven Development
@@ -219,9 +219,9 @@ completed task sequences (the most expensive failure observed).
 ## Optional: regression tests
 
 If the plan calls for dedicated e2e/regression coverage beyond what the coder
-writes inline, dispatch the `tester` agent after a task's review passes (or after
-the final review), pointing it at the brief and the touched files. The tester
-imports from `e2e/fixtures/*`, verifies the test fails on broken code and passes
+writes inline, dispatch a fresh coder (or portal-coder) for test-only work after a
+task's review passes (or after the final review), pointing it at the brief and the
+touched files. That run reads `testing.md` and `test-authoring.md`, imports from `e2e/fixtures/*`, verifies the test fails on broken code and passes
 on the fix, and reports results.
 
 ## Red flags: never
@@ -251,7 +251,7 @@ on the fix, and reports results.
 - **Subagents driven:** `coder` (implementer, every repo except Vivreal_Portal_Mobile),
   `portal-coder` (same, dedicated to Vivreal_Portal_Mobile, SOLO mode here since this skill
   runs one coder at a time, FOLLOWUP for a fix-up on a branch that already passed its gate), and `reviewer` (per-task + final), from the vivreal-principal
-  plugin; `tester` (optional regression coverage), from the vivreal-workflow plugin.
+  plugin; optional regression coverage is a test-only coder or portal-coder dispatch.
 - **Read-first for every dispatch:** the `shared-standards` skill.
 - **Alternatives:** `/coordinator` for production bugs (adds research + document
   phases and a 3-pass gate); `/orchestrate` for audits/design/refactors that need

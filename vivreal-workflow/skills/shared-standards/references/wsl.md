@@ -77,6 +77,7 @@ trap below cost a release step, a false result or a write in an owner's checkout
   1. From Git Bash, bundle the branch into a scratch folder outside every repo:
      `git -C "<the worktree>" bundle create "<scratch>/<name>.bundle" <branch>`.
   2. Clone it on WSL's own disk, one quoted call that changes folder first:
+     <!-- guard-check: skip, a local bundle clone on WSL's own disk, no network -->
      `wsl.exe -e bash -lc 'cd ~ && pwd && git clone -b <branch> "<the bundle as a /mnt/<drive>/... path>" ~/<name>'`.
   3. Prove Linux node there (the call above, with `cd ~/<name>`), then install and test in the
      clone. Edit and commit only in the Windows worktree; after a change, bundle and clone again.
@@ -88,13 +89,18 @@ trap below cost a release step, a false result or a write in an owner's checkout
      removes them again.
 - **A WSL install made for a Windows run leaves workspace links Windows cannot read** (release C,
   L-C-10). An `npm ci --os=win32` run in WSL on a `/mnt/<drive>` folder (an install for Windows,
-  as the hq walk harness makes one; the WSL-disk rule above keeps Linux binaries out of a Windows
+  as the hq walk harness makes one, `packages/fleet-ops/e2e-local/walk/wsl-npmci.js`; the WSL-disk
+  rule above keeps Linux binaries out of a Windows
   tree, which this install does not put there) writes each npm workspace link in
   `node_modules` as a WSL symlink; Windows Node's `lstat` on it fails with `EACCES`, and a Next app
   in that workspace stops with "Module not found". After such an install, replace each workspace
   link with a Windows junction, from Windows (`fs.symlinkSync(<the workspace folder>, <the link>,
   'junction')` in a Node script, or `mklink /J`), and prove one resolves from Windows Node
-  (`node -e "console.log(require.resolve('<a workspace package>'))"`) before the run.
+  (`node -e "console.log(require.resolve('<a workspace package>'))"`) before the run. The hq walk
+  harness does this in code since release D (F744): `walk/unlink-workspaces.js` removes the
+  workspace symlinks inside WSL and `walk/link-bins.js` makes the junctions and the resolve proof on
+  Windows (its `README.md` at `origin/main` in the kept hq worktree); use those rather than a hand
+  repair for a walk install.
 - **Never install on Windows in its place.** When a brief puts an install or a test in Linux, or
   says nothing installs on Windows, a WSL failure is a reason to make the clone above, never to run
   `npm ci` on Windows: release B's VR_Main_API coder did that the same day, "because WSL git cannot

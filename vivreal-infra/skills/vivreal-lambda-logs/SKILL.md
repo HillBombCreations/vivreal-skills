@@ -200,6 +200,6 @@ start-ups from CloudWatch and the lines from wherever they are written, then mat
 
 - Whether anyone would be TOLD about a failure, alarms and thresholds: `vivreal-observability`.
 - Proving a deploy landed (stack state, artifact, health SHA): `vivreal-deploy-proof`.
-- Sentry-side investigation: the `vivreal-sentry` plugin.
+- Sentry-side investigation: `vivreal-principal:researcher` with `vivreal-knowledge:sentry-tracer`, or `/sentry-trace` (the `vivreal-sentry` plugin).
 - Per-service failure signatures (for example the CMS hourly social sync): the matching
   per-repo knowledge skill in `vivreal-knowledge`, such as `vivreal-cms-api-knowledge`.

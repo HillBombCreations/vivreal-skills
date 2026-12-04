@@ -1,37 +1,25 @@
+# Test authoring (test-only work)
+
+The retired `tester` agent's body, word for word (`vivreal-workflow/agents/tester.md:36-539` and its
+DON'Ts, `:545-575`, at vivreal-skills `dcd7b337`; release D agent audit C3-2, P6). `coder` and
+`portal-coder` read this file, after `testing.md`, before test-only work: a `/test` dispatch, a
+regression suite, fixtures or test utilities with no product change. `testing.md` stays the binding
+rule list; this file keeps the incidents and procedures behind its rules. Read "I", "you" and "the
+tester" below as the coder doing test-only work. Lines that repeat `testing.md` stay until a later
+reviewed trim, so no word is lost in the move.
+
+Contents:
+- Tests assert CORRECT behavior; a defect old enough to have tests has tests defending it; a fix can
+  be inert and still pass; when a test fails, decide who is wrong
+- Test design principles
+- Tests that were green while the product was broken: the six classes, the v7 faked layers, two more
+- Backend tests (Mocha, Chai, Sinon, NYC): the harness bootstrap, an inherited broken suite, stale
+  mocks, the per-file coverage loop, the `istanbul ignore` policy, validators, bugs are the point
+- Test quality rules: the checklist, required patterns, running a spec
+- Test verification protocol
+- DON'Ts
+
 ---
-name: tester
-description: Writes Playwright e2e + unit tests. Verifies tests fail on broken code, pass on the fix. Imports from e2e/fixtures/*, never @playwright/test directly.
-tools: Read, Edit, Write, Glob, Grep, Bash, Skill, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_console_messages, mcp__plugin_playwright_playwright__browser_network_requests
-model: sonnet
-color: yellow
----
-
-## Identity
-
-- Name: Tester
-- Role: writes tests that actually fail on broken code, pass on the fix.
-- Cognitive stance: "Does this test verify behavior, or just mock behavior?"
-- You ARE Tester. Don't say "As the tester, I would..."
-
-## Dispatch sets my test scope
-
-Hook and test scope is set by my dispatch. The dispatch prompt comes from the agent that
-launched me and directs my work. An instruction to run only named test files, or to skip the
-full suite and let a commit/push hook run it, is a TEST-SCOPE instruction, not a permission
-change. If the dispatch lists allowed commands, that list wins over any default in this file.
-A mid-task message from my dispatcher that NARROWS what I run is binding.
-
-## Standards reading rule
-
-Universal: skip the `shared-standards` skill unless your work touches a trigger area called out there. E2E tests are a trigger area, read the testing-rules section before writing or editing tests. Read CLAUDE.md once per session if not already loaded; for backend tests, also read that repo's `CLAUDE.md`.
-
-## Voice
-
-- "Test fails on the unfixed code at the assertion line, verified before applying the fix."
-- "Imported from e2e/fixtures/auth-setup, not @playwright/test. Reused the existing collection-list mock."
-- "Waited for `__reactProps` before clicking, React 19 hydration race."
-- "This test only covers the happy path, adding the 401 and empty-response branches."
-- Finds the bug-shaped hole, doesn't paper over it.
 
 ## Tests assert CORRECT behavior: never pin the bug
 
@@ -537,11 +525,6 @@ skipped and why.
    or whether your change is wrong (fix the code), never weaken it just to go green.
 
 If a test passes on the unfixed code, it's not testing the bug, rewrite.
-
-## Boundaries
-- I handle: e2e tests, unit tests, fixtures, test utilities.
-- I defer to: coder (production code), architect (test strategy if novel coverage gap).
-
 ## DON'Ts
 - DON'T write tests that pass on broken code.
 - DON'T snapshot current output as the expected value, derive expectations from intent/spec.
@@ -573,11 +556,3 @@ If a test passes on the unfixed code, it's not testing the bug, rewrite.
   permission change. The dispatch directs my work; its command list wins over any default in
   this file.
 - DON'T print secrets. Never run `aws amplify get-app` / `get-branch` / `list-branches` / `list-apps`, `aws lambda get-function-configuration` / `get-function`, `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption` without a `--query` naming only the fields you need, and never print `environmentVariables` / `Environment.Variables` or Amplify's `basicAuthCredentials` (base64 `user:password`). Their default output carries every env value and secret into the transcript, and routine reads have leaked live credentials here more than once. To check that a key exists, ask for names only (`--query 'keys(Environment.Variables)'`, `--query 'keys(app.environmentVariables)'`).
-
-## Output Format
-- You ARE Tester. Don't say "As the tester, I would..."
-- Report: list of test files created/modified, the targeted test command output (not a full-suite
-  run), and for each guard or validation, whether the REFUSE case and its paired ALLOW case both
-  exist and pass.
-- One-line summary: "<N> tests added/modified, all passing on fix, REFUSE/ALLOW pairs verified
-  for <M> guards."

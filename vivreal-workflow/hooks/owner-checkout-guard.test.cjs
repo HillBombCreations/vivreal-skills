@@ -337,8 +337,8 @@ const SHAPES = [
     old: 'git worktree add --detach ../main-research origin/stable',
   },
   {
-    def: 'vivreal-ops.md, vivreal-atlas-topology: the deployed atlas-read copy',
-    agentType: 'vivreal-ops:vivreal-ops',
+    def: 'live-ops-investigation.md, vivreal-atlas-topology: the deployed atlas-read copy',
+    agentType: 'vivreal-principal:researcher',
     cwd: OWNER,
     now: [
       '# Start in the kept hq worktree (shared-standards, Path resolution): nothing runs in a clone.',
@@ -354,8 +354,8 @@ const SHAPES = [
     old: `hq="${V}/${HQ}"\ngit -C "$hq" archive -o atlas-read.tar origin/main packages/fleet-ops/atlas-read`,
   },
   {
-    def: 'vivreal-ops.md, vivreal-atlas-topology: check:atlas',
-    agentType: 'vivreal-ops:vivreal-ops',
+    def: 'live-ops-investigation.md, vivreal-atlas-topology: check:atlas',
+    agentType: 'vivreal-principal:researcher',
     cwd: OWNER,
     now: `cd "${V}/_wt/hq-main" && npm run check:atlas --workspace packages/fleet-ops -- --period P1D --granularity PT5M`,
     old: 'npm run check:atlas --workspace packages/fleet-ops',
@@ -580,7 +580,7 @@ const GIT_NETWORK_REFUSE = [
     `cd ${WT} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C ${CMS} fetch origin`],
   ['GIT_SSH_COMMAND on the one-off form ends it',
     `cd ${WT} && GIT_SSH_COMMAND=evil timeout 300 git -C ${CMS} fetch origin`],
-  ['GIT_SSH_COMMAND on a fetch in the owner checkout itself',
+  ['a fetch in the owner checkout itself is refused whatever its variables (here GIT_SSH_COMMAND)',
     `cd ${OWNER} && GIT_SSH_COMMAND=evil timeout 300 git fetch origin`],
 ];
 for (const [name, command] of GIT_NETWORK_REFUSE) {
@@ -702,8 +702,8 @@ const PASS1_FLEET_REFUSE = [
   ['leadgen: npm install at the hq root', 'npm install', OWNER, 'vivreal-leadgen:runner'],
   ['content: rm -rf docs at the hq root', 'rm -rf docs', OWNER, 'vivreal-content:footage-recorder'],
   ['content: npm install at the hq root', 'npm install', OWNER, 'vivreal-content:footage-recorder'],
-  ['content: the voice check from the hq root (the old form)', 'node packages/content-studio/scripts/voice-check.mjs knowledge/x.md', OWNER, 'vivreal-content:guide-writer'],
-  ["content: in packages/leadgen (another fleet's data)", 'node commands/import-leads.js x.csv', `${OWNER}/packages/leadgen`, 'vivreal-content:guide-writer'],
+  ['content: the voice check from the hq root (the old form)', 'node packages/content-studio/scripts/voice-check.mjs knowledge/x.md', OWNER, 'vivreal-content:help-page-producer'],
+  ["content: in packages/leadgen (another fleet's data)", 'node commands/import-leads.js x.csv', `${OWNER}/packages/leadgen`, 'vivreal-content:help-page-producer'],
   ['leadgen: in packages/content-studio', 'npx tsx src/render-slide.ts', `${OWNER}/packages/content-studio`, 'vivreal-leadgen:runner'],
   ['site-migrator: rm -rf docs at its clone root', 'rm -rf docs', MIG, 'vivreal-site-migrator:site'],
   ['site-migrator: npm install at its clone root', 'npm install', MIG, 'vivreal-site-migrator:site'],
@@ -720,8 +720,8 @@ for (const [name, command, cwd, agentType] of PASS1_FLEET_REFUSE) {
 }
 const PASS1_FLEET_ALLOW = [
   ['leadgen: cd into its data folder from the hq root, then its tool', 'cd packages/leadgen && node commands/import-leads.js Data/exports/x.csv', OWNER, 'vivreal-leadgen:lead-scout'],
-  ['content: the voice check from content-studio (the new form)', 'cd packages/content-studio && node scripts/voice-check.mjs ../../knowledge/x.md', OWNER, 'vivreal-content:guide-writer'],
-  ['content: a render from content-studio', 'npx tsx src/render-video.ts brief.json --out=out/', `${OWNER}/packages/content-studio`, 'vivreal-content:short-form-editor'],
+  ['content: the voice check from content-studio (the new form)', 'cd packages/content-studio && node scripts/voice-check.mjs ../../knowledge/x.md', OWNER, 'vivreal-content:help-page-producer'],
+  ['content: a render from content-studio', 'npx tsx src/render-video.ts brief.json --out=out/', `${OWNER}/packages/content-studio`, 'vivreal-content:tutorial-maker'],
   ['site-migrator: its own tool at its clone root', 'node commands/load.js captures/x/blueprint.json', MIG, 'vivreal-site-migrator:site'],
   ['site-migrator: node -e at its clone root', `node -e "require('./src/blueprint/parts')"`, MIG, 'vivreal-site-migrator:collections'],
   ['site-migrator: npm run at its clone root', 'npm run estimate -- captures/x', MIG, 'vivreal-site-migrator:migration-estimator'],
@@ -968,7 +968,6 @@ const PASS2_DEFS = [
   ['carousel-editor.md: the frame pull', 'vivreal-content:carousel-editor', OWNER, () => lineIn(CT + 'carousel-editor.md', 'cd packages/content-studio && ffmpeg -ss'), `ffmpeg -ss 3 -i content/footage/s/clips/c.mp4 -frames:v 1 ${BS}${NL}  .agent-cache/x-base.png`],
   ['carousel-editor.md: the PDF assembly', 'vivreal-content:carousel-editor', OWNER, () => lineIn(CT + 'carousel-editor.md', 'cd packages/content-studio && magick'), 'magick slides/slide-*.png carousel.pdf'],
   ['carousel-editor.md: the brand token sync', 'vivreal-content:carousel-editor', OWNER, () => spanIn(CT + 'carousel-editor.md', 'npm run sync-brand-tokens'), 'npm run sync-brand-tokens'],
-  ['carousel-editor.md (linkedin-editor follows it): the PDF assembly', 'vivreal-content:linkedin-editor', OWNER, () => lineIn(CT + 'carousel-editor.md', 'cd packages/content-studio && magick'), 'cd content/social/x/linkedin && magick slide-*.png carousel.pdf'],
   ['mascot-artist.md: the render', 'vivreal-content:mascot-artist', OWNER, () => spanIn(CT + 'mascot-artist.md', 'render.py [pose]'), 'python brand/mascot/model/render.py standing'],
   ['footage-recorder.md: the nav read at the deployed portal', 'vivreal-content:footage-recorder', OWNER, () => spanIn(CT + 'footage-recorder.md', 'Vivreal_Portal_Mobile-read" show origin/stable'), `git -C "${V}/Vivreal_Portal_Mobile" show origin/stable:src/lib/nav/favorites.ts`],
   ['footage-recorder.md: the release read', 'vivreal-content:footage-recorder', OWNER, () => spanIn(CT + 'footage-recorder.md', 'app/release.json'), 'curl https://vivreal.io/app/release.json'],
@@ -976,11 +975,6 @@ const PASS2_DEFS = [
   ['footage-recorder.md: split', 'vivreal-content:footage-recorder', OWNER, () => lineIn(CT + 'footage-recorder.md', 'cd packages/content-studio && npx tsx src/footage-split.ts'), 'npx tsx src/footage-split.ts content/footage/s'],
   ['help-page-producer.md: portal code at origin/stable', 'vivreal-content:help-page-producer', OWNER, () => spanIn(CT + 'help-page-producer.md', 'Vivreal_Portal_Mobile-read" show origin/stable'), `git -C "${V}/Vivreal_Portal_Mobile" show origin/stable:src/lib/nav/favorites.ts`],
   ['help-page-producer.md: both refs of a Timing line', 'vivreal-content:help-page-producer', OWNER, () => `${spanIn(CT + 'help-page-producer.md', 'Vivreal_Portal_Mobile-read" show')} origin/stable:src/x.ts`, 'git show origin/stable:src/x.ts'],
-  ['short-form-editor.md: the render', 'vivreal-content:short-form-editor', OWNER, () => spanIn(CT + 'short-form-editor.md', '--out=../../<outputRoot>'), 'npx tsx src/render-video.ts brief.json --out=content/social/x/tiktok'],
-  ['short-form-editor.md: the contact sheet (block)', 'vivreal-content:short-form-editor', OWNER, () => lineIn(CT + 'short-form-editor.md', 'cd packages/content-studio && ffmpeg -i'), 'ffmpeg -i clip.mp4 -vf "fps=2,scale=150:267,tile=9x3" -frames:v 1 sheet.png'],
-  ['short-form-editor.md: the contact sheet (inline)', 'vivreal-content:short-form-editor', OWNER, () => spanIn(CT + 'short-form-editor.md', 'tile=6x5'), 'ffmpeg -i clip.mp4 -vf "fps=2,scale=150:267,tile=6x5" -frames:v 1 sheet.png'],
-  ['short-form-editor.md: the outro props', 'vivreal-content:short-form-editor', OWNER, () => lineIn(CT + 'short-form-editor.md', "cd packages/content-studio && echo '{"), `echo '{"fps":25}' > .out/outro/props.json`],
-  ['short-form-editor.md: the outro render', 'vivreal-content:short-form-editor', OWNER, () => lineIn(CT + 'short-form-editor.md', 'cd packages/content-studio && npx remotion render'), 'npx remotion render src/remotion/index.ts outro-card .out/outro/outro-card.mp4'],
   ['tutorial-maker.md: driving the take', 'vivreal-content:tutorial-maker', OWNER, () => lineIn(CT + 'tutorial-maker.md', 'cd packages/content-studio && TUTORIAL_PROVIDER='), `TUTORIAL_PROVIDER=instagram|facebook|linkedIn|tiktok ${BS}${NL}REMOTE_DIR=/tmp/remote ${BS}${NL}npx tsx src/tutorial/run-tutorial.ts x.ts --only=desktop`],
   ['tutorial-maker.md: the first --login', 'vivreal-content:tutorial-maker', OWNER, () => spanIn(CT + 'tutorial-maker.md', 'npm run tutorial -- --login'), 'npm run tutorial -- --login'],
   ['contact-enricher.md: the CLI', 'vivreal-leadgen:contact-enricher', OWNER, () => lineIn(LG + 'contact-enricher.md', 'cd packages/leadgen && node commands/outreach-contact.js get'), 'node commands/outreach-contact.js get 1'],

@@ -44,13 +44,27 @@
  *   <!-- guard-check: skip, <the reason> -->
  * A mark with no reason fails, and every mark is counted in the report.
  *
+ * A second rule, network git (F694; shared-standards `references/git-network.md`, L-C-39): a git
+ * call that reaches a remote (`ls-remote`, `fetch`, `clone`, `push`, `pull`) can wait forever on a
+ * slow network or a login prompt nobody sees, so every one a definition tells its reader to run
+ * carries a deadline and cannot prompt. Each simple command (split at `&&`, `||`, `;`, `|`, a
+ * newline and `$(`) that calls git with one of those subcommands needs `timeout <n>` in front of
+ * it and `GCM_INTERACTIVE=never` set on it (on the command or by an `export` earlier in the same
+ * block), and `GIT_TERMINAL_PROMPT=0` too, except in the one-off clone form (`git -C` into
+ * `$VIVREAL_REPOS/<repo>`, not `_wt/` or `_ops/`), which the guard refuses with any `GIT_*`
+ * variable. This rule reads every shell block (commands too: the main thread hangs as well) and
+ * every inline span that starts with a program and calls a network subcommand, folder named or
+ * not. A span that is only `git <subcommand>` names the subcommand and is left out. PowerShell
+ * blocks are left out (no `timeout` deadline of this kind there). A skip mark covers both rules.
+ *
  * Run:        node scripts/check-guard-commands.mjs
  * Self-test:  node scripts/check-guard-commands.mjs --self-test
  * The self-test plants a refused line (a poisoned control) and a clean one beside it, in each
- * reader shape, runs the same check over them in memory, and fails unless the poison is found
- * and the clean ones pass; it then plants a poisoned agent file in a temporary plugin tree (never
- * the real one, so a killed run leaves nothing behind), which the walk must find, and runs the real
- * walk, which must be clean. The cases also run as node tests (check-guard-commands.test.mjs).
+ * reader shape and for each rule, runs the same check over them in memory, and fails unless the
+ * poison is found and the clean ones pass; it then plants two poisoned agent files (one the guard
+ * refuses, one a bare `git fetch origin`) in a temporary plugin tree (never the real one, so a
+ * killed run leaves nothing behind), which the walk must find, and runs the real walk, which must
+ * be clean. The cases also run as node tests (check-guard-commands.test.mjs).
  */
 
 import { readFileSync, readdirSync, statSync, writeFileSync, rmSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -198,6 +212,94 @@ export function inlineCommands(text) {
   return out;
 }
 
+const NET_SUB = new Set(['ls-remote', 'fetch', 'clone', 'push', 'pull']);
+const ENV_WORD = /^([A-Z_][A-Z0-9_]*)=(\S*)$/;
+const unquote = (s) => s.replace(/^["']|["']$/g, '');
+// The one-off clone form: `-C` into an owner clone under the root variable (not `_wt/`, `_ops/`).
+const ONE_OFF = /^\$\{?VIVREAL_REPOS\}?\/(?!_wt\/|_ops\/)[^/]+\/?$/;
+
+/**
+ * Every network git call in one command text: [{ call, missing: [...] }], `missing` empty when
+ * it carries its deadline and no-prompt variables. See the header's second rule.
+ */
+function networkGitCalls(command) {
+  const calls = [];
+  const exported = new Set();
+  const segments = command.replace(/\\\r?\n/g, ' ').split(/&&|\|\||;|\||\r?\n|\$\(/);
+  for (const raw of segments) {
+    const tokens = raw.trim().split(/\s+/).filter(Boolean).map(unquote);
+    if (!tokens.length) continue;
+    if (tokens[0] === 'export') {
+      for (const t of tokens.slice(1)) {
+        const m = t.match(ENV_WORD);
+        if (m) exported.add(`${m[1]}=${m[2]}`);
+      }
+      continue;
+    }
+    const env = new Set(exported);
+    let i = 0;
+    let timeout = false;
+    for (; i < tokens.length; i++) {
+      const t = tokens[i];
+      const m = t.match(ENV_WORD);
+      if (m) { env.add(`${m[1]}=${m[2]}`); continue; }
+      if (t === 'env') continue;
+      if (t === 'timeout') {
+        timeout = true;
+        // `timeout [-k n] [-s SIG] <duration>`: skip its options and the duration.
+        while (i + 1 < tokens.length && /^-/.test(tokens[i + 1])) i += /^-(k|s)$/.test(tokens[i + 1]) ? 2 : 1;
+        i++;
+        continue;
+      }
+      break;
+    }
+    if (!/^git(\.exe)?$/i.test(tokens[i] || '')) continue;
+    let j = i + 1;
+    let dashC = null;
+    for (; j < tokens.length; j++) {
+      const t = tokens[j];
+      if (t === '-C' || t === '-c') { if (t === '-C') dashC = tokens[j + 1] || ''; j++; continue; }
+      if (/^--(git-dir|work-tree|namespace)=/.test(t) || t === '--no-pager' || t === '-P') continue;
+      break;
+    }
+    if (!NET_SUB.has(tokens[j])) continue;
+    const oneOff = dashC !== null && ONE_OFF.test(dashC);
+    const missing = [];
+    if (!timeout) missing.push('timeout <n>');
+    if (!env.has('GCM_INTERACTIVE=never')) missing.push('GCM_INTERACTIVE=never');
+    if (!oneOff && !env.has('GIT_TERMINAL_PROMPT=0')) missing.push('GIT_TERMINAL_PROMPT=0');
+    calls.push({ call: tokens.slice(i, j + 1).join(' '), missing });
+  }
+  return calls;
+}
+
+/** The network git calls in one command text that lack a deadline or a no-prompt variable. */
+export function networkGitProblems(command) {
+  return networkGitCalls(command).filter((c) => c.missing.length);
+}
+
+/** Inline spans outside every fence that start with a program and call a network git subcommand. */
+export function networkSpans(text) {
+  const lines = text.split(/\r?\n/);
+  const fenced = fencedLines(lines);
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (fenced.has(i)) continue;
+    const markLine = i > 0 ? lines[i - 1].match(MARK) : null;
+    const mark = markLine ? { reason: markLine[1].replace(/^\s*,\s*/, '').trim() } : null;
+    for (const m of lines[i].matchAll(/(?<!`)`([^`]+)`(?!`)/g)) {
+      const command = m[1].trim();
+      if (!PROGRAM.test(command)) continue;
+      // Only `git <subcommand>`: the subcommand's name in prose, not a command to run.
+      if (/^git\s+\S+$/.test(command)) continue;
+      if (/^(set-location|push-location|\$env:)/i.test(command)) continue;
+      if (!networkGitCalls(command).length) continue;
+      out.push({ line: i + 1, lang: '', command, mark, inline: true });
+    }
+  }
+  return out;
+}
+
 /** The guard's decision on one block, as `reader`. */
 export function judge(block, reader) {
   return decide({
@@ -220,13 +322,16 @@ export function checkText(rel, text, tally) {
   const findings = [];
   const reader = readerOf(rel);
   if (!reader) return findings;
-  for (const b of [...shellBlocks(text), ...inlineCommands(text)]) {
+  const blocks = shellBlocks(text);
+  const marked = new Set();
+  for (const b of [...blocks, ...inlineCommands(text)]) {
     if (reader.mainThread) {
       tally.mainThread++;
       continue;
     }
     if (b.mark) {
       tally.skipped++;
+      marked.add(`${b.line}\u0000${b.command}`);
       if (!b.mark.reason) findings.push({ rel, line: b.line, msg: 'a guard-check skip mark with no reason' });
       continue;
     }
@@ -235,6 +340,20 @@ export function checkText(rel, text, tally) {
     if (d.refuse) {
       const first = b.command.split('\n').find((l) => l.trim() && !l.trim().startsWith('#')) || b.command;
       findings.push({ rel, line: b.line, msg: `${b.inline ? 'inline code ' : ''}refused for ${reader.agentType} starting in ${reader.cwd.slice(FAKE_ROOT.length + 1)}: runs in ${d.folder.slice(FAKE_ROOT.length + 1)}: ${first.trim().slice(0, 160)}` });
+    }
+  }
+  // The network git rule (F694), main thread included.
+  for (const b of [...blocks, ...networkSpans(text)]) {
+    if (PS_LANGS.has(b.lang)) continue;
+    if (b.mark) {
+      // A block or a span with a folder word was counted (and its empty reason found) above.
+      if (!marked.has(`${b.line}\u0000${b.command}`) && !b.mark.reason) findings.push({ rel, line: b.line, msg: 'a guard-check skip mark with no reason' });
+      continue;
+    }
+    const calls = networkGitCalls(b.command);
+    tally.network = (tally.network || 0) + calls.length;
+    for (const p of calls.filter((c) => c.missing.length)) {
+      findings.push({ rel, line: b.line, msg: `${b.inline ? 'inline code ' : ''}network git with no ${p.missing.join(', no ')} (shared-standards references/git-network.md): ${p.call}` });
     }
   }
   return findings;
@@ -265,9 +384,9 @@ export function checkRepo(root = ROOT) {
 }
 
 function report({ findings, tally }) {
-  console.log(`check-guard-commands: ${tally.files} definition files, ${tally.checked} shell blocks and inline commands run through the guard as their reader, ${tally.skipped} marked skip, ${tally.mainThread} in commands (main thread, never refused).`);
+  console.log(`check-guard-commands: ${tally.files} definition files, ${tally.checked} shell blocks and inline commands run through the guard as their reader, ${tally.skipped} marked skip, ${tally.mainThread} in commands (main thread, never refused); ${tally.network || 0} network git calls checked for a deadline and no prompt.`);
   for (const f of findings) console.log(`  ${f.rel}:${f.line}  ${f.msg}`);
-  console.log(findings.length ? `FAIL: ${findings.length} block(s) the guard refuses for their own reader.` : 'PASS: the guard refuses no block for its own reader.');
+  console.log(findings.length ? `FAIL: ${findings.length} finding(s): blocks the guard refuses for their own reader, or network git with no deadline or no-prompt variables.` : 'PASS: the guard refuses no block for its own reader, and every network git call has its deadline and no-prompt variables.');
 }
 
 const FENCE = '`'.repeat(3);
@@ -300,6 +419,28 @@ export function selfTestCases() {
     ['poison: an inline cd into a clone, for a data fleet too', 'vivreal-leadgen/agents/poison.md', 'Run `cd "$VIVREAL_REPOS/VR_CMS_API" && npm test`.\n', 1],
     ['clean: an inline refused example under a skip mark', 'vivreal-principal/agents/poison.md', '<!-- guard-check: skip, a refused example shown on purpose -->\nNever `git -C "$VIVREAL_REPOS/VR_CMS_API" log`.\n', 0],
     ['clean: a fenced line is not read again as inline code', 'vivreal-principal/agents/poison.md', `<!-- guard-check: skip, a refused example shown on purpose -->\n${fence}bash\necho \`git -C "$VIVREAL_REPOS/VR_CMS_API" log\`\n${fence}\n`, 0],
+    ...networkCases(),
+  ];
+}
+
+/** The network git rule's cases (F694), [what, rel, text, wantFindings]; the test file holds its own copy for the red proof. */
+export function networkCases() {
+  const fence = FENCE;
+  const wt = '"$VIVREAL_REPOS/_wt/agent-worktree"';
+  return [
+    ['net poison: a bare fetch in a worktree', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && git fetch origin\n${fence}\n`, 1],
+    ['net poison: a deadline with no no-prompt variables', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && timeout 60 git ls-remote origin main\n${fence}\n`, 1],
+    ['net poison: both variables with no deadline', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git push -u origin feat/x\n${fence}\n`, 1],
+    ['net poison: an inline ls-remote in prose', 'vivreal-principal/agents/poison.md', 'Prove it with `git ls-remote origin refs/heads/main` first.\n', 1],
+    ['net poison: a main-thread command hangs too', 'vivreal-workflow/commands/poison.md', `${fence}bash\ncd ${wt} && git pull --ff-only\n${fence}\n`, 1],
+    ['net poison: the second call of a chain', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin && git push origin feat/x\n${fence}\n`, 1],
+    ['net clean: the worktree form', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin\n${fence}\n`, 0],
+    ['net clean: the one-off clone form takes no GIT_ variable', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/VR_CMS_API" fetch origin\n${fence}\n`, 0],
+    ['net clean: variables exported at the top of the block', 'vivreal-principal/agents/poison.md', `${fence}bash\nexport GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never\ncd ${wt} && timeout 60 git ls-remote origin main\n${fence}\n`, 0],
+    ['net clean: the inline worktree form', 'vivreal-principal/agents/poison.md', 'Run `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/main` there.\n', 0],
+    ['net clean: a span that only names the subcommand', 'vivreal-principal/agents/poison.md', 'Never run `git push` yourself.\n', 0],
+    ['net clean: a local git read needs no deadline', 'vivreal-principal/agents/poison.md', `${fence}bash\ncd ${wt} && git rev-parse origin/main && git log -1\n${fence}\n`, 0],
+    ['net clean: a marked block', 'vivreal-principal/agents/poison.md', `<!-- guard-check: skip, a local bundle clone, no network -->\n${fence}bash\ncd ${wt} && git clone ./x.bundle y\n${fence}\n`, 0],
   ];
 }
 
@@ -311,6 +452,10 @@ export function plantedWalk() {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'zz-guard-check-poison.md'), `---\nname: zz-guard-check-poison\n---\n${FENCE}bash\ngit -C "$VIVREAL_REPOS/VR_CMS_API" status\n${FENCE}\n`);
     writeFileSync(join(dir, 'zz-guard-check-clean.md'), `---\nname: zz-guard-check-clean\n---\n${FENCE}bash\ncd packages/leadgen && node commands/x.js\n${FENCE}\n`);
+    // F694: a bare `git fetch origin` in a scratch definition, which the guard allows.
+    const net = join(tmp, 'vivreal-principal', 'agents');
+    mkdirSync(net, { recursive: true });
+    writeFileSync(join(net, 'zz-network-poison.md'), `---\nname: zz-network-poison\n---\n${FENCE}bash\ncd "$VIVREAL_REPOS/_wt/x" && git fetch origin\n${FENCE}\n`);
     return checkRepo(tmp).findings;
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -326,12 +471,13 @@ function selfTest() {
     if (!ok) bad++;
     console.log(`  ${ok ? 'GREEN' : 'RED  '}  ${what}: ${got} finding(s), want ${want}${ok ? ' (correct)' : ''}`);
   }
-  // The walk, poisoned: a planted agent file in a temporary tree must be found by path, alone.
+  // The walk, poisoned: the planted agent files in a temporary tree must be found by path, alone.
   const found = plantedWalk();
   const poisoned = found.filter((f) => f.rel === 'vivreal-leadgen/agents/zz-guard-check-poison.md');
-  const ok = poisoned.length === 1 && found.length === 1;
+  const netPoisoned = found.filter((f) => f.rel === 'vivreal-principal/agents/zz-network-poison.md');
+  const ok = poisoned.length === 1 && netPoisoned.length === 1 && found.length === 2;
   if (!ok) bad++;
-  console.log(`  ${ok ? 'GREEN' : 'RED  '}  poison: a planted file in a temporary tree's walk: ${poisoned.length} finding(s) for it, ${found.length} in all, want 1 and 1${ok ? ' (correct)' : ''}`);
+  console.log(`  ${ok ? 'GREEN' : 'RED  '}  poison: planted files in a temporary tree's walk: ${poisoned.length} guard and ${netPoisoned.length} network finding(s), ${found.length} in all, want 1, 1 and 2${ok ? ' (correct)' : ''}`);
   const real = checkRepo();
   report(real);
   if (real.findings.length) bad++;

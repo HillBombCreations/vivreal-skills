@@ -46,6 +46,17 @@ const IMPORT_LINE = '@docs/standards/INDEX.md';
 // Claude Code caps a hook's stdout and its additionalContext at 10,000 characters and passes only
 // a 2,000-character preview past that, so the hook keeps its own output under this.
 const OUTPUT_BUDGET = 9800;
+// RULES-INDEX-PRINT-POST (owners 2026-12-02): the index prints whole or not at all, so hq's
+// standards-lint must keep INDEX.md small enough to fit beside everything else this hook prints.
+// LIVE_BUDGET mirrors the lint's own cap on the live block. HEADER_RESERVE is the most this hook
+// adds around the live lines and the index (provenance, both stale reasons, the fetch note with
+// a path of up to 100 characters, the release-conductor line, the joins), pinned by a test that
+// builds that header. The one-time no-kept-worktree line is not reserved: until the main thread
+// makes the kept worktree, the index may fall back to its read command. INDEX_PRINT_BUDGET is the
+// number the lint's INDEX_BUDGET must not exceed; change one and the other moves with it.
+const LIVE_BUDGET = 900;
+const HEADER_RESERVE = 570;
+const INDEX_PRINT_BUDGET = OUTPUT_BUDGET - LIVE_BUDGET - HEADER_RESERVE;
 const STALE_FETCH_HOURS = 24;
 const GIT_TIMEOUT_MS = 3000;
 // Built-in subagents that start without any CLAUDE.md, so the import never reaches them.
@@ -245,8 +256,8 @@ function buildOutput(f) {
     if (withIndex.length <= OUTPUT_BUDGET) text = withIndex;
     else {
       text +=
-        `\nThe rules index is too long to print here (${withIndex.length} characters, budget ${OUTPUT_BUDGET}); ` +
-        `read it now with ${showCmd(f)}${INDEX_PATH}`;
+        `\nThe rules index is too long to print here (${withIndex.length} characters, budget ${OUTPUT_BUDGET}; ` +
+        `hq standards-lint must keep INDEX.md within ${INDEX_PRINT_BUDGET}); read it now with ${showCmd(f)}${INDEX_PATH}`;
     }
   }
   return wrap(text);
@@ -444,4 +455,7 @@ module.exports = {
   stripIndex,
   standardsDifferFrom,
   OUTPUT_BUDGET,
+  LIVE_BUDGET,
+  HEADER_RESERVE,
+  INDEX_PRINT_BUDGET,
 };

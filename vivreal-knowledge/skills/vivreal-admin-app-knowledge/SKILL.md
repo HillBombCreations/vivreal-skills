@@ -163,6 +163,25 @@ them (`cloudformation/ops-read.yaml`, `ops-write.yaml`; code under `lambda/`).
 - **Walking it**: dispatch `vivreal-product:qa-walker`, whose "Walking the admin app" section covers
   the operator sign-in, the head to name in the matrix, and the fix-forward rule.
 
+## Release D (read at the approved hq head `686415fc`; pending: ships in release D with step D12, `deploy/admin-app` fast-forwarded; live once that step's deploy is proven)
+
+Written as the state after D12 (pending: live once that step's deploy is proven); re-read at `origin/deploy/admin-app` before you act on a row.
+- **Upgrades** (UPG): the Upgrades pages (`src/app/upgrades/`, a page per piece and the audit) read and set Secure's
+  `/admin/upgrades` routes through `src/app/api/upgrades/route.ts`. "Send me a test" of an upgrade email is VR-Ops-Write
+  W4: `lambda:InvokeFunction` on VR_Main_API's LifecycleScanFunction only (its name from the stack parameter
+  `MainLifecycleScanFunctionName`), the payload exactly `{ kind: 'upgTestSend', pieceId, version, to }` with `to` the
+  signed-in operator's own address; Main sends only to an address on its allow list.
+- **Marketing figures the app's tags fed are retired** (F454, D454-W9): Secure's `appTagsLeft` (the ISO time from the A14
+  annotation) marks such a figure `retired` for a range starting on or after that day (`src/lib/marketing/deriveView.ts`);
+  an annotation is drawn only inside its own range (F635).
+- **Two site counts** (F682 A-1): the businesses table shows the sites a business HAS (`siteCount`), not its plan count,
+  falling back to the plan count for an older Secure (`src/lib/businesses/table.ts`).
+- **Ops read** (F692, F716): a refused auditor run logs its reason and answers only the 400; "Clear the site cache" can
+  be checked with one `cloudfront:GetInvalidation` on one of the five fleet distributions, copied by value from
+  `packages/fleet-ops/cdn-purge/src/targets.js` and named in the IAM grant (`lambda/ops-read/src/cdnInvalidation.js`).
+- **Monitoring refreshes itself** (F715): a fresh server read every minute while the tab shows and no wait or dialog is
+  open.
+
 ## Release C (live 2026-11-24; read at the deployed `origin/deploy/admin-app` `956e9d66`)
 
 `deploy/admin-app` was fast-forwarded to the approved hq head `956e9d66` (#150) first read here; hq `main` moved on to

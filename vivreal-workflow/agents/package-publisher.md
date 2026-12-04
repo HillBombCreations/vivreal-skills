@@ -81,7 +81,7 @@ others deploy on merge to `main`; at least one deploys from `master`. Before bum
 release-line repository, derive the line that actually deploys:
 
 ```bash
-git ls-remote --heads origin 'release/v*' | sed 's#.*refs/heads/##' | sort -V | tail -1
+GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --heads origin 'release/v*' | sed 's#.*refs/heads/##' | sort -V | tail -1
 ```
 
 The `sed` is load-bearing, without stripping the ref prefix first, `sort -V` sorts on the SHA
@@ -125,7 +125,11 @@ re-pin that skips either ships a mismatch no unit test sees:
   Studio's pickers show broken pictures. Pictures are named by content hash, so upload new keys
   only, never overwrite. Prove it: HEAD every file the manifest references and expect all 200, plus
   a negative control that answers 403 or 404, so the check can fail. In the 2026-10 renderer
-  releases this was done for each of two consecutive versions.
+  releases this was done for each of two consecutive versions. **The upload list is the manifest
+  diffed against the BUCKET, never against the old manifest** (release D, L-D-47): list the
+  bucket's keys under the previews prefix, and upload every key the manifest names that the bucket
+  lacks; regenerate the list at the final portal head. Release D's list diffed the old manifest
+  (39 names) where the bucket lacked 160, because the previous version's upload had never run.
 
 **Producer publishes before any consumer bumps, always.** If you are also releasing the shared
 package, publish it to the registry FIRST, a consumer's `npm install`/patched lockfile cannot
@@ -193,22 +197,30 @@ a visual judgement of a built template against its exemplar.)
 2. **Prove the machine is quiet** before each run: no other Playwright, vitest or `next`
    process, and no deploy or walk running (`vivreal-workflow:fleet-concurrency`). A timeout under
    load is not a product result.
-3. **Same head, both sides.** Run the previous renderer version (the baseline) and the candidate
-   on the SAME portal head: `npm run kit:validate -- --gate registration`, then `--gate
-   live-view`.
+3. **The candidate only, scoped to the kits a change draws** (EXPEDITE-1032, release D, L-D-32).
+   Name the changed components from the source diff, and pick the kits whose sections draw one,
+   plus ONE control kit that draws none. Run the candidate on the portal head: `npm run
+   kit:validate -- --gate registration`, then `--gate live-view --kit <kitId>` once for each kit
+   in that list. **Never a baseline run of the published version**: it passed this gate when it
+   shipped, and its run record on its own PR is the baseline. Release D's 1.103.2 publisher ran
+   the full 62-test live view on the published 1.103.1 first, about 30 minutes of nothing, and
+   the owner stopped it. The report lists the kits, how they were picked and the control.
 4. **Classify from totals, never from the exit code.** For each run, parse passed, failed,
    skipped and not run. The live-view spec is serial with a 240 s test timeout, so after its
    first failure every later test is NOT RUN: unknown, neither a pass nor a failure. "1 failed,
    47 did not run" is one result and 47 unknowns.
-   - A failure whose output equals the baseline's byte for byte (diff the two outputs, with a
-     control that flips one line) is KNOWN.
+   - A failure in a test the published version's recorded run also failed is KNOWN once its
+     output equals that version's byte for byte: re-run that ONE test on the published version
+     (`--kit <kitId>`, a one-test proof, never a baseline run) and diff the two outputs, with a
+     control that flips one line.
    - A timeout inside a wait (for example a lazy-media reveal) while anything else loaded the
      machine is SUSPECT. Re-run that kit alone on a quiet machine (`npm run kit:validate --
      --kit <kitId> --gate live-view`), then the whole gate. If it fails again on a quiet
      machine, it is a FAIL.
    - An assertion failure is a FAIL. A failure before the first test is a HARNESS failure: fix
      the harness, re-run.
-5. **Verdict:** ready to merge only when there is no new failure against the baseline, and every
+5. **Verdict:** ready to merge only when there is no new failure against the published version's
+   recorded run, and every
    test either ran or is covered by an owner waiver quoted verbatim (which tests ran, which did
    not, the owner's words, name and ISO time).
 6. Record each run on the renderer PR before the next one ("Run records, one per step" below).
@@ -250,11 +262,24 @@ are effected by the changes"). Pick them by a read of each site's composed secti
 fetch-once snapshot: the sites with a page that draws a component the candidate changes (name the
 changed components from the source diff, and the section types that draw each). Build, render and
 diff those, plus ONE site that draws none of them as an unaffected control, which must show no
-diff. The report lists the affected sites, how they were picked and the control. A change that
-reaches every site (a shared shell, a global style, the page composer itself) affects every site,
-so the whole fleet runs. Start it only when no other heavy run is going (stricter than
-`vivreal-workflow:fleet-concurrency`'s general cap of two: the fleet build and render diff run
-alone; sample the CPU first).
+diff. The report lists the affected sites, how they were picked and the control. **A handful,
+never the fleet** (SAMPLE-SITES-CONFIRMED and GATE-1033-AFFECTED-ONLY, release D, L-D-39; hq
+P-template-validate as amended): of the affected sites, diff about five or six that between them
+draw each changed part at least once, plus the control. "This code runs on every page" is not
+"every site is affected": before widening past the affected set, ask whether the change is
+visible or switched on at publish (a part no consumer switches on, or an alt-text-only change
+that unit tests pin, adds no site). A change that reaches every site (a shared shell, a global
+style, the page composer itself) is checked the same way, on about five or six sites across kits
+and formats plus a control, never the whole fleet. An owner's named check set, when the GO gives
+one, replaces the pick. Start it only when no other heavy run is going (stricter than
+`vivreal-workflow:fleet-concurrency`'s general cap of two: the build and render diff run alone;
+sample the CPU first).
+
+**A new popover or list placement gets one real-browser probe before the publish** (release D,
+L-D-47). Engine 1.103.4 passed its reviews and publish with a list measured before its rows drew
+(48 px against 322 px), because every DOM test set the window and box sizes by hand, so "fits below"
+was always true. Open the placement in a real browser at 390 and 1440 on one affected site (or the
+Studio preview), read its box from the browser after it draws, and put the numbers in the record.
 
 **The Blank-buildable proof rides every renderer publish (owner, 2026-11-11), and every
 site-loader publish,** because the two packages decide what an instantiated site holds and what
@@ -335,14 +360,14 @@ publish stopped on both gates and the owner narrowed them, 2026-11-16).
 
 **Work each consumer in its own worktree on a named branch, and check the branch before every
 first commit.** With the one-off clone form the owner-checkout guard allows (F641):
-`git -C "$VIVREAL_REPOS/<consumer>" fetch origin`, then
+`GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/<consumer>" fetch origin`, then
 `git -C "$VIVREAL_REPOS/<consumer>" worktree add -b <branch> --no-track "$VIVREAL_REPOS/_wt/<name>" origin/main` (a
 bare `git worktree add <path> origin/main` makes a DETACHED tree), or `git -C <path> switch
 <branch>` for an existing PR branch. Print `git branch --show-current` and `git rev-parse HEAD`
 before the first commit in each repository. An empty branch name means a detached HEAD: attach
 it first, `git switch -c <branch>` for a new branch, or `git switch <branch>` then
 `git merge --ff-only <detached sha>` for an existing one (stop and report if it will not
-fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `git push -u origin <branch>`.
+fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`.
 
 ## Verify by what the registry and the lockfile say, not by what a command returned
 

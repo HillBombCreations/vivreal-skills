@@ -69,7 +69,7 @@ Read MongoDB's `atlas-limits` page before quoting a number; these were read ther
 # Start in the kept hq worktree (shared-standards, Path resolution): nothing runs in a clone.
 hq="$VIVREAL_REPOS/_wt/hq-main"
 cd "$hq" || { echo "make the kept hq worktree first (shared-standards, Path resolution)"; exit 1; }
-git -C "$hq" fetch origin --quiet
+GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C "$hq" fetch origin --quiet
 # atlas-read.js requires its sibling slow-by-app.js (vivreal-hq #113), so extract the whole
 # folder from origin/main; piping the one file to `node -` now fails with "Cannot find module".
 tmp="$(mktemp -d)"

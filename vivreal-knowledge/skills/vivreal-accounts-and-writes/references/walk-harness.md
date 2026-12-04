@@ -25,12 +25,31 @@ walks use it by the owners' GOs). Each is resolved by placeholder, never written
 business, at the end of the run. No standing account is kept empty. Read one bundle key in process
 (section 3), never the whole bundle.
 
+**A walk lists every business it visits in its walk config** (release D, L-D-51), or the restore
+cannot clear what it wrote. The walk plan names each business a walker signs into, `walk.config.json`
+carries each as a group, and a sweep that adds a business adds it to the config first. Release D's
+read-only sweep visited a business outside the config, and the one upgrade "shown" event the stack
+wrote there was never logged, so the clean-up kept it. The recorder logging every upgrade write
+whatever the group is a harness backlog row, not yet true.
+
 ## 1. Guard the browser context, not the page
 
 - **Launch every browser with `--mute-audio`**, headed or headless (`chromium.launch({ args:
   ['--mute-audio'] })`, `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })`). Headless is not
   silent: on 2026-11-11 a test browser played a Studio sample video's sound on the owner's machine
   while he worked. Only a take that records sound on purpose leaves it off.
+- **WebKit (Safari) legs** (release D, L-D-38; a walk plan gives one to every row that tests click,
+  focus, touch or keyboard behaviour). Install it with `npx playwright install webkit`. WebKit takes
+  no `--mute-audio`: route every `media` request to `abort()` and run it headless (H-R5-1). Copy the
+  session cookies into its context with `secure: false` (the local stack serves `http://localhost`,
+  where WebKit, unlike Chromium, sends no `Secure` cookie), and open the context with
+  `serviceWorkers: 'block'` (H-R5-1). Its console carried a production socket ticket, so every
+  console line goes through the redactor below before it is written (H-R5-2).
+- **Redact before anything is logged or thrown** (release D, L-D-49). A crashed `route.fetch` let
+  Playwright's error print a request's Cookie header, with a demo login's refresh token, into a log
+  and a transcript; the owners signed every session of that login out. Wrap `route.fetch`, request
+  logging, console capture and any error a request can raise in a redactor that drops the `Cookie`,
+  `Set-Cookie` and `Authorization` headers and any field whose name holds `token`.
 
 - **Arm the guard on the context** (`context.on('request')` and `context.route`), never on one
   page. On 2026-10-15 a delete went through while a page-level request log stayed empty: the write
@@ -81,6 +100,9 @@ Not covered by any route guard: WebSocket frames.
   `context.addInitScript('globalThis.__name = (f) => f')` before the first page loads.
 - **Load Playwright from one place per process.** Two copies (an `.mts` import and a
   `createRequire` of another install) give two browser registries that do not see each other.
+- **On Windows, every process a script starts hides its console** (release D, L-D-20): `windowsHide:
+  true` on every `spawn`, `execFile`, `execFileSync` and `fork`, PowerShell with `-NoProfile
+  -WindowStyle Hidden`, so a walk opens no terminal windows on an owner's screen.
 
 ## 5. Selectors and names
 

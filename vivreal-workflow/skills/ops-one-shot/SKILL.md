@@ -186,6 +186,12 @@ page's date alone, and test both: the changed page's date moved, an unchanged pa
 - an exact read-back or undo that forgets the collection-object schema keeps `_id` on
   `objectValue`: an update whose `objectValue` lacks `_id` mints a fresh ObjectId, so the
   read-back and the undo must carry that `_id` or ignore it on purpose;
+- a row-edit plan that forgets the defaults a save through the content editor's form adds (release
+  D, L-D-42): the form gives an empty picture field a value, turns a `null` `meta` into `""`, and
+  every row save adds `mediaFields: {}`. Read the form's defaults first (the portal's `SchemaForm`
+  and CMS `processMediaFields` at the deployed line) and name each in the dry run and in the
+  read-back's allowances, each proved harmless in code, so a correct save is not a STOP and a real
+  change is not waved through;
 - a run of `purge-closed-group.js` without reading it first: it defaults to the Secure API
   secret, derives the bucket as `<type>-<key>`, skips the main database, trusts the stale site
   counter and refuses any tier but free.

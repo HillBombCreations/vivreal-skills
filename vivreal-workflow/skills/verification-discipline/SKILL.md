@@ -273,12 +273,13 @@ confirm the harness says so.
 Most checkouts on a working machine sit on a feature branch. A stale one will have you
 describing code no customer has ever run, and it will read as a real product defect.
 
-- **Fetch first.** `git fetch origin --prune`, then prove the tip with `git ls-remote`.
+- **Fetch first.** `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin --prune` in a worktree of the repo, then prove
+  the tip with `git ls-remote` (shared-standards `references/git-network.md`: a deadline, no prompt).
 - **Quote a ref, never a path.** `git show origin/stable:path` or a worktree created from the
   remote ref. Never `cat` a file in a checkout whose branch you have not printed.
 - **Know which line is deployed for that repo.** Some repos deploy from a fixed release
   branch, some deploy on merge to the default branch, and at least two have no default branch
-  by the usual name. Ask the repo, do not assume: `git ls-remote --symref origin HEAD`.
+  by the usual name. Ask the repo, do not assume: `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --symref origin HEAD`.
 - **A served artifact behind a CDN needs more than one read.** A single fetch is one sample,
   not the state of the page. Read at least three times, minutes apart, and read the cache
   headers alongside the body. A later read is not automatically a more current read.

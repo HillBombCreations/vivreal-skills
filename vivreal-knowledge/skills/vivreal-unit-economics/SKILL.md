@@ -1,9 +1,9 @@
 ---
 name: vivreal-unit-economics
-description: 'Use when reasoning about Vivreal''s COST, MARGIN, PRICING, or UNIT ECONOMICS: gross margin per customer, the cost stack (AWS, MongoDB Atlas, AI), overage revenue, infra cost at scale, runway, or whether a change dents the margin floor. Teaches where the real numbers live: tier-quotas pricing, the AWS bill as a decomposition (tax plus an untaxed Registrar pass-through), Amplify build minutes, Atlas by cluster rung, overage and spending caps, and that DB tier tracks PEAK CONCURRENCY not signups. Customer inference is RETIRED as a cost axis. Triggers on: unit economics, gross margin, pricing, overage, spending cap, AWS cost, AWS bill, AWS tax, Cost Explorer, Amplify build minutes, Amazon Registrar, domain cost, pass-through, Atlas cost, M10/M20/M30, Anthropic cost, prompt caching, AI quota, runway, margin floor, scale ladder, peak concurrency, CAC payback. Grounds the `finance-auditor` agent; for GTM/funnel economics use the growth agents.'
+description: 'Use when reasoning about Vivreal''s COST, MARGIN, PRICING, or UNIT ECONOMICS: gross margin per customer, the cost stack (AWS, MongoDB Atlas, AI), overage revenue, infra cost at scale, runway, or whether a change dents the margin floor. Teaches where the real numbers live: tier-quotas pricing, the AWS bill as a decomposition (tax plus an untaxed Registrar pass-through), Atlas by cluster rung, overage checked against unit cost, the monthly refresh, offer and migration pricing, and that DB tier tracks PEAK CONCURRENCY. Customer inference is RETIRED as a cost axis. Triggers on: unit economics, gross margin, pricing, overage, spending cap, AWS bill, Cost Explorer, Amplify build minutes, Amazon Registrar, Atlas cost, M10/M20/M30, CloudWatch cost, custom metrics, CloudFront SaaS Manager, build quota, page requests, break-even, offer margin, migration price, cheap versus correct, AI quota, runway, margin floor, scale ladder, peak concurrency. Grounds `finance-auditor`; GTM and funnel economics belong to `growth`.'
 ---
 
-Last synced: 2026-11-04. **A stamp only means anything if every hand-patch moves it.** This one
+Last synced: 2026-12-04. **A stamp only means anything if every hand-patch moves it.** This one
 sat at 2026-07-30 while facts were edited in underneath it, so it stopped meaning "everything
 before this date, nothing after" and became decoration. Bump it whenever you touch a fact here,
 or delete the line rather than leaving a date nobody can rely on.
@@ -22,9 +22,13 @@ The internal cost/margin/profitability model for Vivreal. This is the source-of-
 > copying it, because a copy is wrong in two places at once the moment it moves.**
 >
 > **This repository is PUBLIC, so it carries the method and no figures.** The margin floor and
-> the live figures are in the private vivreal-hq repo at `docs/finance/unit-economics.md` (read
-> with your local checkout). That file is where the measured bill, the fixed infra cost, the
-> blended revenue and the scale ladder live; update them there, never here.
+> the live figures are in the private vivreal-hq repo at `docs/finance/unit-economics.md`. That
+> file is where the measured bill, the fixed infra cost, the
+> blended revenue and the scale ladder live; update them there, never here. Read it at
+> `origin/main` in the kept hq worktree (shared-standards, "Path resolution"). **Refresh it
+> monthly from the real bill** (method: `references/cost-model.md`, "The monthly refresh"): a
+> figures file still carrying an old month, or an Atlas budget where an invoice line belongs, is
+> the first thing an audit says.
 
 ## Pricing & blended revenue
 
@@ -72,13 +76,17 @@ Three specific traps this table used to walk into:
      the rate look like it moved when it has not: tax divided by the WHOLE bill drops in any
      month with domain registrations, while tax divided by usage stays put. **Group by
      `RECORD_TYPE` before reasoning about the rate at all.**
-   - **The usage line that moves is Amplify, and it is BUILD minutes.** Most of the Amplify line
-     is build duration rather than hosting. Builds are billed per minute, so this line tracks
-     **DEPLOYS**, not customer count and not traffic. A redeploy sweep across customer sites
-     is a real and immediate bill.
-   - Also rising: **WAF** (new in 2026-07), **CloudWatch** (alarms, custom metrics, log
-     volume), **Secrets Manager** (per secret per month). **WorkMail is FALLING**, so it is no
-     longer the biggest line despite older text saying so.
+   - **Read the line order from each closed month; it moves.** Since 2026-11 **CloudWatch** is
+     the largest AWS line (metric alarms and custom metrics, not logs), ahead of Amplify. A
+     per-site or per-business custom metric is a cost curve that grows with the fleet, so the
+     cheapest tracking reads what AWS publishes free and data already stored, not a new metric
+     or alarm (`references/cost-model.md`, "CloudWatch").
+   - **Amplify is builds, compute and data out.** Builds are billed per minute, so that part
+     tracks **DEPLOYS**, not customer count and not traffic; a redeploy sweep across customer
+     sites is a real and immediate bill. Compute and data out track page traffic.
+   - Also present: **WAF** (three web ACLs that predate the owners' rule; the rule is "no ADDED
+     WAF cost", not "no WAF"), **Secrets Manager** (per secret per month). **WorkMail is
+     FALLING**.
    - **Lambda is still free-tier absorbed** and **Bedrock is still absent**, which keeps
      confirming AI is the direct Anthropic API, not Bedrock.
 
@@ -98,8 +106,8 @@ Three specific traps this table used to walk into:
 
 ### Overage billing: priced quota headroom
 
-- **Read the rates from `OVERAGE_PRICING` in the tier-quotas package.** The shape that matters: CDN and API overage are strongly margin positive, and agent overage roughly breaks even against uncached token cost and is positive with caching. The eligible-tier list is in the package too, and it changed when a tier was retired.
-- New paid subs **auto-enroll** with the tier default spending cap, which is set at roughly twice the base price. Free and the top plan are excluded. **Read `DEFAULT_SPENDING_CAP` for the numbers.** The cap is what bounds worst-case AI cost, so it is the lever, not the quota.
+- **Read the rates from `OVERAGE_RATES` in the tier-quotas package, and check each against its real unit cost.** API overage is margin positive. **CDN overage on customer site traffic is not, while sites are served by Amplify**: measured 2026-12-03, a GB of site traffic (Amplify compute plus data out) cost more than the CDN overage rate, so every overage GB lost money until the serverless origin. Site page REQUESTS are never metered at all (page bytes are, from each site's Amplify app), so a busy site on a cheap plan can fall below the floor with no overage firing. Agent actions have no overage rate: there is no `OVERAGE_RATES.agentActions`, so over quota is an unpriced hard stop, never billed and never a cost to model (tier-quotas `src/tierQuotas.ts`, the `agentActions` and `mcpToolCalls` notes). The eligible-tier list is in the package too, and it changed when a tier was retired.
+- New paid subs **auto-enroll** with the tier default spending cap, which is set at roughly twice the base price. Free and the top plan are excluded. **Read `DEFAULT_SPENDING_CAP` for the numbers.** The cap bounds the worst-case bill on the priced axes only. No AI axis is priced, so what bounds AI cost is the quota itself, an unpriced hard stop.
 - **Extra usage is billed by closed calendar month, yearly plans included** (release B, VR_Secure_API v2.31.0, live 2026-11-17). Before it, a yearly plan's month was capped against the whole year's price, which trimmed every yearly cent of overage to zero (F214): yearly overage was revenue the model never collected. Now each month is capped at the monthly spending limit less the plan's monthly-equivalent price (`capBaseCents`), a monthly plan's month rides its next plan bill, and a yearly plan's month gets its own bill and a notice email. For the model: yearly customers now produce overage revenue each month they exceed, and the cap still bounds the worst case. Mechanism: `vivreal-knowledge:vivreal-secure-api-knowledge`, Billing specifics.
 - **Open design call** (flagged in the package docstring): defaults enable per-bucket AND total caps, the owner must pick one primary before prod.
 - **The free first-year domain bundle is a COST item, not revenue**: a bounded, capped acquisition cost on an annual contract, once per group. Read the cap and the eligible plans from the package.
@@ -138,9 +146,40 @@ being an untaxed pass-through against domain revenue. The current figure is in t
 figures file.
 
 The margin-improves-with-scale conclusion survives, but the mechanism has changed and matters:
-the biggest usage line is now **Amplify build minutes, which scale with DEPLOY activity rather
-than with customer count**. Fixed infra still amortizes, but a build-heavy month is a genuine
+**Amplify build minutes scale with DEPLOY activity rather than with customer count** (read the
+line order from each closed month). Fixed infra still amortizes, but a build-heavy month is a genuine
 variable cost that a per-customer model will miss entirely.
+
+## Site hosting cost (the scalable hosting work, priced 2026-12-03)
+
+The finance auditor priced three hosting options in vivreal-hq
+`docs/projects/scalable-site-hosting/pricing.md` (branch `docs/scalable-site-hosting`); the
+method and the public facts carry over to any hosting question:
+
+- **One Amplify app per site stops at about 190 sites** (the 200-app quota `L-1BED97F3`,
+  adjustable but not guaranteed) and **25 new apps an hour** (`L-2FC3A2FA`, not raisable); 15
+  concurrent build jobs set a fleet release's wall time. A build measured a median of about 3.1
+  minutes, billed per build minute (`STANDARD_8GB`, AWS Price List `USE1-BuildDuration`, read
+  2026-12-03).
+- **CloudFront SaaS Manager** (verified on the CloudFront pay-as-you-go pricing page,
+  2026-12-03): the first 10 tenants are free, tenants 11 to 200 share one flat monthly fee, and
+  each tenant after 200 has a small monthly fee (the figures are in vivreal-hq `pricing.md`).
+  The flat-rate CloudFront plans require a WAF web ACL and do not
+  support multi-tenant distributions, so a multi-tenant design stays pay-as-you-go with no web ACL.
+- **The hosting option moves margin by a few points; it does not decide the floor.** What
+  decides it: how many paying customers the fixed infrastructure spreads over (read the count
+  from the private figures file), unmetered page requests, and an overage rate below unit cost.
+- **Cheap versus correct.** Option B (a pool of apps) was cheaper than option C (one multi-tenant
+  distribution) until the serverless origin, yet C was chosen, because only C makes cost fall with
+  scale and page traffic countable. Every saving is weighed against reliability, tenant isolation,
+  security, tech debt and owner time, never on price alone.
+
+## Pricing work: offers, plan prices, migrations
+
+Methods in `references/cost-model.md` ("Checking an offer against the floor", "Pricing a
+migration from real cost"). The split: the finance auditor gives the margin at each candidate
+price, the floor price and the break-even count; `growth` judges price perception, competitors
+and anchoring; the owners decide every price (PRICING-AND-MIGRATION-NEXT-RELEASE, 2026-12-04).
 
 ## Margin levers (when margin is under pressure, reach for these)
 
@@ -150,15 +189,19 @@ variable cost that a per-customer model will miss entirely.
    worst-case-AI-cost argument this lever existed for is gone; what remains is cap tuning on the
    quotas that are still metered, plus settling the per-bucket versus total cap design call.
    **Re-read the current quotas from the package before proposing a change to any of them.**
-4. **Prompt caching is shipped, and is now beside the point for unit economics.** It still
+4. **Tracking from stored data, not new custom metrics.** CloudWatch is the largest AWS line,
+   so a readiness or usage reading built from data already stored (Mongo counts, logs already
+   written, free AWS metrics, Cost Explorer) beats a per-tenant custom metric or alarm.
+5. **Prompt caching is shipped, and is now beside the point for unit economics.** It still
    matters for Vivreal's own internal agent spend, which is an operating cost rather than a
    per-customer one. It no longer defends a customer-facing margin.
 
 ## Read the reference for
 
 - The **bill-reading method** by record type and by service, the parameterized per-customer margin model, and how to build the scale ladder → `references/cost-model.md` (the figures themselves are in the private vivreal-hq file named above).
-- The **AI cost mechanics** (action = one tool call; agentic loop = N+1 model calls; the uncached vs cached vs Haiku-for-routine exposure table) → `references/cost-model.md`.
+- The **AI cost mechanics**: action and agentic-loop mechanics (history, internal spend only) → `references/cost-model.md`.
+- The **monthly refresh**, **CloudWatch**, the **offer** and **migration** methods, and the **Price List API fallback** → `references/cost-model.md`.
 
 ## Boundary (do not confuse with growth)
 
-This skill is **internal cost / margin / profitability**. It is NOT go-to-market. For funnel/conversion economics, churn (NRR/GRR), CAC, positioning, and retention, use the `growth` agent (vivreal-growth-analytics), it owns the revenue-side levers; this skill owns the cost-side levers. Companions: `vivreal-atlas-topology` (the connection-cap mechanics behind the Atlas tier lever), `vivreal-lambda` (reserved-concurrency, which bounds the peak-concurrency cost driver).
+This skill is **internal cost / margin / profitability**. It is NOT go-to-market. For funnel/conversion economics, churn (NRR/GRR), CAC, positioning, price perception and retention, use the `growth` agent (vivreal-growth-analytics), it owns the revenue-side levers; this skill owns the cost-side levers and the margin table a plan-price audit reads. While the private figures file shows fixed infrastructure larger than paying revenue, margin is a revenue question first. Companions: `vivreal-atlas-topology` (the connection-cap mechanics behind the Atlas tier lever), `vivreal-lambda` (reserved-concurrency, which bounds the peak-concurrency cost driver).

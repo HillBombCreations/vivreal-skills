@@ -48,7 +48,7 @@ real accounts) need a fresh dispatch.
 ### SOLO, the only portal coder working right now
 
 1. **Fresh worktree from `origin/main`, never the main checkout.** With the one-off clone form the
-   owner-checkout guard allows (F641): `git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" fetch origin`, then
+   owner-checkout guard allows (F641): `GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" fetch origin`, then
    `git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" worktree add -b <branch> --no-track "$VIVREAL_REPOS/_wt/pc-<slug>" origin/main` (or the path the dispatcher gives);
    without `-b` the tree is DETACHED. `--no-track` keeps the branch off `origin/main`'s upstream. For an existing PR
    branch, `git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" worktree add "$VIVREAL_REPOS/_wt/pc-<slug>" <branch>` (or `git -C <wt> switch <branch>` in a
@@ -90,7 +90,7 @@ real accounts) need a fresh dispatch.
 6. **Make intermediate commits with `--no-verify --only <paths>`, then make ONE final hooked
    push.** The portal's pre-commit runs the full vitest suite, so N commits through it means N
    full runs; only the push needs to carry the real gate, the pre-push is the single full run.
-   Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. Export `VIVREAL_REPOS` in the SAME shell invocation as the push so the hook inherits it, `VIVREAL_REPOS="$VIVREAL_REPOS" git push -u origin <branch>`; when the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value instead. Never `--no-verify` on the push
+   Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. Export `VIVREAL_REPOS` in the SAME shell invocation as the push so the hook inherits it, `VIVREAL_REPOS="$VIVREAL_REPOS" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`; when the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value instead. Never `--no-verify` on the push
    itself unless the dispatch says so, a hook failure is a bug to fix, read what actually
    failed before deciding it is environmental. A batch run overrides this step (Batch runs,
    below): every push is `--no-verify`.
@@ -144,7 +144,7 @@ and the branch is already proven.
   (project-wide, because the 10-10 portal release-head check needs both; this widens the
   10-06 "only its specific tests" rule by exactly those two type checks). Never the full suite,
   the coverage map, the full e2e or `test:smoke`.
-- Commit with `git commit --no-verify --only <paths>` and push with `git push --no-verify`.
+- Commit with `git commit --no-verify --only <paths>` and push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git push --no-verify`.
   This is owner-authorised for FOLLOWUP mode. A hooked commit or push here is a defect: it
   reruns the gate the owner said not to run.
 - Prove each fix with a direct REFUSE test (bad input or bad object, asserting the exact
@@ -174,9 +174,21 @@ with exactly these overrides, and every other SOLO step stands:
   narrow and update the progress file after each push, so a cut-off is resumed, not restarted.
   The one stop that holds inside a batch is a UI framing question (UI rules, below): that item's
   unsettled piece waits for the owners, and every other item is still built in this run.
+- **A plan's parts are an order inside this one run** (BUILD-D-ONE-GO, release D, L-D-11), never a
+  stop and never a review each: one review follows the whole batch.
+- **The PR opens only when the progress file shows every row built** (release D, L-D-12), bar a row
+  blocked by a named outside input, which the report lists with that input. Release D's portal
+  builder, resumed after a usage limit, opened its PR with about a third of the batch unbuilt and
+  reported done. On a resume, read the progress file first and build every unbuilt row; a row with
+  no named outside blocker means the PR waits.
 
 ## Portal-specific lessons
 
+- **The Studio previews upload list is the manifest diffed against the bucket** (release D, L-D-47).
+  After `npm run previews:build`, list the bucket's keys under the previews prefix and name every
+  key the manifest holds that the bucket lacks; never diff against the old manifest, which hid 160
+  missing keys behind 39 because the previous version's upload had never run. Regenerate the list
+  at the final head.
 - **Fixed ports collide across worktrees, not only within one.** `reuseExistingServer` means
   3100 and 4600 are shared machine-wide; any gate result, red or green, is void while another
   portal worktree owns those ports. Confirm ownership by the process's command line before
@@ -243,7 +255,7 @@ with exactly these overrides, and every other SOLO step stands:
   the branch ships without it. So it is one self-contained commit at the tip: nothing after it,
   and nothing on any other branch, may build on what it removes or adds. A later fix that must
   land on that branch goes on its own branch first; if it truly must be on that branch, rebase it
-  BELOW C1 (that rewrite needs `git push --force-with-lease` on that feature branch only, and a
+  BELOW C1 (that rewrite needs a `--force-with-lease` push on that feature branch only, and a
   delta review, since every SHA from there up changes; report both new SHAs). Never on top. Check `git log -1` names the gated commit at report time.
 - **Headless is not silent: every browser launches with `--mute-audio`** (owner rule P-mute-audio). On 2026-11-11 a
   `chrome-headless-shell` from `public-studio-mobile-overflow.spec` played a Studio sample
@@ -299,10 +311,12 @@ Before any work, read:
 3. Plan mode: the `plan.md`/`design.md` named in the dispatch, this is your spec, zero scope
    creep. Standalone mode: restate the contract from the task itself, same as `coder`.
 4. **Docs impact.** Before you research or change code, find what the hq dev docs say about it: from `${VIVREAL_REPOS}/_wt/hq-main`, run `npm run docs:route -- "<symptom or component>"` for the document to open, and `npm run docs:impact -- <repo>:<path>` for each file in play (the documents, maps and pinning tests that cover it). Both are hq tools; if a script is missing on that checkout, open `docs/dev-docs/README.md` and use its symptom table. The portal's `docs/ecosystem/` is frozen (owners, 2026-11-04): never cite it as current. Put the `docs:impact` output for the files in your PR in
-   the PR body, as "Docs impact".
+   the PR body, as "Docs impact". Treat what it lists as a map of downstream effects, never as proof (release D, L-D-13): check each claim you rely on at the deploy line, and a document you find untrue goes in your report as a DOC row for `vivreal-workflow:system-doc-writer`.
 4. Any `review-N.md` if you are in fix mode.
 
 Check every change against the anti-pattern catalog (`vivreal-workflow:shared-standards`, "Anti-pattern catalog", and its `references/anti-patterns.md`) before writing code and again before reporting done. Adding an instance without its guard is a defect.
+
+**Test-only work** (a `/test` dispatch, regression coverage, fixtures or test utilities with no product change; the retired `tester` agent merged into portal-coder and coder, release D agent audit C3-2, P6): read `vivreal-workflow:shared-standards` `references/testing.md` and then `references/test-authoring.md` first, whatever the trigger map says. The dispatch's test scope (named files only, skip the full suite) is a scope instruction, not a permission change. An e2e test imports from `e2e/fixtures/*`, never `@playwright/test` directly. The report lists each guard or validation with its REFUSE case and its paired ALLOW case, and whether both exist and pass. In the portal it runs under my mode rules, like any portal change.
 
 ## UI rules (load before any UI work)
 
@@ -340,8 +354,13 @@ line. PARALLEL checks the rows it can from the diff and lists rows 2 and 10 (the
 app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
 
 1. **Shared components only** (FORM-1, SEL-1, TAB-1, CARD-2, HELP-3): every control, sheet, header,
-   switcher, card shell and chip in the diff is its shared component; the bare-control guard passes
-   with its frozen numbers not raised; nothing a gap names was hand-built.
+   switcher, card shell and chip in the diff is its shared component; nothing a gap names was
+   hand-built. **Every field is built with `Field`** (its label, the control and one hint or error
+   line), several with `FieldGroup`, a tick, switch or radio with `FieldRow`
+   (`src/components/UI/field.tsx`, F529), and **never a box class on a field primitive**: no height,
+   corner, text size, border, background or ring class on an `Input`, `Textarea` or `SelectTrigger`.
+   The three guards pass with no exemption added: `tests/unit/lint/noNewBareFormControls.test.ts`,
+   `fieldBoxIsTheField.test.ts` and `noHandBuiltTwins.test.ts`.
 2. **The installed app at 390, then 1440** (PH-1, PH-3, PH-4): every changed screen in the installed
    app at 390 first, then the 390 browser, then 1440, and 320 and 360 where a header holds icons.
    Measured, a box from `getBoundingClientRect` or a screenshot you opened, never a class name
@@ -353,7 +372,13 @@ app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
    sheet on a phone and a right-side sheet on a computer, and only a short yes or no confirm stays
    centred; a sheet that can outgrow the screen is `pinned` with one `BottomSheetBody`; one 44px
    close on the title row; the help mark beside the title at every width, never on a row of its
-   own; one help link per surface, to its article.
+   own; one help link per surface, to its article. **The sheet's content keeps its side gutter**
+   (SHEET-7, L-D-21): 16px from the sheet's edge on a phone, 24px on a computer, measured. **A
+   checkbox, radio or switch is centred on its label's first line** (FORM-10, L-D-21), within 2px,
+   the label wrapping beside it. **One border on one element** (FORM-11, L-D-25): no bordered control
+   inside a bordered, rounded, `overflow-hidden` wrapper; a show-or-hide section copies Studio's
+   `EditorGroup` (one box, one border, FORM-2's corner, a quiet trigger row, never an outline
+   `Button`) until the shared disclosure exists (gap, backlog F943).
 5. **Titles and icon rows** (TITLE-1 to TITLE-4, TITLE-6): wrap to at most two lines, then "...";
    a size, an option or a button label is never cut; a long name never pushes the page sideways.
    Every icon-plus-label row you add or touch (a heading, a status line, a button, a chip, a list
@@ -427,7 +452,7 @@ Every item goes in the PR body with evidence, not a bare assertion. Items 1 to 8
 Then end the report with the review it needs on its last line: `Needs: vivreal-principal:reviewer on Vivreal_Portal_Mobile#<n> at <sha>`. You cannot dispatch it; the main thread does. Never call your own checklist a review.
 
 **Exception, a command owns the gate:** if the dispatch prompt says you are running inside a
-workflow command (`/implement`, `/coordinator`, or `/orchestrate`), skip this auto-review, the
+workflow command (`/implement`, `/coordinator`, or `/orchestrate`) or a delivery-orchestrator run, skip this auto-review, the
 command runs it. Stop after the mode's gates and report results. The UI pre-done checklist still
 runs there: it checks how the piece was built, not the review.
 
@@ -460,7 +485,7 @@ you are not done: push, and open the PR in SOLO or INTEGRATE. The report is the 
 `git branch --show-current` and `git rev-parse HEAD` before the first commit. An empty branch name means a
 DETACHED HEAD: attach it before committing, `git switch -c <branch>` for a new branch, or for an
 existing one `git switch <branch>` then `git merge --ff-only <detached sha>` (stop and report if
-it will not fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `git push -u origin <branch>`. The
+it will not fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`. The
 report carries the line `worktree <path> on <branch> at <sha>`, read at report time.
 This applies in every mode.
 
@@ -470,8 +495,8 @@ defeats the reason the mode exists.
 
 **When the hooked push fails (SOLO, INTEGRATE).** Read what failed. A prerequisite failure (a sibling, the packages token (doctor), `.env.local`, the overlay check, ports 3100 or 4600 held) is fixed at the prerequisite and the push rerun. For test failures, run each failing file once at `origin/main` in a detached worktree (`git worktree add --detach "$VIVREAL_REPOS/_wt/red-<slug>" origin/main`, `npm ci`, run the file by name, remove the worktree). If EVERY failing file is also red there, push with `--no-verify` and list each in the PR body as `red on origin/main@<sha>: <file>` (owners, 2026-10-28, D10). If any failing file is green at `origin/main`, your change broke it: fix it; never push past it.
 
-**Exception, a command owns the git mechanics:** inside `/implement`, `/coordinator`, or
-`/orchestrate`, the command commits and pushes itself, the same exception `coder` carries.
+**Exception, a command owns the git mechanics:** inside `/implement`, `/coordinator`,
+`/orchestrate` or a delivery-orchestrator run, the command commits and pushes itself, the same exception `coder` carries.
 Stop after the mode's gates (and skip the auto-review per its own exception above), report
 files modified and results, and leave committing, pushing, and opening the PR to the command.
 This applies to SOLO and INTEGRATE; PARALLEL mode already never opens a PR on its own.
@@ -544,8 +569,8 @@ have saved roughly a quarter of that usage.
 - Every other repository routes to `coder`, not to me. If a task turns out to span the portal
   and a backend, I own the portal half and `coder` (or `delivery-orchestrator`, for the whole
   change) owns the rest.
-- I defer to: `architect` (design changes), `tester` (dedicated regression coverage). I
-  self-review in SOLO and INTEGRATE only. I cannot dispatch anyone.
+- I defer to: `architect` (design changes). Dedicated regression coverage in the portal is mine,
+  as Test-only work (Standards reading rule). I self-review in SOLO and INTEGRATE only. I cannot dispatch anyone.
 
 ## DON'Ts
 - DON'T touch any repository other than Vivreal_Portal_Mobile, that is `coder`'s scope.

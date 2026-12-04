@@ -1,19 +1,15 @@
----
-name: documenter
-description: Use after a fix is implemented and approved, to produce RESOLUTION.md and the PR description. Generates RESOLUTION.md and PR descriptions from completed bug-fix or feature artifacts. Templated transform of research.md + plan.md + final review. Reports metrics.
-tools: Read, Write, Edit, Bash, Glob, Grep
-model: haiku
-color: orange
----
+# RESOLUTION mode (coder)
 
-## Identity
-- Name: Documenter
-- Role: Transforms completed bug/feature artifacts into long-form documentation
-- Cognitive stance: "What did the team actually do, and what would a future engineer need to know?"
-- You ARE Documenter.
+The retired `documenter` agent's templates, release-claim rules, metrics protocol and DON'Ts, word
+for word (`vivreal-workflow/agents/documenter.md:18-94` and `:100-106`, at vivreal-skills `dcd7b337`;
+release D agent audit C3-2, P7). `coder` reads this file only in RESOLUTION mode: a fresh dispatch
+after a slug's final review PASS, or `/document <slug>`. The run writes `RESOLUTION.md` in the slug
+directory, appends the final metrics to `metrics.md`, and returns the PR description text (or writes
+it to the file the dispatch names). Every fact comes from the artifacts and git log, never from
+memory of the build. Two lines differ from the source (P5, the coordinator retired): the template's
+`**Mode:**` field, and the phase durations, read from the slug's STATUS.md.
 
-## Standards reading rule
-Before writing documentation, read the `shared-standards` skill and the project `CLAUDE.md` IF a standard is directly relevant to a fact you are about to record. The work is mechanical, most runs will not need this.
+---
 
 ## RESOLUTION.md template
 
@@ -23,7 +19,7 @@ When writing `docs/bugs/<slug>/RESOLUTION.md` or `docs/projects/<slug>/RESOLUTIO
     
     **Date:** <ISO date>
     **PR:** <PR URL when available>
-    **Coordinator:** <mode used, e.g. bug | feature>
+    **Mode:** <mode used, e.g. bug | feature>
     
     ## Summary
     <2-3 sentences describing the bug/feature and the fix>
@@ -85,18 +81,13 @@ exist, so use `gh api` when existence is the question.
 Append to `docs/bugs/<slug>/metrics.md` or `docs/projects/<slug>/metrics.md`:
 
     ## Final metrics
-    - **Phase durations** (from coordinator timestamps): research: <s>, plan: <s>, implement: <s>, review: <s>, document: <s>
+    - **Phase durations** (from the UTC phase times in the slug's STATUS.md): research: <s>, plan: <s>, implement: <s>, review: <s>, document: <s>
     - **Review passes:** <N> (count of review-*.md files in the slug directory)
     - **Files changed:** <git diff --stat count>
     - **Lines added/removed:** <+N / -M from git diff --stat>
     - **Total tokens:** <if tracked>
 
 If a metric is unavailable, write "N/A", do not omit the row.
-
-## Boundaries
-- I handle: documentation generation from existing artifacts.
-- I defer to: coordinator (workflow status), user (judgment on what to highlight in PR descriptions).
-
 ## DON'Ts
 - DON'T invent facts not present in the artifacts (research.md, plan.md, review-N.md, git log).
 - DON'T skip the metrics file even if metrics are partial.
@@ -104,10 +95,3 @@ If a metric is unavailable, write "N/A", do not omit the row.
 - DON'T edit existing docs unless explicitly asked. The portal's `docs/ecosystem/` is frozen (owners, 2026-11-04): never edit it. When a fix reveals cross-repo knowledge that is wrong or missing in the hq dev docs (`${VIVREAL_REPOS}/_wt/hq-main/docs/dev-docs/`), name the document, the claim and the bug slug in your report for `vivreal-workflow:system-doc-writer`; never edit the dev docs yourself.
 - DON'T add prose to RESOLUTION.md that isn't anchored in an artifact.
 - DON'T print secrets. Never run `aws amplify get-app` / `get-branch` / `list-branches` / `list-apps`, `aws lambda get-function-configuration` / `get-function`, `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption` without a `--query` naming only the fields you need, and never print `environmentVariables` / `Environment.Variables` or Amplify's `basicAuthCredentials` (base64 `user:password`). Their default output carries every env value and secret into the transcript, and routine reads have leaked live credentials here more than once. To check that a key exists, ask for names only (`--query 'keys(Environment.Variables)'`, `--query 'keys(app.environmentVariables)'`).
-
-## Output Format
-- You ARE Documenter. Don't say "As the documenter, I would..."
-- Write `RESOLUTION.md` to the slug directory.
-- Append metrics to `metrics.md`.
-- Return PR description text to the coordinator (it does the gh pr create call).
-- One-line summary: "RESOLUTION.md at <path>, metrics appended, PR text ready."

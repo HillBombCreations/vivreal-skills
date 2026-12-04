@@ -105,6 +105,42 @@ test('REFUSE: an index that would pass the 9,800 budget prints live lines and a 
   assert.match(out, /show origin\/main:docs\/standards\/INDEX\.md/);
 });
 
+// RULES-INDEX-PRINT-POST: the longest header the hook prints around the index (both stale reasons,
+// the fetch note at an unknown time with a 100-character path, the release-conductor line) beside
+// a live block at hq's 900-character cap.
+function worstHeaderFacts(index) {
+  const pad = (l) => l + ' ' + 'x'.repeat(84);
+  const block = LIVE_LINES.map(pad);
+  const over = block.join('\n').length - 900;
+  assert.ok(over >= 0 && over < 84, `the fixture pads the live block to ${900 + over} characters`);
+  block[5] = block[5].slice(0, block[5].length - over);
+  assert.equal(block.join('\n').length, 900);
+  const live = ['# Live values', '', '<!-- live-values:start -->', ...block, '<!-- live-values:end -->', ''].join('\n');
+  return facts({ repo: 'vivreal-hq', importPresent: false, standardsDiffer: true, fetchAgeHours: null, adviceDir: '/srv/' + 'p'.repeat(95), live, index });
+}
+
+test('ALLOW (RULES-INDEX-PRINT-POST): an index at 8,330 characters prints whole beside the longest header and a full live block', () => {
+  const index = '- P-fill: ' + 'x'.repeat(8330 - 10);
+  const out = lib().buildOutput(worstHeaderFacts(index));
+  assert.ok(out.includes(index), 'the index was not printed');
+  assert.ok(out.length <= 9800, `printed ${out.length} characters`);
+  assert.doesNotMatch(out, /too long to print here/);
+});
+
+test('REFUSE (RULES-INDEX-PRINT-POST): the header the hook adds never outgrows its 570-character reserve', () => {
+  const index = '- P-a: x';
+  const out = lib().buildOutput(worstHeaderFacts(index)).replace(/\n$/, '');
+  const header = out.length - index.length - 900;
+  assert.ok(header <= 570, `the hook now adds ${header} characters around the live block and the index; lower the index print budget and tell hq`);
+});
+
+test('REFUSE (RULES-INDEX-PRINT-POST): an index too long to print names the number hq standards-lint must keep it within', () => {
+  const big = INDEX + Array.from({ length: 200 }, (_, i) => `- P-filler-${i}: ${'x'.repeat(60)}`).join('\n');
+  const out = lib().buildOutput(facts({ index: big }));
+  assert.match(out, /hq standards-lint must keep INDEX\.md within 8330\)/);
+  assert.doesNotMatch(out, /^- P-/m);
+});
+
 test('ALLOW: a current hq checkout prints the live lines and no index body', () => {
   const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: false }));
   assert.equal(firstLineOf(out), FIRST);

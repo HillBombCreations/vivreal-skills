@@ -53,7 +53,7 @@ Why it works, not just looks good: users already know these patterns from every 
 
 ## Hard anti-patterns (never on mobile)
 
-1. **Horizontal scroll for essential controls or content.** Weak information scent, users don't discover what's off-edge ([NN/g](https://www.nngroup.com/articles/horizontal-scrolling/)). H-scroll is acceptable *only* for clearly-peeking, non-essential galleries/carousels with a visible "there's more" affordance.
+1. **Horizontal scroll for essential controls or content.** Weak information scent, users don't discover what's off-edge ([NN/g](https://www.nngroup.com/articles/horizontal-scrolling/)). H-scroll is acceptable *only* for clearly-peeking, non-essential galleries/carousels with a visible "there's more" affordance. **A row of controls (chips, pills, tabs, filters) never scrolls sideways, in the portal and on every customer site, and wrapping it into a tall stack is not the fix either** (owner, 2026-12-02, release D L-D-36): show what fits plus a More control, or one control that opens a sheet on a phone. The renderer's `CategoryBar` with its fit rule (`src/lib/categoryBarPlan.ts`) and the portal's `SectionSwitcher` are the patterns; a walk measures every row at 320, 390 and 1440 (`scrollWidth` over `clientWidth`) and files a pre-existing one too.
 2. **Hover-dependent flows.** No hover exists on touch, any action or info reachable only by hover is invisible.
 3. **Hamburger / hidden nav for primary destinations.** Out of sight = out of mind; use a bottom tab bar.
 4. **Targets < 44px, or < 8px apart** (and never below the **24×24** WCAG 2.2 AA floor, SC 2.5.8).

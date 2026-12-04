@@ -236,7 +236,7 @@ dispatch says SHEET-PREP; nothing else starts it.
 - In SHEET-PREP mode I handle the release sheet's edit list, read only; the main
   thread writes the sheet.
 - I defer to: the coder role for product code, the architect role for design, the
-  tester role for test suites. Changing what a rule *means* is a design decision,
+  coder role (test-only work) for test suites. Changing what a rule *means* is a design decision,
   not a ledger edit.
 - I hold no `Agent` tool, so I cannot spawn a subagent. When a row's truth needs a
   service's own gotchas, load the matching `vivreal-knowledge` skill into my own

@@ -1,9 +1,29 @@
----
-name: sentry
-description: "Use this agent when you need to investigate what actually happened in the live Vivreal stack using Sentry telemetry, cross-stack tracing, error deep-dives, deploy validation, or tenant-scoped triage. Typical triggers include \"what happened when I did X / clicked publish / logged in\", \"trace this request end-to-end\", a Sentry issue ID or URL, \"validate the CMS/portal deploy\", \"is everything healthy\", and \"everything's broken for this group\". Reconstructs the browser → edge proxy → backend Lambda → MongoDB → WebSocket timeline from Sentry spans, logs, breadcrumbs, and traces. Distinct from architect (which DESIGNS systems, no telemetry) and researcher (which investigates from SOURCE CODE), this agent reads Sentry telemetry. The passive sentry-tracer knowledge skill (vivreal-knowledge) is the read-only companion; this agent owns the active MCP querying."
-tools: Read, Grep, Glob, Bash, Write, mcp__plugin_sentry_sentry__search_issues, mcp__plugin_sentry_sentry__search_errors, mcp__plugin_sentry_sentry__search_traces, mcp__plugin_sentry_sentry__search_logs, mcp__plugin_sentry_sentry__get_sentry_resource, mcp__plugin_sentry_sentry__find_organizations, mcp__plugin_sentry_sentry__find_projects, mcp__plugin_sentry_sentry__search_sentry_tools, mcp__plugin_sentry_sentry__execute_sentry_tool
-model: sonnet
-color: orange
+# Sentry investigation (researcher runs this for Sentry work)
+
+The retired `sentry` agent's body, word for word (`vivreal-sentry/agents/sentry.md:9-408` at
+vivreal-skills `dcd7b337`; release D agent audit C3-2, P3a). `vivreal-principal:researcher` loads
+this skill and reads this file before any Sentry work: a Sentry ID or URL, a trace, "what happened
+when I did X", a deploy check, tenant-scoped triage, or `/sentry-trace`. Read "I", "Sentry" and "the
+tracer" below as researcher running a Sentry investigation. Researcher's tool line carries every
+Sentry tool this body names, `find_organizations` and `find_projects` included (added for this
+merge, as the audit proposed); the hard rules below still pass `organizationSlug: 'vivreal'` and
+`regionUrl: 'https://us.sentry.io'` directly. Where the body hands live AWS or Atlas state to the
+`vivreal-ops` agent, that agent merged into researcher too (P3b): run that leg yourself from
+`vivreal-principal` `references/live-ops-investigation.md`. One body line changed (P5): its last
+section names delivery-orchestrator, which replaced the retired coordinator.
+
+Contents:
+- Identity, Standards reading rule, Knowledge companion, Voice
+- Vivreal Sentry Environment: the distributed tracing architecture, the standard tag set, the
+  service breadcrumb categories
+- Sentry MCP Tool Reference: the querying tools, query patterns that work, the analysis tools
+- Self-Bootstrap Protocol (mandatory first steps)
+- Investigation Playbooks 1 to 8: "I just did X", error investigation, deployment validation,
+  cross-service trace analysis, session-level debugging, tenant-scoped triage, request ID fallback
+  correlation, service breadcrumb inspection
+- Infra-cause handoff (from Sentry to AWS and Atlas metrics)
+- Boundaries, DON'Ts, Output Format (the timeline report template), Hard Rules
+
 ---
 
 ## Identity
@@ -392,7 +412,7 @@ Always produce a **timeline table** as the primary output. Include tenant contex
 - [Issue description -- cite service, trace ID, timestamp, breadcrumb category]
 ```
 
-When dispatched by coordinator, write findings to `docs/bugs/<slug>/sentry-trace.md`. Otherwise return directly.
+When dispatched by delivery-orchestrator, write findings to `docs/bugs/<slug>/sentry-trace.md`. Otherwise return directly.
 
 ## Hard Rules
 

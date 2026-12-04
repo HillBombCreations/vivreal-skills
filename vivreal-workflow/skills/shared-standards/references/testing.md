@@ -118,6 +118,13 @@ timeout.
   mock per shape the route can send. The site picker's e2e mock answered both creates in the hosted
   shape, while VR_Secure_API's blank create answers with the site document itself, so "Create my
   site" read as tested and left the owner on the old page (portal #496 item 7).
+- **A wire fixture is derived from a capture, never from what the code believes** (C3-2 P6). Capture
+  a real answer, derive the fixture from it, and pin the derivation with an assertion; a fixture
+  written from the client's idea of the shape agrees with the bug that wrote it
+  ([test-authoring.md](test-authoring.md), "Tests that were green while the product was broken", 1).
+- **A drift gate carries a floor, not just an equality** (C3-2 P6). Two derivations of one source
+  agree with their own shared shortfall, so add a minimum count or a named key that must be present
+  ([test-authoring.md](test-authoring.md), "Tests that were green while the product was broken", 3).
 - **A copy check that names a control reads the screen where the copy shows** (L-B-15): the
   control's label and place on THAT screen, never the form where it is first named. A sales-tax
   line said "Choose Connect with Stripe above" on a board whose only such control reads "Switch to
@@ -180,3 +187,39 @@ timeout.
   runs no tests, P-one-suite's single full run at the PR head (`npm test`, its summary in the PR
   body) still happens, once, under a timeout, never beside another heavy run. Everything else
   stays targeted; a full suite and a red proof are both heavy runs.
+
+## Backend testing conventions (different from frontend!)
+
+Moved here from `shared-standards` SKILL.md in the release D skills update, verbatim.
+
+The portal uses **Playwright e2e + e2e/fixtures** (see the spec files in `e2e/` or run `npx playwright test --list` for the current count) plus a Vitest unit layer. Backends are NOT Playwright. Don't confuse them. Every repo now carries ESLint + husky gates, none of this is CI-enforced (no GitHub Actions gate anywhere in this ecosystem); the local hooks are the only thing standing between a bad commit and `main`.
+
+| Layer | Framework | Pattern | Coverage gate |
+|---|---|---|---|
+| Portal frontend | Playwright plus a Vitest unit layer. **Counts belong to `e2e/BASELINE.md` and the filesystem, not to this file.** `npx playwright test --list` is the count; `ls e2e/*.spec.ts` is the spec count | `e2e/**/*.spec.ts` via `e2e/fixtures`; `tests/unit/**` for pure logic | ESLint 0 errors 0 warnings, coverage-map `--strict`, husky pre-commit and pre-push. No PR gate |
+| VR_Main_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | ESLint + coverage-ratchet gate. ⚠️ Tests can send REAL emails, never run the full suite with a prod `.env` |
+| VR_Secure_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | ESLint plus a husky gate with a full-coverage threshold. **Read `.nycrc.json` for the actual thresholds and for whether checking is enabled**, because a coverage script can run with checking switched off |
+| VR_CMS_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | ESLint plus a husky gate. **Read `.nycrc.json` and the `test:coverage` script**: this repo has shipped a coverage command that passed `--check-coverage=false` |
+| VR_Client_API | Mocha + Chai + Sinon | `test/**/*.test.js` | ESLint plus a husky pre-push with a branch-coverage threshold. Read `.nycrc.json` for the number |
+| VR_Client_Auth | Mocha + Chai + Sinon (new test harness added 2026-08) | `test/**/*.test.js` | Test harness + husky gate |
+| VR_Outreach_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | Husky pre-push gate with a coverage threshold. Read `.nycrc.json` for the number |
+
+**Backend test conventions (read each repo's `test/CLAUDE.md` or `test/claude.md` first):**
+- Tests are unit-style with **heavy mocking** via `test/helpers/loadWithMocks.js`
+- Mock DB adapters, AWS SDK clients, sockets, service dependencies
+- **An unstubbed AWS SDK client runs with the machine's real credentials** and can write
+  production. Stub every client, and keep the test guard rule (the top of this file):
+  fake credentials, and every outbound connection but loopback blocked, in the bootstrap.
+- Endpoint-focused: cover route wiring, handlers, controllers, validators, services
+- Branch coverage required: success path, validation failure, empty response, error branches
+- Run: `npm run test:unit` (no coverage gate, faster) or `npm test` (with NYC 100% gate)
+- `test/test.js` is legacy and NOT in the active glob, don't add tests there
+- **An in-memory MongoDB helper retries a port Windows refuses** (`listen EACCES` inside a reserved port range): [in-memory-mongo-ports.md](in-memory-mongo-ports.md).
+
+**Backend test commands quick ref:**
+```bash
+# in any backend repo
+npm run test:unit          # Mocha only, fast feedback
+npm test                   # Mocha + NYC coverage gate (CI parity)
+npm test -- --grep "name"  # Run a single test by name
+```

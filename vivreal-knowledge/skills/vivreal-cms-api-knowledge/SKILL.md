@@ -115,6 +115,51 @@ A product list carries `collection_groups.commerce { state: selling | paused | m
 - **Native compare-and-set token writes** (#252): `src/shared/refreshOAuthToken.js` writes through the native `groups` collection, because `integrationAccountSchema` declares neither `refreshToken` nor `accessToken`, so a Mongoose arrayFilter on them threw `Could not find path` and the "mark expired" write never landed.
 - **Media-reuse gate** (#260, schemas 1.64.0): a post edit (`updateIntegrationObject`) and an item edit (`updateCollectionObject`) ask the reference gate before `deleteMediaFiles`, so a photo reused elsewhere is not destroyed; reused photos get an Instagram fit (`igFitBytes`).
 
+## Release D (read at the approved head `d56b47eb`; pending: ships in release D with step D2; live once that step's deploy is proven)
+
+Written as the state after D2 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row.
+- **Video conversion after the save** (F253): Secure writes one job per new video; the converter `src/videoConvert/`
+  (`handler.js`; the job document in `Vivreal.video_conversions` is the truth, one SQS message `{ v: 1, jobId }`, a
+  `rate(15 minutes)` sweeper) claims by compare-and-set on `{ _id, state: 'queued' }` with a lease, asks the transcode
+  function for a verdict (`src/reelTranscode/webConvert.js`), and swaps IN PLACE: `PutObject` over the same key with
+  `IfMatch` on the source ETag and the `vr-convert-job` metadata, then one CloudFront invalidation of two paths. A
+  bucket with no real `VersionId` is `not_reversible` (nothing written); a 403 is an access fault, never `gone`; a
+  crash after the PUT resumes from HEAD's mark. The lever (`src/shared/videoConvertLever.js`) `off` claims nothing.
+  `GET /tenant/media/videoConversions` answers the state of up to 20 videos for the app.
+- **List saves refuse a stale copy** (F663): `PUT` of a list takes an optional `expectedUpdatedAt` and answers 409
+  `LIST_CHANGED` when the list moved since (`src/shared/staleWrite.js`, the item editor's sentence); a list's variant
+  fields take the `variantKeys` caps on create and update. The rollback is `rollback/cms-d2`.
+- **Make a copy** (F786 to F788): `POST /tenant/collectionGroup/copy` (`{ sourceID, name, withItems }`) and
+  `POST /tenant/integrationObjects/copy` (`{ objID, type }`; a product ADMIN, a post EDITOR), each under a REQUIRED
+  `X-Idempotency-Key` leased by `@shared/handleTenantRoutes` (the key on `req.idempotencyLedgerKey`); 201 with the
+  create's socket message, event and an audit row naming `copiedFrom`; a refusal writes nothing. A copy starts safe
+  (a product hidden with stock 0, absent from every Square location; a post a draft with no time).
+- **Seasons** (F749, F796): `PUT /tenant/integrationObjects/season` (`{ objID, type, window, expectedVersion }`,
+  owner or admin) sets or clears a Stripe or Square product's season, then the socket message, `integration.updated`
+  and the audit row; the insights leave out a product whose window does not sell on the business's day.
+- **Low stock line** (F675, F699): every insights row names its product (`id`), a row counted per size names its
+  `lowSizes`, and a product partly out is its own facet, `sizesOut`, never a `stock` row
+  (`getDashboardInsights.js`).
+- **Pickup reminders off switch** (F711): one route, `/tenant/pickupReminder/settings` (`allRoutes.yaml:1177`),
+  GET for any member and PUT for an owner or admin, `groupID` and `key` on the query (`pickupReminder.js`). The
+  store is the main database's `pickup_reminder_settings`, one document per business, and only a stored boolean
+  `false` is off. While off, a due row never asked in its period closes with `REMINDERS_OFF` (`'reminders_off'`),
+  and a row asked once keeps its live link for its 7 days with no next ask. **The last-off-window rule**
+  (`pickupReminderSettings.js:20-57`): once back on, a due row whose `nextAskAt` fell in `[offAt, changedAt)` is
+  dropped the same way, so turning on never sends an ask the off time missed. The email's line pointing an owner to
+  the switch shows only when SSM `<ssm-prefix>/pickup-reminder/switch-line` reads exactly `on`
+  (`pickupReminderLever.js:29`), a flip the main thread makes once the app's card is live, never the stack.
+- **Square** (F658, F660, F781): a live variation's Vivreal size is read through the stored size-to-variation list
+  (`objectValue.squareVariations`); an agent's or a cart's own Square link is closed by the coupon link sweep, through
+  its own index (`couponLinkSweep.js`).
+- **Smaller** (F726, F727, F741): an item create follows the product create's rule; a revert whose write landed can no
+  longer fail on the meter; a bulk row adding a file whose upload is gone is refused.
+- **Absence alarms ship with an actions switch** (F745, L-C-27, `allRoutes.yaml`): a `TreatMissingData: breaching`
+  alarm is in ALARM until its first datapoint, so a NEW one is created with actions `false` and flipped after that
+  datapoint; `test/unit/f745-absence-alarm-gate.test.js` fails a breaching alarm without it.
+- **Synced posts and pictures are not counted** (UPG L-3, L-4): only rows that count toward storage give bytes back on
+  delete, and the converter's size difference reaches usage only for such a row.
+
 ## Release C (live 2026-11-24 as v2.26.0; read at the deployed `origin/stable` `9042eaf5`)
 
 The deployed tree equals the approved head `8ffdf6c5` (#277) first read here except for the version stamps,

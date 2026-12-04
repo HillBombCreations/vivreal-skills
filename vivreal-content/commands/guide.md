@@ -6,9 +6,9 @@ argument-hint: fill-slots knowledge/draft-for-restaurants.md [session], or new-d
 Produce or unblock a guide: $ARGUMENTS
 
 If the topic is a how-to, a feature guide or troubleshooting for existing owners, it is a help
-article: offer `/help-page` instead and stop. `guide-writer` is blog only.
+article: offer `/help-page` instead and stop. BLOG mode is blog only.
 
-Dispatch the `guide-writer` agent (run_in_background: false) with the mode, draft/brief, and
+Dispatch the `help-page-producer` agent in BLOG mode (run_in_background: false) with the mode, draft/brief, and
 session from the arguments, and relay its JSON result: draft path, slots filled, voice-check
 verdict, status. On `needs_footage`, show the per-slot shot specs it returns and offer to run
 `/record` with them.

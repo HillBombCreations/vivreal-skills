@@ -144,3 +144,9 @@ Voice rules are absolute here, from `brand/voice.md` in vivreal-hq:
 5. **Report the assumptions with the number.** The hourly rate, the model, and
    the cached-input share are all inputs someone chose, not facts. The estimate
    is only as good as they are.
+6. **A migration price is the owners' call, checked against cost by
+   `vivreal-product:finance-auditor`** (C3-3, PRICING-AND-MIGRATION-NEXT-RELEASE).
+   Hand it the script's itemised output (`breakEvenQuoteUsd`, `coversLoadedCost`,
+   `meterMismatch`, the route). The `PRICING` constants in the cost model are
+   working inputs, not a price, and a move is never free (MOVE-NOT-FREE-IN-D):
+   never quote one at zero.

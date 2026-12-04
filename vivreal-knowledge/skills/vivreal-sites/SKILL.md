@@ -56,6 +56,22 @@ These bite constantly, know them even before opening a reference:
 
 Also: **an empty list infers nothing.** A CMS list field's row shape is inferred from stored data, so an EMPTY list renders the plain-string widget and the structured shape never forms; seed one row.
 
+## Release D (read at its approved heads; the detail is in each repo's knowledge skill) (ships in release D; live once that step's deploy is proven)
+
+- **Menus nest three deep** (F548, F626, engine 1.103.0): a phone menu draws the third level behind a 44 px Show, and
+  Studio opens the branch being edited in its preview (`menuOpenPath`, Studio only; a live page is unchanged).
+- **A section that draws its own words survives an empty list** (F814): eight layouts keep their words when their list
+  has no published items; every other list-bound section still drops. A page whose lists hold only draft examples is
+  hidden from the menu and the footer rather than answering a bare title (F815, Templates `getHiddenPaths`), and each
+  kit's content pages keep one short line of their own (F815-K).
+- **Seasonal products, the full version** (F749): out of season a product can stay shown with "Back on {date}", sells
+  last, is not counted, and checkout names the line and when it is back.
+- **Make a copy** (F785 to F792): items, lists, products, posts, emails, sections and pages can be copied, each copy
+  starting safe (a draft, hidden, stock 0); orders, settings, menus, footers and whole sites are never copied.
+- **Lines in the brand colour** (BRAND-FALLBACK, engine 1.103.3): a site that stores no border colour draws its lines
+  in a soft tint of its brand colour, never a fixed grey.
+- **No control row scrolls sideways** (OWNER-4, engine 1.103.3 and 1.103.4): what fits, plus More or a phone sheet.
+
 ## Release C (live 2026-11-24; read at the deployed lines each repo's knowledge skill names, where the detail is)
 
 - **Examples as drafts** (F539): a new site's template examples can be seeded as drafts that show only in Studio's

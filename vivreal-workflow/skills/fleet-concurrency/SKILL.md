@@ -133,6 +133,15 @@ Three signals, none sufficient alone: orphaned within the candidate set, busy
 measured as a **delta over an interval**, and walking a path recursively. **Age is
 not a signal.** An editor open for three days is fine.
 
+**Stop only what you can prove is yours, by pid, never by name** (release D, L-D-31). A walker
+ended its own hung call by stopping three `python` processes by name; only one was proved its own,
+and a package publisher and a reviewer were running beside it. Record the pid of every process you
+start (a pid file in your work folder), stop by that pid (`taskkill /PID <pid> /T` on Windows,
+`kill <pid>` elsewhere), and never by image name (`taskkill /IM`, `Stop-Process -Name`, `pkill`,
+`killall`). Anything else you find is listed in your report with its pid and command line, for the
+main thread or its owner to stop (P-shared-checkout); the sweep script's `-Kill` is the main
+thread's, between phases.
+
 Kill, then **verify it is gone**. A kill that silently failed reads as a clean
 sweep. And anything killed mid-run leaves residue that poisons the next run: a
 killed smoke leaves a server on its port and a test build directory behind, so
@@ -160,6 +169,12 @@ a failure. **Inside WSL the limit is ONE heavy build at a time** (release C, L-C
 two release lanes' webpack builds at once took WSL's memory to 16 GB and hung it, and
 `wsl --shutdown` hung too; only `wsl --shutdown --force` cleared it. Lanes sharing a
 machine take the WSL build turn one after another.
+
+**On Windows, every process you start hides its console** (release D, L-D-20). A walk opened a run
+of terminal windows on the owner's screen, because a detached launcher gives every child started
+without `windowsHide: true` its own console. Every `spawn`, `execFile`, `execFileSync` and `fork`
+you write passes `windowsHide: true`; PowerShell starts with `-NoProfile -WindowStyle Hidden`; a
+`Start-Process` names `-WindowStyle Hidden`. Detail: `shared-standards` `references/windows.md`.
 
 **Prefer fewer, longer-lived agents to many short ones** when they contend for
 the same repository. The coordination cost is real and it is paid in wall clock
@@ -251,6 +266,14 @@ sibling can overwrite it with different code that still prints a plausible numbe
 That includes PR bodies: in v7.1 a PR body was overwritten through a shared
 `pr-body.md`. Name every file uniquely (`<repo>-<branch>-pr-body.md`), and read
 it back before `gh pr create --body-file` or `gh pr edit --body-file`.
+
+**A tool's own output goes to your scratch folder too, never the session's folder** (release D,
+L-D-04). The session's folder is often an owner's checkout: the Playwright MCP, with no
+`PLAYWRIGHT_MCP_OUTPUT_DIR`, had left about 168 snapshots, logs and a token download copy in
+`.playwright-mcp/` there. Give every file a tool saves an absolute path in
+`scratchpad/<task-slug>/`, check the machine variable before the first browser call, and move
+anything a tool left in the session's folder out to your scratch folder after the run
+(`shared-standards` `references/browser-tool-output.md`, with its check and control).
 
 **Never `git reset --hard`, `git stash`, `git checkout --` or `git restore` a file
 you did not write.** An unexpected change in a repository you share is someone

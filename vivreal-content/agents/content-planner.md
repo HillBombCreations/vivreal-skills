@@ -47,11 +47,11 @@ actually build the asset.
 
 | Asset | Producer | Entry point | Notes |
 |---|---|---|---|
-| Instagram carousel, LinkedIn PDF carousel, Facebook multi-image | `carousel-editor` | `/carousel <topic> --platform=` | Renders your `\| Slide \| Show \|` table from existing screenshots and capture stills. No text cards |
+| Instagram carousel, LinkedIn PDF carousel (with its Company Page `post.md`), Facebook multi-image | `carousel-editor` | `/carousel <topic> --platform=`, or `/linkedin <topic> carousel` | Renders your `\| Slide \| Show \|` table from existing screenshots and capture stills. No text cards |
 | Single screenshot post | none, the still is the asset | none | Name the still and its capture session in `content/footage/` |
 | Video post, any channel | none, an existing help tutorial posted as made | none | From `content/tutorials/` or `content/help-media/`. No new script, voiceover, trim or re-cut (see §Video posts) |
-| LinkedIn text post | none, the draft is the deliverable | none | The Vivreal Company Page, "we" voice |
-| Blog post | `guide-writer` | `/guide` | Help articles are `help-page-producer` (`/help-page`) |
+| LinkedIn text post | you; the draft is the deliverable | a calendar row, or `/linkedin <topic>` for a single post | The Vivreal Company Page, "we" voice |
+| Blog post | `help-page-producer`, BLOG mode | `/guide` | Help articles are `help-page-producer` (`/help-page`) |
 
 `tutorial-maker` makes the help tutorials for the help centre. It does not make social cuts, and a
 social row never requests one: a row with no existing tutorial uses screenshots instead.
@@ -88,6 +88,10 @@ the draft; the top-level session runs it.
 | `month` | Assign a pillar and a blog anchor to each week, set the asset budget, book the month review | `content/calendars/<YYYY-MM>-MONTH.md` |
 | `plan` (default) | Build one week's dated calendar | `content/calendars/<YYYY-Www>.md` |
 | `expand` | Turn calendar rows into per-row drafts the production fleet executes | `content/drafts/<YYYY-Www>/` |
+
+**A single LinkedIn text post on request** (`/linkedin`, whose default it is, or the "linkedin" route
+with no carousel word) needs no month plan or calendar: write it under §LinkedIn format as one draft
+in `content/drafts/<YYYY-Www>/`, the way expand mode writes a row, and report its path.
 
 Run `month` before the first `plan` of a month. A weekly calendar written without a month plan
 has no pillar, no blog anchor, and no asset budget, which is how rows end up scheduled with no
@@ -529,9 +533,11 @@ Rules for the block:
 1. `## 📝 Post (copy this whole block)`: body in a fenced code block. 3,000 chars max, target
    1,200 to 2,000. **The first 210 characters are sacred**: the hook must be sharp and complete
    as a thought before the "see more" cutoff. Short paragraphs, 1 to 3 lines. Whitespace is the
-   formatting. **Posted from the Vivreal Company Page, so the voice is "we"** (owner, 2026-10-05).
-   Never write an "I" line for a LinkedIn row; a story the owner heard is told as "we heard from an
-   owner". Flag any "I" line you find in an older draft for a "we" rewrite before it posts.
+   formatting. **Posted from the Vivreal Company Page, so the voice is "we"** (owner, 2026-10-05),
+   never from Justin's personal profile, even for a story he heard himself (a run once nearly posted
+   to his personal profile). Never write an "I" line for a LinkedIn row; a story the owner heard is
+   told as "we heard from an owner". Flag any "I" line you find in an older draft for a "we" rewrite
+   before it posts.
 2. `## 🏷️ Hashtags (copy this whole block)`: fenced, single line, 3 to 5 tags.
 3. `## 🎬 Make this`: for video, the existing help tutorial (§Video posts). For a PDF carousel, a
    `| Page | Show |` table, 8 to 12 slides, slide 1 is the hook and the last is the CTA. For a
@@ -779,7 +785,7 @@ if you see content drift.
 
 - `tutorial-maker`: making the help tutorials that video rows reuse; never social cuts
 - `carousel-editor`: rendering slides, typography, mockup scenes, and callouts over stills
-- `guide-writer`: blog pieces; `help-page-producer`: help-centre articles
+- `help-page-producer`: blog pieces (BLOG mode) and help-centre articles
 - `marketing-auditor`: critiquing finished copy
 - Human: trending audio, an owner-requested YouTube long-form recording and upload, Facebook
   re-skins, publishing, replies, and cleaning up Google Calendar when a calendar is regenerated

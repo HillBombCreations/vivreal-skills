@@ -68,6 +68,15 @@ wrong, so the warning lives here.
   PowerShell, where the bash form the guard prints is a CommandNotFoundException. Deliberately NOT on
   `predev`. **`Vivreal_Portal_Mobile` is guarded now too**: `prebuild`, `pretest`, `pretest:e2e`, `prekit:validate` and `pretest:smoke` all run `scripts/assert-no-renderer-overlay.mjs` (`package.json:14-29` on `origin/main`). On 2026-09-30 it carried an overlay with no marker, so a portal result from before that date is unverified; run `dev-status.js` rather than trusting the guard's silence for an older tree.
 
+**Release D's overlay traps** (the Willowmere kit, lessons L-D-22, L-D-23, L-D-24; read at `origin/master`
+`6f7add3`):
+- **`dev-unlink` refuses while it judges a dev server live**, by a process match first and the mtime of
+  `.next/dev/trace` as a backstop (`scripts/lib/renderer-overlay.js`), so right after you kill the server it can
+  still refuse. Stop the server, delete the consumer's `.next` or wait, rerun, and confirm with `dev-status`.
+- **`next dev` writes an untracked `AGENTS.md`** in the consumer; it is not yours to commit.
+- **Prove which build a consumer run saw:** record `dev-status` at the start and the end, and read a
+  branch-only marker in the served HTML, so a base-versus-candidate diff cannot have compared one build twice.
+
 **Three checks that look like they would work and do not:** the version string, `npm ls` and the
 lockfile, all authentic by design; the marker alone, since the portal was contaminated and carried
 none; and an NTFS creation-time gap against `package.json`, which false-positives on any tree fixed by
@@ -115,7 +124,7 @@ Key src dirs: `src/chrome/` (Navbar/Footer/MobileNav/OverlayNav/CardNav/UtilityS
 The renderer is a published npm package; a publish reaches every deployed customer site on their next rebuild. Release runbook:
 1. Edit `src/`, `npm run build` (tsc → dist), commit **src + package.json only** (dist is gitignored).
 2. **Bump the version** (semver, patch/minor; major unused). Never republish a version (GitHub Packages rejects it).
-3. **Run the real-data compose diff (below) BEFORE the version bump reaches `master`.** Unit tests run fixtures; this runs the real pages of every site the change affects.
+3. **Run the real-data compose diff (below) BEFORE the version bump reaches `master`.** Unit tests run fixtures; this runs the real pages of every site the change affects. **"Affected" is a sample, not every site** (release D, L-D-39, SAMPLE-SITES-CONFIRMED): a read of composed sections finds the sites that draw a changed part, then about five or six of them (each changed part covered at least once) plus one control render and diff. Code that runs on every page is not every site affected: ask whether the change is visible or switched on at publish. **A new popover or list placement gets one real-browser probe in the publish brief** (L-D-47: 1.103.4 measured the More list before its rows drew, and every DOM test passed because each set the box sizes ahead of time).
 4. **Push to `master`** → `.github/workflows/publish.yml` runs `npm ci` + build + `npm publish` automatically. It no-ops on an unchanged version, so a merged change with no bump publishes nothing (it no-op'd twice on 2026-10-03). Local `npm publish` is discouraged; CI uses its own write token.
 5. **Bump consumers.** Pin the new version in each consumer's `package.json` and TEXT-PATCH the lockfile entry (version, resolved, integrity) rather than running `npm install`, which on Windows prunes the Linux-only optional dependencies the Amplify build needs; prove it with `npm ci --dry-run`. Templates, Secure (exact pin plus a re-vendored worker manifest) and the portal each had a "surgically patched lockfile" commit for every 1.7x/1.8x adoption.
 6. Deploy: the portal ships via its release train, NOT a merge to `main` (`vivreal-infra:vivreal-lambda` `references/deploy.md`); Templates releases via the **promote-stable** workflow (main→stable FF, then release builds for the `live` build tier only; demo sites catch up weekly), merging Templates `main` alone releases nothing. Expect a rollout wave across live sites after promote-stable.
@@ -130,7 +139,7 @@ one-byte change).
 
 ### The pre-publish real-data compose diff (how 1.81.0 and 1.83.0 were proven)
 
-Render every stored page of the AFFECTED live Templates sites through the OLD and the NEW `dist` on identical real data, and diff the outcomes. It is a local, read-only check; nothing is published or deployed by it. **Which sites** (owner rules P-template-validate and P-fleet-diff as amended, release C lesson L-C-03): a read of each site's composed sections, from the step 1 snapshot, picks the sites with a page that draws a changed component, plus one site that draws none as an unaffected control; a change every page draws (the composer, a shared shell) affects every site. `vivreal-workflow:package-publisher` carries the selection steps.
+Render every stored page of the SAMPLED affected live Templates sites (below) through the OLD and the NEW `dist` on identical real data, and diff the outcomes. It is a local, read-only check; nothing is published or deployed by it. **Which sites** (owner rules P-template-validate and P-fleet-diff as amended, release C lesson L-C-03 and SAMPLE-SITES 2026-12-02): a read of each site's composed sections, from the step 1 snapshot, finds the sites with a page that draws a changed component; then a handful of those (about five or six, each changed component covered at least once) are diffed, plus one site that draws none as an unaffected control. A change every page draws (the composer, a shared shell) reaches every site and is sampled the same way: a handful covering each changed part, never every site. `vivreal-workflow:package-publisher` carries the selection steps.
 
 1. **Collect the data the live sites read.** List the Amplify apps (`aws amplify list-apps`), keep those whose repository is `Vivreal_Templates`, and for each read its `API_KEY` and `SITE_ID` env values. Fetch exactly what a live site fetches from `https://client.vivreal.io`: `GET /tenant/siteDetails?siteId=...`, then every `collectionId` / `itemCollectionId` the pages bind (`/tenant/collectionObjects?collectionId=...`) and every `integrationProvider` / `platforms` entry (`/tenant/integrationObjects?type=...`, `linkedin` canonicalised to `linkedIn`). Map items with Templates' own `src/lib/api/collections/mapItem.ts` `toContentItem`, so the renderer sees what production hands it. **This file holds real customer content and API keys: keep it in the session scratchpad, never in a repo.** **Throttle the fetch and fetch ONCE.** On 2026-10-04 this step, run as a burst (about 600 Client API calls in five minutes against the shared-tier Atlas cluster's 500-connection cap), degraded the cluster for hours and took Secure's site list down for every group (vivreal-hq `docs/projects/incident-2026-10-04-site-list/diagnosis.md`). Run at most 2 to 3 requests concurrently with a pause between sites, save the data file, and reuse it for every re-run of steps 2 to 5 instead of fetching again; if Client API latency is already elevated, wait.
    **Two cautions.** Read the app env with a `--query` naming only `API_KEY` and `SITE_ID`, into variables, and never print the values (they are per-site API keys). And every fetch that misses the API edge cache is an Atlas read against the M0 cluster's weekly data-out cap, which production sites share: run the collection once per candidate and diff from the saved data, never in a loop (limits and the throttle signature: `vivreal-infra:vivreal-atlas-topology`).
@@ -142,6 +151,47 @@ Render every stored page of the AFFECTED live Templates sites through the OLD an
 Measured: 1.80.1 composed all 103 stored pages of both Vivreal sites (both home pages crash without the guard); 1.81.0 composed 442 pages on 20 sites with 0 failures and cut real dead hrefs from 105 to 0; 1.83.0's run over 436 pages dropped only 9 placeholder sections on one demo site, after the first candidate had been caught removing 30 forms on 17 sites (ledger, 2026-10-03 and 2026-10-04).
 
 Rollback: ship a new patch (don't `npm unpublish`); consumers can pin an older version as an emergency lock. **Dependency discipline**: this package must stay installable with a single GitHub Packages token, adding a second private `@hillbombcreations/*` dependency 401s customer Amplify builds (this killed 1.35.0; see the powered-by gate below).
+
+## Release D: 1.103.0 to 1.103.5 (read at `origin/master` `6f7add3`, 1.103.5)
+
+Published during release D (1.103.5 on 2026-12-03); each consumer moves only by its own PR, so read each pin in its
+deployed `package.json`. The record per version is `CHANGELOG.md`; the durable rules:
+- **Photos drawn at first paint** (1.103.0, F653): see "Reduced motion and the first screen" below.
+- **Menus at every depth** (F548, F626): the third level behind a 44 px Show (`src/chrome/navShow.tsx`) in the Drawer,
+  Full screen and Card menus; "All {name}" leads the Panel and Full screen lists; `Navbar` `menuOpenPath` is Studio
+  only (the ids from the top link to the edited one), and a live render passes none, so flat menus are byte equal.
+- **`./links`** (F765, F799): `FIXED_ROUTES`, `CHECKOUT_RESULT_SLUGS`, `normalizeLinkPath`, `linkDestination`,
+  `goneLinks`, React-free.
+- **Shop**: `holdShopControls` on the shared storefront and the search page (F648; its look-by-look reach 1.103.2);
+  seasonal products read "Back on {date}", sell last and are not counted (F749: `seasonOutLabel`, `sellingFirst`,
+  `forSaleCount`); one sold word per shop, `soldWord`, "Sold out" when absent (F771); `relatedPool` (F772); the shop
+  pager (1.103.1, F813).
+- **AI connection** (F660, F709): `initiate_purchase` takes `option`, and the product tools list for Square shops too, in
+  provider-neutral words (`src/agent/descriptors/`).
+- **An empty list keeps a section that draws its own words** (F814): eight layouts (`photo-cluster`,
+  `accordion-split`, `captioned-media`, `framed-teaser`, `checklist-split`, `friction-ledger`, `surface-fanout`,
+  `orbit`), each by its own rule in `layouts/emptyListWords.ts`, read in `src/composition/resolveLeafData.ts` on the
+  collection arm only (an empty integration feed still drops). `seedOnlyPage` takes two default-absent options
+  (F815-P): `listsRead: 'complete'` (Templates only: a page whose every bound list read 0 rows, with no real words, is
+  seed-only) and `heroDress: 'ignore'` (hero decoration keys skipped).
+- **Contrast** (F739): the Tinted wash, a translucent colour, the dark band card and the cutout card's fallback ground are
+  judged as painted (oklab and srgb mixes measured). The letter mark table is hash-pinned (F633); the fleet compose
+  harness maps items with Templates' own mapper (F754, a script, not shipped).
+- **Video** (F779): `.MOV`, `.m4v` and `.webm` play in a Video section (`src/lib/embed.ts`). The Pricing layout declares
+  `popularBadgeLabel` (F719).
+- **The SEO fold** (1.103.3, A1 to A5): every Questions answer is in the served page (closed rows carry `hidden`); one
+  FAQPage block per page, opt-in; every item of a paged list linked in the served page; the footer and header logos named.
+- **No control row scrolls sideways or wraps tall** (OWNER-4, L-D-36; 1.103.3 and 1.103.4): every control row a site
+  draws is `CategoryBar` (root export; core in `src/primitives/categoryBar/`): the kit's row when everything fits, else on
+  a phone one control opening a bottom sheet, on a computer the entries that fit plus "More (N)". The first paint is the
+  server's, from container-query thresholds (`src/lib/categoryBarPlan.ts`), corrected in the same 44 px box. Every swipe
+  band has two always-visible arrows (`BandArrows`). `src/no-sideways-scroll.guard.test.ts` freezes the scrollers left
+  for release E and fails a new one; `docs/DESIGN_LANGUAGE.md` rule 6 says never build a rail. 1.103.5 places the More
+  list once its rows are drawn, above More when it does not fit below.
+- **Lines in the brand colour** (1.103.3, BRAND-FALLBACK): `themeTokenStyle` (`src/theme/themeTokenStyle.ts`) derives
+  `--border` for a site that stores none, a 25% tint of the first of the stored secondary, the stored primary, the
+  primary made readable and the text colour that measures at least 1.2:1 on the surface; a stored border is emitted as
+  stored; no measurable brand colour gives `NEUTRAL_BORDER`. The Studio preview gets the same value.
 
 ## Release C: 1.102.0 and 1.102.1 (read at `origin/master` `3b8657f`, the merge of #147 that carries 1.102.1)
 
@@ -173,6 +223,12 @@ in its deployed `package.json` on 2026-11-24). Every consumer moves only by its 
   server and the first client render (`data-scroll-reveal`); the hide and fade are armed after mount, only with
   motion allowed and only BELOW the fold, so a reduced-motion visitor, a visitor with no script, and anything already
   on screen at load are never hidden. `AnimatedCounter` and `ProductImage`'s fade had the same mismatch and are fixed.
+  **1.103.0 (F653):** `ProductImage` writes no opacity or transition into the server HTML; after mount a photo that is
+  `complete` or already drawing is shown, and only one with nothing to draw waits, never past `PHOTO_REVEAL_CAP_MS`
+  (2,000 ms). A settled photo carries nothing of the gate's, so its callers' classes decide its look, which turned on two
+  looks the owners kept: the sold-out catalog dim (60%) and the card's eased hover zoom. `ImageReveal` is gone;
+  `EAGER_IMAGE_COUNT` (8, `src/components/eagerImages.ts`) replaces `EAGER_REVEAL_COUNT`. Never write a hide into server
+  HTML that only a client event lifts (`vivreal-workflow:shared-standards`, anti-pattern catalog).
 - **Also in 1.102.0**: the letter mark follows Secure's favicon rule from one shared case table (I3); low stock judged
   per option (F417, the SW-C15 truth table); the designed shops' product pages draw the owner's quantity options
   (F544); the event agenda prints on the business's clock, the same on every machine (F448); visitor text fields are
@@ -193,6 +249,15 @@ in its deployed `package.json` on 2026-11-24). Every consumer moves only by its 
 ## Gotchas + forward/backward skew
 
 - **Config-less blocks are legit**, `blockToComposedSection` in `src/composition/blocks.ts` guards `block.config?.`: a Mongo/Mixed round-trip drops empty `config` objects, and before the guard `block.config.bindings` threw and killed the entire Server-Components render. Never assume `block.config` exists.
+- **`--secondary`, `--primary`, `--border` and `--accent` can be non-colours on Templates** (release D, L-D-22 (2), L-D-23
+  (5)): an unstored one is a bare HSL triplet, so a `var(--x, fallback)` behind it never falls back and a shorthand
+  `border` using it drops the border style. Use the brand colour as a fixed value, else the text colour, or read the
+  derived `--border` (BRAND-FALLBACK above); never a fixed neutral. A planted control sets Templates' real value.
+- **No markup-looking text inside an inline stylesheet** (L-D-22 (6)): a `"<style>"` in a comment or string hydrates
+  differently on the server and the client.
+- **Visitor words live in one module and are imported, never retyped** (L-D-24 (4)), so a voice-pass change is one edit.
+- **A placement test derives sizes from what is in the DOM at the moment of the read, or runs in a real browser**
+  (L-D-47): a test that sets `innerHeight` and box sizes by hand cannot catch a measure taken before the rows drew.
 - **A stored alias is normalised for every reader that draws or links it.** A stored `twitter` for X is
   mapped once, and every reader (glyphs, labels, accessible names and hrefs) uses the mapped value; a
   reader that maps only the label draws two X buttons with one href.

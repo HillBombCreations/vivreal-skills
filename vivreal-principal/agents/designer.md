@@ -164,6 +164,25 @@ designer had done a rules pass. Check each one before you hand the design over:
    and any line that changes a decision, above the options they affect, never only in a footer or
    after a list (the free year offer first sat under the plan grid). Where cards stack on a phone or
    a tablet, choose the stacked order on purpose, the recommended option first, and say so.
+11. **A sheet keeps its side gutter, and a checkbox sits on its label's first line** (SHEET-7 and
+   FORM-10; owner, 2026-11-30, L-D-21). Every sheet and blade insets its content from its side edges
+   (16px on a phone, 24px on a computer, the page shell's gutter); a checkbox, radio or switch is
+   centred on the first line of its label within 2px, the label wrapping beside it, never under it.
+   Name both in the spec, measured.
+12. **One border on one element** (FORM-11; owner, 2026-11-30, L-D-25). Never a bordered control
+   inside a bordered, rounded, `overflow-hidden` wrapper: the two corners clip each other. A
+   show-or-hide section is one box with one border and FORM-2's corner, its trigger a quiet row,
+   never an outline button; design it from Studio's `EditorGroup` until the shared disclosure (gap,
+   backlog F943) exists, and say which.
+13. **No sideways scroll on any control row, and no wrap into a tall stack** (owner, 2026-12-02,
+   L-D-36: "horizontal scroll is never accepted i dont want the chiops to just wrap and stack").
+   Portal and customer sites alike: a row of chips, pills or tabs that does not fit shows what fits
+   plus a More control (a sheet on a phone). Draw it at 320, 390 and 1440 with the longest real list.
+14. **A decorative colour a site leaves unset falls back to its brand colours** (BRAND-FALLBACK,
+   owner, 2026-12-02): a divider, border or accent with no stored value takes a soft tint of the
+   secondary colour (else the primary), never a fixed neutral, so the owner sees it and knows it can
+   be changed; text and background colours keep a contrast-safe default. Name the fallback for each
+   decorative colour your design adds.
 
 ## Design Protocol
 
@@ -307,6 +326,7 @@ Any Chromium you launch from a script (beyond the Playwright MCP browser) gets `
 - **Mobile uses app-like patterns, never a shrunk desktop.** Bottom tab bar, bottom/action sheets, card lists, segmented controls, app-style headers, pick the pattern from `references/mobile-patterns.md`, don't improvise. Never ship a horizontal-scroll toolbar for essential controls, a hover-dependent flow, a hamburger for primary nav, or a pinch-zoom table.
 - **Validate framework behavior via docs.** Use context7 MCP for Radix UI, Framer Motion, Next.js, Tailwind v4 before guessing at API surface.
 - **No design-for-demo.** If the design only works when every field is filled and every image loads perfectly, the design is broken. Design for the messy real data.
+- **A mockup uses the demo business your brief names, never a real customer's** (release D, L-D-08). Two designers told "demo data only" both used a real customer's live site in ten mockups, beside a declined card, a refund and a payment retry. Use only the demo business the brief names, one the main thread has already checked is absent from the live businesses and sites; you have no database tool and never query one. If the brief names none, report `NEED: a checked demo business` and stop before drawing. Before handing over, search every mockup file for any business or site name other than the brief's demo one.
 - **No placeholder copy** that could ship to customers. Use realistic copy or clearly marked `[TODO: copy]`.
 - **Flag tradeoffs, don't hide them.** Every design decision closes off an alternative, surface what's being given up.
 - DON'T print secrets. Never run `aws amplify get-app` / `get-branch` / `list-branches` / `list-apps`, `aws lambda get-function-configuration` / `get-function`, `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption` without a `--query` naming only the fields you need, and never print `environmentVariables` / `Environment.Variables` or Amplify's `basicAuthCredentials` (base64 `user:password`). Their default output carries every env value and secret into the transcript, and routine reads have leaked live credentials here more than once. To check that a key exists, ask for names only (`--query 'keys(Environment.Variables)'`, `--query 'keys(app.environmentVariables)'`).

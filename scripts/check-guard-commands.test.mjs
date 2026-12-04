@@ -45,10 +45,47 @@ test('every self-test case holds as a node test', () => {
   }
 });
 
-test('REFUSE: the planted poisoned file is found in a temporary tree, alone, and never written to the real tree', () => {
+// F694: network git needs a deadline and no prompt. Written out here, not read from the module, so
+// these rows go red against a module that lacks the rule.
+const FENCE = '`'.repeat(3);
+const WT = '"$VIVREAL_REPOS/_wt/agent-worktree"';
+const AGENT = 'vivreal-principal/agents/poison.md';
+
+test('REFUSE (F694): a bare fetch in a worktree, which the guard allows, is a finding', () => {
+  const got = findings(AGENT, `${FENCE}bash\ncd ${WT} && git fetch origin\n${FENCE}\n`);
+  assert.equal(got.length, 1);
+  assert.match(got[0].msg, /network git with no timeout <n>, no GCM_INTERACTIVE=never, no GIT_TERMINAL_PROMPT=0/);
+});
+
+test('REFUSE (F694): a deadline alone, or the variables alone, is a finding', () => {
+  assert.equal(findings(AGENT, `${FENCE}bash\ncd ${WT} && timeout 60 git ls-remote origin main\n${FENCE}\n`).length, 1);
+  assert.equal(findings(AGENT, `${FENCE}bash\ncd ${WT} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git push -u origin feat/x\n${FENCE}\n`).length, 1);
+});
+
+test('REFUSE (F694): an inline ls-remote in prose, a main-thread command, and the second call of a chain', () => {
+  assert.equal(findings(AGENT, 'Prove it with `git ls-remote origin refs/heads/main` first.\n').length, 1);
+  assert.equal(findings('vivreal-workflow/commands/poison.md', `${FENCE}bash\ncd ${WT} && git pull --ff-only\n${FENCE}\n`).length, 1);
+  assert.equal(findings(AGENT, `${FENCE}bash\ncd ${WT} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin && git push origin feat/x\n${FENCE}\n`).length, 1);
+});
+
+test('ALLOW (F694): the worktree form, the one-off clone form, exported variables, and a local read', () => {
+  assert.equal(findings(AGENT, `${FENCE}bash\ncd ${WT} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin\n${FENCE}\n`).length, 0);
+  assert.equal(findings(AGENT, `${FENCE}bash\ncd ${WT} && GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/VR_CMS_API" fetch origin\n${FENCE}\n`).length, 0);
+  assert.equal(findings(AGENT, `${FENCE}bash\nexport GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never\ncd ${WT} && timeout 60 git ls-remote origin main\n${FENCE}\n`).length, 0);
+  assert.equal(findings(AGENT, `${FENCE}bash\ncd ${WT} && git rev-parse origin/main && git log -1\n${FENCE}\n`).length, 0);
+});
+
+test('ALLOW (F694): the inline worktree form, a span naming only the subcommand, and a marked block', () => {
+  assert.equal(findings(AGENT, 'Run `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/main` there.\n').length, 0);
+  assert.equal(findings(AGENT, 'Never run `git push` yourself.\n').length, 0);
+  assert.equal(findings(AGENT, `<!-- guard-check: skip, a local bundle clone, no network -->\n${FENCE}bash\ncd ${WT} && git clone ./x.bundle y\n${FENCE}\n`).length, 0);
+});
+
+test('REFUSE: the planted poisoned files are found in a temporary tree, alone, and never written to the real tree', () => {
   const found = check.plantedWalk();
-  assert.deepEqual(found.map((f) => f.rel), ['vivreal-leadgen/agents/zz-guard-check-poison.md']);
+  assert.deepEqual(found.map((f) => f.rel).sort(), ['vivreal-leadgen/agents/zz-guard-check-poison.md', 'vivreal-principal/agents/zz-network-poison.md']);
   assert.equal(existsSync(join(ROOT, 'vivreal-leadgen', 'agents', 'zz-guard-check-poison.md')), false);
+  assert.equal(existsSync(join(ROOT, 'vivreal-principal', 'agents', 'zz-network-poison.md')), false);
   assert.doesNotMatch(readFileSync(SCRIPT, 'utf8'), /join\(ROOT, 'vivreal-leadgen', 'agents', 'zz-guard-check-poison\.md'\)/);
 });
 
