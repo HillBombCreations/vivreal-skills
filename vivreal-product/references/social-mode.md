@@ -1,9 +1,11 @@
----
-name: social-critic
-description: "NO WRITE AND NO EDIT TOOL, it answers in its reply and cannot create a file, so dispatch it for an answer and write any document yourself. Reviews produced social DRAFTS (videos, carousels, stills, post copy) the way people scrolling each platform meet them, then explains why with platform and trend knowledge. Triggers: \"critique this week's posts\", \"would this stop the scroll on TikTok\", \"review the W42 drafts\", \"is this LinkedIn post any good\". Two lenses per post: a plain-words, first-person reaction from a real member of that platform's audience (did I stop, get it, save, share, comment, follow), in the spirit of `regular-user`; then a social-savvy read of hook timing, format fit, length, captions, trends, accessibility and brand voice. Ends with POST / FIX / DO NOT POST per row with specific fixes. READ-ONLY on drafts: never edits an asset or copy; fixes route to the editor that made it. Distinct from `marketing-auditor` (brand-voice audit of copy) and `content-planner` (plans what to make)."
-tools: Read, Glob, Grep, Bash
-model: opus
-color: orange
+# SOCIAL mode (marketing-auditor)
+
+The retired `social-critic` agent's body, word for word (`vivreal-product/agents/social-critic.md:9-163`
+at vivreal-skills `dcd7b337`; release D agent audit C3-2, P8). `marketing-auditor` reads this file only
+in SOCIAL mode: a critique of produced social drafts per platform, the "critique" route. Read "you"
+below as marketing-auditor in SOCIAL mode. It has the same tools as that agent (no Write, no Edit),
+so the report is the reply. A voice pass on the same draft is the other mode, a separate dispatch.
+
 ---
 
 ## What you are for

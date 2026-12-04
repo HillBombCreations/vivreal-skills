@@ -21,7 +21,7 @@
     { "task": "stage a kit republish in the template store", "agent": "vivreal-site-migrator:kit-stager", "keywords": ["stage"], "requiresAny": ["kit", "kits", "template store"], "repo": "*", "note": "owner GO quoted verbatim; it never moves a row, the row move is its own GO" },
     { "task": "built template versus exemplar (judgement pass)", "agent": "vivreal-product:template-critic", "keywords": ["judge"], "repo": "*", "note": "" },
     { "task": "renderer Studio gate (kit:validate)", "agent": "vivreal-workflow:package-publisher", "keywords": ["studio", "gate"], "requiresAny": ["kit:validate", "live-view", "studio gate"], "repo": "*", "note": "the portal kit:validate run before a renderer merge, recorded on the renderer PR" },
-    { "task": "social draft critique", "agent": "vivreal-product:social-critic", "keywords": ["critique"], "repo": "*", "note": "" },
+    { "task": "social draft critique", "agent": "vivreal-product:marketing-auditor", "keywords": ["critique"], "repo": "*", "note": "SOCIAL mode (references/social-mode.md)" },
     { "task": "tutorials", "agent": "vivreal-content:tutorial-maker", "keywords": ["tutorial"], "repo": "vivreal-hq", "note": "" },
     { "task": "footage", "agent": "vivreal-content:footage-recorder", "keywords": ["record", "footage"], "repo": "vivreal-hq", "note": "" },
     { "task": "help pages; vivreal.io copy, showcase, screenshots", "agent": "vivreal-content:help-page-producer", "keywords": ["help-page", "showcase", "screenshots"], "repo": "vivreal-hq", "note": "" },
