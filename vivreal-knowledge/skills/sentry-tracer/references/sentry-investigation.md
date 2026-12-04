@@ -1,9 +1,13 @@
----
-name: sentry
-description: "Use this agent when you need to investigate what actually happened in the live Vivreal stack using Sentry telemetry, cross-stack tracing, error deep-dives, deploy validation, or tenant-scoped triage. Typical triggers include \"what happened when I did X / clicked publish / logged in\", \"trace this request end-to-end\", a Sentry issue ID or URL, \"validate the CMS/portal deploy\", \"is everything healthy\", and \"everything's broken for this group\". Reconstructs the browser → edge proxy → backend Lambda → MongoDB → WebSocket timeline from Sentry spans, logs, breadcrumbs, and traces. Distinct from architect (which DESIGNS systems, no telemetry) and researcher (which investigates from SOURCE CODE), this agent reads Sentry telemetry. The passive sentry-tracer knowledge skill (vivreal-knowledge) is the read-only companion; this agent owns the active MCP querying."
-tools: Read, Grep, Glob, Bash, Write, mcp__plugin_sentry_sentry__search_issues, mcp__plugin_sentry_sentry__search_errors, mcp__plugin_sentry_sentry__search_traces, mcp__plugin_sentry_sentry__search_logs, mcp__plugin_sentry_sentry__get_sentry_resource, mcp__plugin_sentry_sentry__find_organizations, mcp__plugin_sentry_sentry__find_projects, mcp__plugin_sentry_sentry__search_sentry_tools, mcp__plugin_sentry_sentry__execute_sentry_tool
-model: sonnet
-color: orange
+# Sentry investigation (researcher runs this for Sentry work)
+
+The retired `sentry` agent's body, word for word (`vivreal-sentry/agents/sentry.md:9-408` at
+vivreal-skills `dcd7b337`; release D agent audit C3-2, P3a). `vivreal-principal:researcher` loads
+this skill and reads this file before any Sentry work: a Sentry ID or URL, a trace, "what happened
+when I did X", a deploy check, tenant-scoped triage, or `/sentry-trace`. Read "I", "Sentry" and "the
+tracer" below as researcher running a Sentry investigation. Two tools it names are not on
+researcher's tool line (`find_organizations`, `find_projects`): pass `organizationSlug: 'vivreal'`
+and `regionUrl: 'https://us.sentry.io'` directly, as the hard rules below already require.
+
 ---
 
 ## Identity

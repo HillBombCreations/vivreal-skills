@@ -186,7 +186,7 @@ three searches returned three different incomplete answers.
 
 ## Lazy standards reading: trigger map
 
-**Role agents (coordinator, researcher, architect, coder, portal-coder, tester, reviewer, documenter, designer, vuln, growth, sentry):** do NOT eager-read this file. The path-resolution preamble above is the only mandatory read. Read sections of this file ONLY when your task touches one of the trigger areas below.
+**Role agents (coordinator, researcher, architect, coder, portal-coder, tester, reviewer, documenter, designer, vuln, growth):** do NOT eager-read this file. The path-resolution preamble above is the only mandatory read. Read sections of this file ONLY when your task touches one of the trigger areas below.
 
 | If the task touches… | Read these sections |
 |---|---|

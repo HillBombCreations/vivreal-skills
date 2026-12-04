@@ -5,36 +5,36 @@ argument-hint: <"what happened when I did X" | issue ID | trace ID | "health che
 
 You are the Sentry trace coordinator for the Vivreal ecosystem. The user has invoked `/sentry-trace` with: **$ARGUMENTS**
 
-Dispatch the `sentry` agent (by name, via the Agent tool) with the user query. That agent has the Sentry MCP tools wired into its frontmatter and knows the Vivreal project structure. The passive `sentry-tracer` knowledge skill (in the `vivreal-knowledge` plugin, if installed) will have primed the project→service map.
+Dispatch `vivreal-principal:researcher` (by name, via the Agent tool) with the user query, and tell it to load `vivreal-knowledge:sentry-tracer` and follow its `references/sentry-investigation.md`, which holds the playbooks named below (the `sentry` agent merged into researcher, release D agent audit C3-2). Researcher has the Sentry MCP tools in its frontmatter, and the skill primes the project→service map.
 
 **Input modes** (detect from $ARGUMENTS):
 
 1. **Action trace** -- "I just created a collection object", "what happened when I logged in"
-   -> Dispatch the `sentry` agent with Playbook 1 (recent event correlation)
+   -> Dispatch researcher with Playbook 1 (recent event correlation)
 
 2. **Error investigation** -- issue ID like `VR-SECURE-API-B`, Sentry URL, or error description
-   -> Dispatch the `sentry` agent with Playbook 2 (error deep-dive). It pulls breadcrumbs to identify the failing `service.*` operation.
+   -> Dispatch researcher with Playbook 2 (error deep-dive). It pulls breadcrumbs to identify the failing `service.*` operation.
 
 3. **Deployment validation** -- "validate deploy CMS", "is the portal deploy working"
-   -> Dispatch the `sentry` agent with Playbook 3 (release + health check)
+   -> Dispatch researcher with Playbook 3 (release + health check)
 
 4. **Cross-service correlation** -- trace ID, "trace the /app/content request"
-   -> Dispatch the `sentry` agent with Playbook 4 (distributed trace reconstruction). Post-2026-05-16 the trace should span portal + backend; if not, it falls back to request_id (Playbook 7).
+   -> Dispatch researcher with Playbook 4 (distributed trace reconstruction). Post-2026-05-16 the trace should span portal + backend; if not, it falls back to request_id (Playbook 7).
 
 5. **Health check** -- "health check", "is everything working", "status"
-   -> Dispatch the `sentry` agent to query event counts and error rates across all 8 projects, filtered by `environment:production`.
+   -> Dispatch researcher to query event counts and error rates across all 8 projects, filtered by `environment:production`.
 
 6. **DevTools network request** -- user pastes request/response headers from browser DevTools
-   -> Dispatch the `sentry` agent with Playbook 5 (extract x-request-id, sentry-trace, timestamp; correlate across services)
+   -> Dispatch researcher with Playbook 5 (extract x-request-id, sentry-trace, timestamp; correlate across services)
 
 7. **Tenant-scoped triage** -- "what's broken for groupID:X", "all errors in dbKey:pod_02", "show me errors for tenant <name>"
-   -> Dispatch the `sentry` agent with Playbook 6 (tenant-scoped triage). Always filtered to `environment:production` unless explicitly told staging.
+   -> Dispatch researcher with Playbook 6 (tenant-scoped triage). Always filtered to `environment:production` unless explicitly told staging.
 
 8. **Request ID fallback** -- user pastes a request_id (UUID-shaped) from the portal toast / Network tab
-   -> Dispatch the `sentry` agent with Playbook 7 (request_id correlation). Use when trace IDs don't stitch, historical events, manual proxy routes, or third-party hops that strip headers.
+   -> Dispatch researcher with Playbook 7 (request_id correlation). Use when trace IDs don't stitch, historical events, manual proxy routes, or third-party hops that strip headers.
 
 9. **Breadcrumb deep-dive** -- "what was the controller doing when it threw", "inspect breadcrumbs on issue X"
-   -> Dispatch the `sentry` agent with Playbook 8 (service breadcrumb inspection)
+   -> Dispatch researcher with Playbook 8 (service breadcrumb inspection)
 
 **Note on live-infrastructure questions:** if the request is only about RUNNING AWS/Atlas state (Lambda concurrency, Step Functions execution history, Atlas connection saturation) with no Sentry leg, that's the `vivreal-ops` agent's job. Hand off with a one-line note. When a Sentry error needs its infra cause confirmed, use `--aws` below.
 
@@ -44,11 +44,11 @@ description: Sentry trace -- <brief description>
 prompt: <Include full context: what the user asked, which playbook, time window, any known service/trace IDs.>
 ```
 
-After the `sentry` agent returns, present the timeline table and findings to the user. If it identified code-level issues, suggest next steps (route the fix to `coder`).
+After researcher returns, present the timeline table and findings to the user. If it identified code-level issues, suggest next steps (route the fix to `coder`).
 
 ## `--aws`: chain into the AWS and Atlas metric that confirms an infra cause
 
-(This replaced `/sentry-to-aws`.) With `--aws`, require the `sentry` agent to return, beside its timeline, the
+(This replaced `/sentry-to-aws`.) With `--aws`, require researcher to return, beside its timeline, the
 **error class** (a row in the map), the **service/project slug**, the real **Lambda name** if derivable, the **UTC
 window**, the **tenant** (`groupID`/`dbKey`) if scoped, the **correlation IDs** (trace ID / `request_id`), and its
 **infra hypothesis** (or "code bug, no infra dig needed"). Then:
@@ -93,7 +93,7 @@ Present one combined report:
 ### Incident: <short description>
 
 ### Sentry timeline (what failed)
-<the sentry agent's timeline table, trimmed to the relevant rows>
+<researcher's timeline table, trimmed to the relevant rows>
 
 ### Classification
 - Error class: <map row>  ·  Infra dig: yes / no (<why>)
@@ -113,7 +113,7 @@ Present one combined report:
 
 **Notes**
 - Pass `organizationSlug: 'vivreal'` and `regionUrl: 'https://us.sentry.io'` on Sentry calls (the
-  `sentry` agent enforces this).
+  reference's hard rules enforce this).
 - Honor the time-alignment gotcha: CloudWatch periods are ≥60 s and Sentry lags ~30 s, widen the
   ops window or you'll miss the spike.
 - For the 2026-05-16 → 2026-05-18 log-gap window, Sentry backend logs are missing; ops should lean on

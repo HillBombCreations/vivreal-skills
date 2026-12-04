@@ -134,7 +134,7 @@ The **sender doc** (Outreach Senders) owns `fromAddress`/`fromName`/`replyToAddr
 - **250MB Lambda limit:** `build:deploy` runs `npm ci --omit=dev` before copying `node_modules` into `dist/`. A prior `npm prune` approach dropped transitive deps (`bson`), don't reintroduce.
 - Tests in `tests/` (jest + mongodb-memory-server). The deploy workflow does NOT run them, run `npm test` before pushing.
 - Config module-cached (`utils/config.js`) from **per-service secrets** (`hb-api-secrets` retired, fetched in parallel): `<secret-prefix>/outreach` (`MONGO_OUTREACH_URI`, `MONGO_TENANT_BASE_URI`, `GMAIL_SA_KEY_JSON`), `<secret-prefix>/core` (`CTX_SECRET`), `<secret-prefix>/vapid` (VAPID private key). Config-not-credential values resolve from SSM at deploy in `template.yaml`: `WS_ENDPOINT`/`WS_TABLE`, `ADMIN_EMAILS`, Cognito client ID, VAPID public key/subject under `<ssm-prefix>/shared/*`; Sentry DSN from `<ssm-prefix>/outreach/sentry-dsn`.
-- Sentry: `@sentry/aws-serverless` manual init; tenant tags per request. (See `sentry-tracer` / the `sentry` agent.)
+- Sentry: `@sentry/aws-serverless` manual init; tenant tags per request. (See `sentry-tracer`; Sentry work is researcher's.)
 
 ## Recent fixes (2026-08)
 

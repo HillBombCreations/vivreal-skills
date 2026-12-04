@@ -17,7 +17,7 @@ saying "use the applicable skills":
 2. **Workflow role-agents**, `researcher` → `architect` → `coder` → `reviewer`, chained
    through artifacts in `docs/bugs/<slug>/` or `docs/projects/<slug>/`.
 3. **Auto-invoked specialists**, keyed on **trigger words** (nouns and symptoms), e.g.
-   a Sentry ID → `sentry`, `VR_Secure_API` billing → `vivreal-secure-api-knowledge`
+   a Sentry ID → `researcher` (Sentry work), `VR_Secure_API` billing → `vivreal-secure-api-knowledge`
    "churn"/"funnel" → `growth`.
 
 > **"Please use the applicable skills" is a weak trigger.** Auto-invocation keys on
@@ -40,7 +40,7 @@ saying "use the applicable skills":
 > Investigate it end-to-end across the stack, find the root cause (not just the symptom), then write a fix plan and implement it.
 > Cite file:line for the root cause, pull Sentry telemetry if a trace ID is given, and run lint + type-check before you call it done. Pause and show me the plan before making changes if the blast radius is non-trivial.
 
-Naming the **Sentry ID** auto-pulls the `sentry` agent; naming the **service** pulls its knowledge skill;
+Naming the **Sentry ID** auto-pulls `researcher` for Sentry work; naming the **service** pulls its knowledge skill;
 "root cause not symptom" + "cite file:line" matches the researcher contract. Deterministic
 equivalent: **`/coordinator`** (full bug pipeline with a review gate).
 
@@ -64,7 +64,7 @@ review it, then **`/implement`**.
 > **[Sentry issue `____` / it started around `____` / affects group `____`.]**
 > Trace the request end-to-end from the telemetry, browser → proxy → backend Lambda → MongoDB → WebSocket, and tell me where it failed and why. If the cause looks like infrastructure (throttling, Atlas saturation, timeouts), confirm it against the live AWS/Atlas metrics.
 
-"Trace end-to-end from telemetry" + a Sentry ID triggers `sentry`; the "if infra, confirm against
+"Trace end-to-end from telemetry" + a Sentry ID triggers `researcher` (Sentry work); the "if infra, confirm against
 live metrics" clause chains into `vivreal-ops`. Automated by **`/sentry-trace --aws`**.
 
 ---
@@ -197,7 +197,7 @@ knowledge-base map (strategy, posting playbook, earned media, niche verticals).
 | You want… | Put this in the prompt | Routes to |
 |---|---|---|
 | A specific backend's gotchas | The repo name (`VR_Secure_API`, `VR_CMS_API`, `VR_Client_API`, `VR_Main_API`, `VR_Outreach_API`, `Vivreal_EventHandler`, the portal) | the matching per-repo **knowledge skill** (`vivreal-<repo>-knowledge`) |
-| Production telemetry | A **Sentry ID/URL**, "trace end-to-end", "what happened when I…" | `sentry` |
+| Production telemetry | A **Sentry ID/URL**, "trace end-to-end", "what happened when I…" | `researcher` (Sentry work) |
 | Live infra state | "throttling", "Atlas saturation", "Step Functions execution", "reserved concurrency" | `vivreal-ops` |
 | Cost/margin | "gross margin", "can we afford", "cost at N customers" | `finance-auditor` |
 | Funnel/conversion numbers | "signups", "churn", "funnel", "WoW", "acquisition" | `growth` |

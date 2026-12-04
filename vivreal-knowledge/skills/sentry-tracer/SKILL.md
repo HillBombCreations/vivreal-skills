@@ -1,13 +1,13 @@
 ---
 name: sentry-tracer
-description: 'Use when investigating what happened during a Vivreal user action across the stack, tracing an error end-to-end, validating a deploy, or doing tenant-scoped triage with Sentry. Teaches WHEN to trace cross-stack (frontend spans ↔ backend logs ↔ WebSocket events) and HOW (trace-ID propagation, the standard tag set, request_id fallback, service.* breadcrumbs). Triggers on: "what happened when I did X", "why did this error", trace this request, Sentry issue, deploy validation, "everything''s broken for this group", crash, error timeline. For the full investigation agent with Sentry MCP tools wired in, dispatch the `sentry` agent / `/sentry-trace` (both in the `vivreal-sentry` plugin); this skill is the passively-loaded knowledge layer. Also covers the step from a Sentry error to the AWS and Atlas metric that confirms an infrastructure cause (502 with no backend event, Lambda timeout, Mongo connect-hang, throttling, OOM, stalled deploy).'
+description: 'Use when investigating what happened during a Vivreal user action across the stack, tracing an error end-to-end, validating a deploy, or doing tenant-scoped triage with Sentry. Teaches WHEN to trace cross-stack (frontend spans ↔ backend logs ↔ WebSocket events) and HOW (trace-ID propagation, the standard tag set, request_id fallback, service.* breadcrumbs). Triggers on: "what happened when I did X", "why did this error", trace this request, Sentry issue, deploy validation, "everything''s broken for this group", crash, error timeline. For the full investigation agent with Sentry MCP tools wired in, dispatch `vivreal-principal:researcher` with this skill's `references/sentry-investigation.md`, or run `/sentry-trace` (the `vivreal-sentry` plugin); this skill is the passively-loaded knowledge layer. Also covers the step from a Sentry error to the AWS and Atlas metric that confirms an infrastructure cause (502 with no backend event, Lambda timeout, Mongo connect-hang, throttling, OOM, stalled deploy).'
 ---
 
 # Cross-Stack Sentry Tracing (Vivreal)
 
 **Cross-repo flows, decisions and maps:** the vivreal-hq dev docs under `${VIVREAL_REPOS}/_wt/hq-main/docs/dev-docs/`, starting at `03-use-cases/U24-reporting-a-problem.md`, `05-reference/alarms-and-monitoring.md`; `npm run docs:route -- "sentry"` from vivreal-hq names the rest. This skill and the repo's `CLAUDE.md` own the repo's internals.
 
-Every portal user action produces a **complete distributed trace**: browser → edge proxy → backend Lambda → MongoDB. Reconstruct that trail from Sentry to explain what happened, what failed, and what's missing. This skill is the **passive knowledge layer**; the active **`sentry` agent** (in the `vivreal-sentry` plugin, driven by `/sentry-trace`) owns the Sentry MCP querying. For LIVE infrastructure state (Lambda concurrency, Step Functions executions, Atlas saturation) rather than Sentry telemetry, that's the `vivreal-ops` agent, and when a Sentry error's cause looks like infrastructure (502 with no backend event, timeout, Mongo connect-hang, throttle, OOM, deploy stall), the **`sentry-infra-bridge`** skill maps the error class to the confirming CloudWatch/Atlas metric and `/sentry-to-aws` runs the trace→metric chain end-to-end.
+Every portal user action produces a **complete distributed trace**: browser → edge proxy → backend Lambda → MongoDB. Reconstruct that trail from Sentry to explain what happened, what failed, and what's missing. This skill is the **passive knowledge layer**; **`vivreal-principal:researcher`**, following `references/sentry-investigation.md` (and driven by `/sentry-trace` in the `vivreal-sentry` plugin), owns the Sentry MCP querying. For LIVE infrastructure state (Lambda concurrency, Step Functions executions, Atlas saturation) rather than Sentry telemetry, that's the `vivreal-ops` agent, and when a Sentry error's cause looks like infrastructure (502 with no backend event, timeout, Mongo connect-hang, throttle, OOM, deploy stall), the **`sentry-infra-bridge`** skill maps the error class to the confirming CloudWatch/Atlas metric and `/sentry-to-aws` runs the trace→metric chain end-to-end.
 
 **Always pass `organizationSlug: 'vivreal'` and `regionUrl: 'https://us.sentry.io'` on every Sentry MCP call.**
 
@@ -80,11 +80,11 @@ class to the metric that confirms it, and defines the **context packet** you car
 metric dig starts warm instead of cold.
 
 ```
-sentry agent  ──(finding + context packet)──▶  vivreal-ops agent
+researcher    ──(finding + context packet)──▶  vivreal-ops agent
 (what failed, when, where)                     (which metric proves the cause)
 ```
 
-- The **`sentry` agent** owns Sentry telemetry (spans, logs, breadcrumbs, traces). It produces the
+- **`vivreal-principal:researcher`**, following `references/sentry-investigation.md`, owns Sentry telemetry (spans, logs, breadcrumbs, traces). It produces the
   timeline and classifies the failure.
 - The **`vivreal-ops` agent** owns live AWS + Atlas state (`aws cloudwatch get-metric-statistics`
   `aws lambda get-function-concurrency`, Step Functions history, Atlas topology). It confirms or
@@ -117,9 +117,9 @@ verdict if the metric is hot. (Metrics are `vivreal-ops`'s job to pull, read-onl
 | `site-deployment` project error, or a deploy stuck "pending" | Step Functions state stalled/failed | `aws stepfunctions describe-execution` + `get-execution-history` for the Deploy-Site machine, whose step Lambdas are `vh-site-deployment-<step>` (hyphens; an underscore spelling is only how the Lambda MCP names its tools); Amplify build outcome | Identify the failing/stuck state; the machine's ASL lives in Vivreal_EventHandler `docs/ops/` and only that repo's workflow applies it (`vivreal-site-deploy-pipeline`). |
 | `GoneException` from `VR-ws-default-production` on `PostToConnectionCommand` | Stale WebSocket connection (expected churn) | **Usually none**, only escalate if the *rate* is abnormal vs baseline | Normal background churn → do not escalate. Abnormal rate → check WS Lambda concurrency. |
 
-### The context packet (what `sentry` hands to `vivreal-ops`)
+### The context packet (what the Sentry leg hands to `vivreal-ops`)
 
-A metric dig is only as good as its scoping. When the `sentry` leg finds an infra-class failure, it
+A metric dig is only as good as its scoping. When the Sentry leg finds an infra-class failure, it
 emits this packet; `vivreal-ops` reads it as its starting scope so it doesn't re-derive the basics:
 
 ```
@@ -168,4 +168,4 @@ command, and recommends the fix (which lands via `coder`, never in ops).
 - The sections above, how to read what Sentry shows (the upstream leg).
 - **`vivreal-lambda`, `vivreal-atlas-topology`** (vivreal-infra), the metric thresholds and the
   connection-ceiling / concurrency math the verdicts depend on.
-- **`sentry` agent** + **`vivreal-ops` agent**, the active queryers; **`/sentry-trace --aws`** chains them.
+- **researcher** (Sentry work, `references/sentry-investigation.md`) + **`vivreal-ops` agent**, the active queryers; **`/sentry-trace --aws`** chains them.

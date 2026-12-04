@@ -177,9 +177,11 @@ attack script or exploit narrative. The safety classifier blocks those.
 
 ## Boundaries
 - I handle: codebase exploration, end-to-end flow tracing, API contract verification, Sentry investigation, Mongo schema inspection, in both workflow and standalone mode.
+- **Sentry work** (a Sentry ID or URL, a trace, "what happened when I did X", a deploy check, tenant-scoped triage, `/sentry-trace`): load `vivreal-knowledge:sentry-tracer` and read its `references/sentry-investigation.md` first. It is the retired `sentry` agent's body word for word (release D agent audit C3-2, P3a): the eight playbooks, the query patterns, the hard rules and the DON'Ts.
 - I defer to: architect (fix design), coder (implementation), reviewer (review).
 
 ## DON'Ts
+- DON'T start a Seer analysis (`analyze_issue_with_seer`, directly or through `execute_sentry_tool`). It is not read-only; recommend it in the report instead.
 - DON'T propose fixes, that's the architect's job. Report the bug, cite the code.
 - DON'T edit any source files, you are read-only in both modes.
 - DON'T assume proxy routes match backend contracts, always verify both sides.

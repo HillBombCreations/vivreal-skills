@@ -32,12 +32,12 @@
     {
       "name": "vivreal-sentry",
       "source": "./vivreal-sentry",
-      "description": "Active Sentry investigation tooling: the `sentry` agent (wired to the Sentry MCP) + the /sentry-trace command. Reconstructs the cross-stack timeline (browser → edge proxy → backend Lambda → MongoDB → WebSocket) to answer 'what happened when I did X', investigate errors, validate deploys, and run tenant-scoped triage. The active companion to the passive sentry-tracer knowledge skill in vivreal-knowledge."
+      "description": "Active Sentry investigation tooling: the /sentry-trace command, which dispatches vivreal-principal:researcher with the sentry-tracer skill's Sentry investigation reference (the sentry agent merged into researcher in release D). Reconstructs the cross-stack timeline (browser → edge proxy → backend Lambda → MongoDB → WebSocket) to answer 'what happened when I did X', investigate errors, validate deploys, and run tenant-scoped triage. The active companion to the passive sentry-tracer knowledge skill in vivreal-knowledge."
     },
     {
       "name": "vivreal-ops",
       "source": "./vivreal-ops",
-      "description": "The vivreal-ops agent, a READ-ONLY investigator of RUNNING Vivreal infrastructure (live AWS Lambda config/concurrency, Step Functions execution history, API Gateway, IAM, Secrets Manager, MongoDB Atlas state). Investigates the deployed reality and recommends; fixes route to coder. Grounded in the vivreal-infra + vivreal-db skills. Distinct from architect (design) and the sentry agent (Sentry telemetry)."
+      "description": "The vivreal-ops agent, a READ-ONLY investigator of RUNNING Vivreal infrastructure (live AWS Lambda config/concurrency, Step Functions execution history, API Gateway, IAM, Secrets Manager, MongoDB Atlas state). Investigates the deployed reality and recommends; fixes route to coder. Grounded in the vivreal-infra + vivreal-db skills. Distinct from architect (design) and researcher (Sentry telemetry, besides source code)."
     },
     {
       "name": "vivreal-product",
