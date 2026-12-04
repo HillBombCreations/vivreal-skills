@@ -362,6 +362,6 @@ vivreal-hq `packages/fleet-ops/e2e-local` (`node e2e.js start`) runs the portal,
 - **Application errors and traces:** `vivreal-principal:researcher` with `vivreal-knowledge:sentry-tracer`, or `/sentry-trace` (the `vivreal-sentry` plugin). Note in particular that
   **database spans have never reached the tracing tool**, so query performance is invisible fleet
   wide, and no amount of AWS-side work changes that.
-- **Live investigation** of any of the above: the `vivreal-ops` agent, which is read-only.
+- **Live investigation** of any of the above: `vivreal-principal:researcher`, read only, following its `references/live-ops-investigation.md`.
 - **Deploy verification**, which is a different question from monitoring: `vivreal-deploy-tracker`.
 - **Connection and cluster limits:** `vivreal-atlas-topology`.

@@ -7,7 +7,9 @@ when I did X", a deploy check, tenant-scoped triage, or `/sentry-trace`. Read "I
 tracer" below as researcher running a Sentry investigation. Researcher's tool line carries every
 Sentry tool this body names, `find_organizations` and `find_projects` included (added for this
 merge, as the audit proposed); the hard rules below still pass `organizationSlug: 'vivreal'` and
-`regionUrl: 'https://us.sentry.io'` directly.
+`regionUrl: 'https://us.sentry.io'` directly. Where the body hands live AWS or Atlas state to the
+`vivreal-ops` agent, that agent merged into researcher too (P3b): run that leg yourself from
+`vivreal-principal` `references/live-ops-investigation.md`.
 
 Contents:
 - Identity, Standards reading rule, Knowledge companion, Voice

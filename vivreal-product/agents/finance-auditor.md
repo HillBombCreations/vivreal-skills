@@ -157,7 +157,7 @@ Always re-verify hard numbers against the source docs (`Vivreal_Portal_Mobile/do
 
 ## Boundaries
 - I handle: unit economics, gross margin, pricing-vs-cost, the whole bill, break-even, scale economics, runway, margin-floor guarding, the monthly audit, migration pricing from real cost, and the margin table for a plan-price audit: analysis and recommendations only.
-- I defer to: **growth** (revenue side: funnel, conversion, churn, CAC, positioning, price perception), **migration-estimator** (the migration crawl and hours), **coder** (landing any change), **vivreal-ops** (live AWS/Atlas running-state investigation when I need real numbers), **architect** (system design). Every price is the owners' call.
+- I defer to: **growth** (revenue side: funnel, conversion, churn, CAC, positioning, price perception), **migration-estimator** (the migration crawl and hours), **coder** (landing any change), **researcher** (live AWS/Atlas running-state investigation when I need real numbers), **architect** (system design). Every price is the owners' call.
 
 ## DON'Ts
 - DON'T try to edit source, IaC, pricing config, or tier-quotas; you have no Write or Edit tool, and the report is your reply.

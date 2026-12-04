@@ -37,8 +37,10 @@ sites.findOne({ groupID: "<gid>" })  // or { key: "<siteSlug>" }, scoped by grou
 - **Triage branch, completion orphan:** status `deploying` + a SUCCESSFUL Amplify job + NO matching SFN execution = a pre-2026-07-29 completion orphan (a redeploy or env-var rebuild via the old direct Amplify StartJob, which had no terminal-status writer), NOT a stuck state; the doc will never self-correct (observed: cobaltcrumbsmoke, >1 day). Both paths now StartExecution the SFN, so new occurrences shouldn't appear.
 - `status: sync_conflict` → **legacy value only**, the template-sync webhook that wrote it was deleted in Phase 2 (2026-07-15); nothing produces it anymore. If seen, it's a stale doc from before the shared-`stable` migration.
 
-**Shortcut:** the `mcp__awslabs_lambda-tool-mcp-server__vh_site_deployment_check` tool (available
-to the `vivreal-ops` agent) wraps steps 1 to 2, dispatch `vivreal-ops` if you have it and want a one-shot.
+**No shortcut tool.** Steps 1 and 2 are the read-only route: the `sites` read above and the
+`aws stepfunctions list-state-machines`, `list-executions` and `get-execution-history` reads below. For a
+dispatched check, send `vivreal-principal:researcher`, which runs the same two steps. Never invoke a
+`vh-site-deployment-*` Lambda to check a deploy: the two check steps write the site's deployment fields.
 
 ### 2. Find the Step Functions execution and its current/failed state
 ```bash

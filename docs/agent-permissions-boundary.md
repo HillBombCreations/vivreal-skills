@@ -63,7 +63,7 @@ policy reads (names and documents, not secrets), `lambda:GetFunctionConcurrency`
 `lambda:ListAliases`, `lambda:GetPolicy`, Secrets Manager `ListSecrets` / `DescribeSecret` (names
 only), Amplify job history, S3 object metadata, and the one Atlas read-only secret above.
 
-Writes: `vivreal-ops` and every investigator need none. The `infra-engineer` agent and the
+Writes: researcher (live AWS and Atlas state included) and every investigator need none. The `infra-engineer` agent and the
 release engineer do, and they are exactly the agents where a boundary matters most, because their
 writes include IAM and CloudFormation.
 
@@ -81,7 +81,7 @@ Agents run with `AWS_PROFILE` set to a profile that assumes the role (`role_arn`
   with a command the hook does not understand, because the API refuses it.
 - Costs: agents lose `GetFunctionConfiguration` entirely, so "what timeout or memory is deployed"
   comes from the CloudFormation template and `describe-stack-resources` instead, plus CloudWatch.
-  That is a real loss for `vivreal-ops`, and the reason option E exists.
+  That is a real loss for researcher's live-state work, and the reason option E exists.
 - Gap: the human's admin keys are still on the same machine. An agent that passes `--profile` with
   the human's profile name, or unsets `AWS_PROFILE`, gets admin back. The hook can refuse a
   `--profile` naming any profile but the agent's, which turns that into the same "stops accidents"
@@ -94,7 +94,7 @@ Option A, with one role per kind of agent work, all capped by the same boundary:
 
 | Role | Who | Adds to the read set |
 |---|---|---|
-| read-only investigator | `vivreal-ops`, researcher, reviewer, the QA and content agents | nothing |
+| read-only investigator | researcher (live AWS and Atlas state included), reviewer, the QA and content agents | nothing |
 | release | release engineer, deploy proof | `lambda:UpdateAlias`, CloudFormation change-set execute on named stacks, Amplify `StartJob` |
 | infra | `infra-engineer` | CloudFormation create and update on named stacks, `iam:PassRole` for named roles only; never `iam:Create*` without the boundary condition below |
 

@@ -23,7 +23,7 @@ AWS or Amplify read, environment variable or secret.
   or secret VALUES by default. Never run one without a `--query` naming only the fields you need,
   and never print `environmentVariables` / `Environment.Variables` or Amplify's
   `basicAuthCredentials` (base64 `user:password`); for a key list ask for names only (`keys(Environment.Variables)`,
-  `keys(app.environmentVariables)`). Every Bash-capable agent in vivreal-principal, vivreal-workflow, vivreal-infra and vivreal-ops
+  `keys(app.environmentVariables)`). Every Bash-capable agent in vivreal-principal, vivreal-workflow and vivreal-infra
   carries this as a DON'T.
 - **Never print any part of a secret's value, not even in a format or shape check** (release B,
   L-B-16). A check that classed an `@` in a password as an email address printed the rest of the

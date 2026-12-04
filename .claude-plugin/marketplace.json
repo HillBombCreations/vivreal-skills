@@ -27,17 +27,12 @@
     {
       "name": "vivreal-infra",
       "source": "./vivreal-infra",
-      "description": "Auto-invoked CROSS-CUTTING infrastructure & architecture knowledge skills spanning the whole Vivreal AWS stack: Lambda packaging/deploy + reserved-concurrency scaling (vivreal-lambda, with the Mongo-connection ceiling), API Gateway + Cognito + the Client API key authorizer, the Step Functions + Amplify site-deploy pipeline, IAM + Secrets Manager (per-service <secret-prefix>/*), MongoDB Atlas topology/ops, the media CDN + S3 + CloudFront signing, the WebSocket real-time API, and the cross-repo web-push notification pipeline (vivreal-notifications). Also ships the WRITE-CAPABLE infra-engineer agent, which takes an infrastructure change from decision to deployed, the deliberate counterpart to vivreal-ops's read-only charter rather than a relaxation of it. Distinct from vivreal-knowledge's per-repo digests, this is the plumbing that crosses repos. Skills load passively from intent."
+      "description": "Auto-invoked CROSS-CUTTING infrastructure & architecture knowledge skills spanning the whole Vivreal AWS stack: Lambda packaging/deploy + reserved-concurrency scaling (vivreal-lambda, with the Mongo-connection ceiling), API Gateway + Cognito + the Client API key authorizer, the Step Functions + Amplify site-deploy pipeline, IAM + Secrets Manager (per-service <secret-prefix>/*), MongoDB Atlas topology/ops, the media CDN + S3 + CloudFront signing, the WebSocket real-time API, and the cross-repo web-push notification pipeline (vivreal-notifications). Also ships the WRITE-CAPABLE infra-engineer agent, which takes an infrastructure change from decision to deployed, the deliberate counterpart to researcher's read-only live-state work rather than a relaxation of it. Distinct from vivreal-knowledge's per-repo digests, this is the plumbing that crosses repos. Skills load passively from intent."
     },
     {
       "name": "vivreal-sentry",
       "source": "./vivreal-sentry",
       "description": "Active Sentry investigation tooling: the /sentry-trace command, which dispatches vivreal-principal:researcher with the sentry-tracer skill's Sentry investigation reference (the sentry agent merged into researcher in release D). Reconstructs the cross-stack timeline (browser → edge proxy → backend Lambda → MongoDB → WebSocket) to answer 'what happened when I did X', investigate errors, validate deploys, and run tenant-scoped triage. The active companion to the passive sentry-tracer knowledge skill in vivreal-knowledge."
-    },
-    {
-      "name": "vivreal-ops",
-      "source": "./vivreal-ops",
-      "description": "The vivreal-ops agent, a READ-ONLY investigator of RUNNING Vivreal infrastructure (live AWS Lambda config/concurrency, Step Functions execution history, API Gateway, IAM, Secrets Manager, MongoDB Atlas state). Investigates the deployed reality and recommends; fixes route to coder. Grounded in the vivreal-infra + vivreal-db skills. Distinct from architect (design) and researcher (Sentry telemetry, besides source code)."
     },
     {
       "name": "vivreal-product",

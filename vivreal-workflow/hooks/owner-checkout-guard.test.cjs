@@ -337,8 +337,8 @@ const SHAPES = [
     old: 'git worktree add --detach ../main-research origin/stable',
   },
   {
-    def: 'vivreal-ops.md, vivreal-atlas-topology: the deployed atlas-read copy',
-    agentType: 'vivreal-ops:vivreal-ops',
+    def: 'live-ops-investigation.md, vivreal-atlas-topology: the deployed atlas-read copy',
+    agentType: 'vivreal-principal:researcher',
     cwd: OWNER,
     now: [
       '# Start in the kept hq worktree (shared-standards, Path resolution): nothing runs in a clone.',
@@ -354,8 +354,8 @@ const SHAPES = [
     old: `hq="${V}/${HQ}"\ngit -C "$hq" archive -o atlas-read.tar origin/main packages/fleet-ops/atlas-read`,
   },
   {
-    def: 'vivreal-ops.md, vivreal-atlas-topology: check:atlas',
-    agentType: 'vivreal-ops:vivreal-ops',
+    def: 'live-ops-investigation.md, vivreal-atlas-topology: check:atlas',
+    agentType: 'vivreal-principal:researcher',
     cwd: OWNER,
     now: `cd "${V}/_wt/hq-main" && npm run check:atlas --workspace packages/fleet-ops -- --period P1D --granularity PT5M`,
     old: 'npm run check:atlas --workspace packages/fleet-ops',

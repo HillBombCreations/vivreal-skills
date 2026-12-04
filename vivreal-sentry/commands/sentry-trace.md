@@ -36,7 +36,7 @@ Dispatch `vivreal-principal:researcher` (by name, via the Agent tool) with the u
 9. **Breadcrumb deep-dive** -- "what was the controller doing when it threw", "inspect breadcrumbs on issue X"
    -> Dispatch researcher with Playbook 8 (service breadcrumb inspection)
 
-**Note on live-infrastructure questions:** if the request is only about RUNNING AWS/Atlas state (Lambda concurrency, Step Functions execution history, Atlas connection saturation) with no Sentry leg, that's the `vivreal-ops` agent's job. Hand off with a one-line note. When a Sentry error needs its infra cause confirmed, use `--aws` below.
+**Note on live-infrastructure questions:** if the request is only about RUNNING AWS/Atlas state (Lambda concurrency, Step Functions execution history, Atlas connection saturation) with no Sentry leg, that's researcher's live-state work (`vivreal-principal` `references/live-ops-investigation.md`), not this command. Hand off with a one-line note. When a Sentry error needs its infra cause confirmed, use `--aws` below.
 
 **Dispatch template:**
 ```
@@ -65,15 +65,17 @@ Consult the `sentry-tracer` skill, section "From Sentry to AWS and Atlas metrics
 - **GoneException / stale WebSocket**: only proceed if the *rate* is abnormal; otherwise note it as
   expected churn and stop.
 
-### Leg 2: Metric dig (the `vivreal-ops` agent)
+### Leg 2: Metric dig (researcher's live-state leg)
 
-Dispatch the **`vivreal-ops`** agent (by name) with the **context packet** from that section, filled in
+Dispatch **`vivreal-principal:researcher`** (by name) for the live-state leg, told to follow
+`vivreal-principal`'s `references/live-ops-investigation.md` (the `vivreal-ops` agent merged into
+researcher, release D agent audit C3-2, P3b), with the **context packet** from that section, filled in
 from the trace:
 
 ```
 - Error class:       <map row>
 - Service / project: <slug>
-- Function name:     <real Lambda name, or ask ops to resolve via aws-lambda-inventory.md>
+- Function name:     <real Lambda name, or ask researcher to resolve via aws-lambda-inventory.md>
 - UTC window:        <start, end, widened ~±2 min>
 - Tenant:            <groupID / dbKey if any>
 - Correlation IDs:   <trace ID / request_id>
@@ -82,8 +84,8 @@ from the trace:
 - Metrics requested: <the exact CloudWatch/Atlas metrics from the map row>
 ```
 
-`vivreal-ops` is read-only: it returns confirm/refute with metric values + the source command, and a
-recommended fix that lands via `coder` (never in ops).
+Researcher is read-only here: it returns confirm/refute with metric values + the source command, and a
+recommended fix that lands via `coder` (never in the investigation).
 
 ### Synthesize
 

@@ -65,7 +65,7 @@ review it, then **`/implement`**.
 > Trace the request end-to-end from the telemetry, browser → proxy → backend Lambda → MongoDB → WebSocket, and tell me where it failed and why. If the cause looks like infrastructure (throttling, Atlas saturation, timeouts), confirm it against the live AWS/Atlas metrics.
 
 "Trace end-to-end from telemetry" + a Sentry ID triggers `researcher` (Sentry work); the "if infra, confirm against
-live metrics" clause chains into `vivreal-ops`. Automated by **`/sentry-trace --aws`**.
+live metrics" clause chains into researcher's live-state leg. Automated by **`/sentry-trace --aws`**.
 
 ---
 
@@ -197,7 +197,7 @@ knowledge-base map (strategy, posting playbook, earned media, niche verticals).
 |---|---|---|
 | A specific backend's gotchas | The repo name (`VR_Secure_API`, `VR_CMS_API`, `VR_Client_API`, `VR_Main_API`, `VR_Outreach_API`, `Vivreal_EventHandler`, the portal) | the matching per-repo **knowledge skill** (`vivreal-<repo>-knowledge`) |
 | Production telemetry | A **Sentry ID/URL**, "trace end-to-end", "what happened when I…" | `researcher` (Sentry work) |
-| Live infra state | "throttling", "Atlas saturation", "Step Functions execution", "reserved concurrency" | `vivreal-ops` |
+| Live infra state | "throttling", "Atlas saturation", "Step Functions execution", "reserved concurrency" | `researcher` (live state) |
 | Cost/margin | "gross margin", "can we afford", "cost at N customers" | `finance-auditor` |
 | Funnel/conversion numbers | "signups", "churn", "funnel", "WoW", "acquisition" | `growth` |
 | Copy/voice critique | "is this on-brand", "audit this copy/email/headline" | `marketing-auditor` |
