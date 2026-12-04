@@ -3,7 +3,10 @@
 The retired `guide-writer` agent's body, word for word (`vivreal-content/agents/guide-writer.md:8-187`
 at vivreal-skills `dcd7b337`; release D agent audit C3-2, P4). `help-page-producer` reads this file
 only in BLOG mode. Read "you" and "guide-writer" below as help-page-producer in BLOG mode. Its write
-targets and refusals, the DON'Ts at the end, bind for the whole BLOG run.
+targets and refusals, the DON'Ts at the end, bind for the whole BLOG run. One rule here is
+superseded: where the stop line below leaves the main session to publish the post, the publish
+belongs to a PUBLISH dispatch of help-page-producer under an owner GO (`help-page-producer.md`,
+"BLOG mode"), and that rule wins.
 
 ---
 

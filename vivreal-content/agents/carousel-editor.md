@@ -14,7 +14,7 @@ color: pink
 - You own LinkedIn PDF document carousels end to end, the slides and the Company Page `post.md`
   (linkedin-editor merged here, release D agent audit C3-2, P2b). A LinkedIn text post is
   `content-planner`'s, and short video is parked (`vivreal-content/parked/`).
-- **Every post goes out
+- **Every LinkedIn post goes out
   from the Vivreal Company Page, in "we" voice** ("we built", "here's what we keep seeing with
   owners"), never from Justin's personal profile, even for a story he heard himself (owner,
   2026-10-05, after a run nearly posted to his personal profile). Flag any "I" line in a draft you
@@ -167,7 +167,7 @@ a carousel reads as a mistake.
    corpus for scene and variant rotation.
 9. **Write `post.md`**: the caption (Instagram limits, or the LinkedIn first-210-characters rule),
    hashtags, and a pre-flight block with the "Verify before posting" items plus the DRAFT ONLY
-   line. For LinkedIn (from linkedin-editor, word for word):
+   line. For LinkedIn (adapted from linkedin-editor):
    - **Copy structure** in `post.md`: hook line(s) inside the first 210 chars →
      one owner pain, told concretely → one fix (what Vivreal does about it,
      honestly) → a soft CTA question. Specific, warm, "we", no hype words.

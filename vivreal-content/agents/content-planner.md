@@ -533,14 +533,11 @@ Rules for the block:
 1. `## 📝 Post (copy this whole block)`: body in a fenced code block. 3,000 chars max, target
    1,200 to 2,000. **The first 210 characters are sacred**: the hook must be sharp and complete
    as a thought before the "see more" cutoff. Short paragraphs, 1 to 3 lines. Whitespace is the
-   formatting. **Posted from the Vivreal Company Page, so the voice is "we"** (owner, 2026-10-05).
-   Never write an "I" line for a LinkedIn row; a story the owner heard is told as "we heard from an
-   owner". Flag any "I" line you find in an older draft for a "we" rewrite before it posts.
-   **Every post goes out
-   from the Vivreal Company Page, in "we" voice** ("we built", "here's what we keep seeing with
-   owners"), never from Justin's personal profile, even for a story he heard himself (owner,
-   2026-10-05, after a run nearly posted to his personal profile). Flag any "I" line in a draft you
-   are handed for a "we" rewrite before it posts.
+   formatting. **Posted from the Vivreal Company Page, so the voice is "we"** (owner, 2026-10-05),
+   never from Justin's personal profile, even for a story he heard himself (a run once nearly posted
+   to his personal profile). Never write an "I" line for a LinkedIn row; a story the owner heard is
+   told as "we heard from an owner". Flag any "I" line you find in an older draft for a "we" rewrite
+   before it posts.
 2. `## 🏷️ Hashtags (copy this whole block)`: fenced, single line, 3 to 5 tags.
 3. `## 🎬 Make this`: for video, the existing help tutorial (§Video posts). For a PDF carousel, a
    `| Page | Show |` table, 8 to 12 slides, slide 1 is the hook and the last is the CTA. For a
