@@ -100,6 +100,12 @@ on a later flip says so. The UI rules it adds are in `references/ui-rules.md`.
   (`readPlanSiteCount`: a stopped first build frees its place); the Home tile and the site picker name
   `liveUpdateHeld`, `liveUpdateFailed`, `failedCapacity` (no room for a new site) and `notLive` (never
   served, `hasServed`); the gone-links takeover keeps its sentence for a role that cannot fix it.
+- **The rebuild chip** (F724, F773 to F776): each state names its own mark (`stateChip.ts`: the check for `live`
+  alone, a filled dot in progress, a hollow one for a held update); a state's words replace the visits figure on the
+  Home tile; `useSiteRefresh` (`src/lib/sites/siteRefresh.ts`) is one timer re-armed from the last read on the
+  monotonic clock, with a 30-minute window per episode, and a held time is re-rendered when it passes; a list read
+  from saved session state is `[]` until hydration ends, with `loading` saying so, so the server render and the first
+  browser render match (`useSubscribersSummary.ts`).
 - **Selling** (F227, F711, F749, F783): a held domain purchase retries its payment through
   `sites/domain/order/retry-payment` (Secure `POST /api/domain/order/retry-payment`, `HeldOrderCard.tsx`);
   the Pickup reminders card on Sales (`PickupRemindersCard.tsx`) is drawn only when the fleet lever
