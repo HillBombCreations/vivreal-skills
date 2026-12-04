@@ -1,8 +1,16 @@
 # Walks: the defects watch, the machine and the clean-up
 
 The main thread's steps while a QA walk runs, moved out of `release-conductor` section 5 (which keeps
-the walk's shape: one walker run, every row first, then the fixes). Each step is a release B or C
+the walk's shape: one walker run, every row first, then the fixes). Each step is a release B, C or D
 slip; the lesson id names it in that release's `progress.md` Lessons table.
+
+**The harness is tracked in hq, `packages/fleet-ops/e2e-local/walk/`** (release D, F744; read its
+`README.md` at `origin/main` in the kept hq worktree). Release C's harness lived in 14 untracked copies;
+now one per-walk config file (`walk.config.json`, made by `walk/init.js`) holds every path and id, the
+stack starts detached with `walk/start-stack.js`, the stack handshake is `walk/coordinator.js` (a
+tested state machine), and `keepawake.ps1`, `ports.ps1` and `procs.ps1` keep the machine awake, name
+each port's listener and list every process naming a folder. The rules below are the main thread's
+side of it.
 
 - **Watch the defects file, do not wait for messages.** `vivreal-product:qa-walker` has no
   SendMessage, so never ask it to message the main thread. At walk start, arm Monitor on its live
@@ -18,6 +26,13 @@ slip; the lesson id names it in that release's `progress.md` Lessons table.
 - **Re-arm the watch BEFORE you open any owner dialog during a walk** (L-C-13). An open dialog
   holds the session; the watch lapsed under one and four lines (two `NEED-OWNER`, two defects)
   waited up to an hour.
+- **One instruction to a running walker, then wait to see it acted on** (release D, L-D-28). A
+  message to a running agent is read at its next tool round, not at once. Release D sent "no
+  WALK-END"; the walker wrote WALK-END three seconds later, then read the message and voided it,
+  while the main thread, seeing only the WALK-END, sent "WALK-END stands", the opposite, and a third
+  message was needed. Before a second instruction on the same point, read the defects file for the
+  walker's answer to the first (a CORRECTION, NEED or CHECKPOINT line). A reversal names the earlier
+  message by its time and says it replaces it.
 - **A done file is written only after an explicit check of what it reports** (L-C-12). A done
   file at the end of an `&&` chain through `tee` was written while the write it logged had failed
   (HTTP 403), and the walker briefly saw a false done. Run the step, read its result back (the
@@ -47,8 +62,12 @@ slip; the lesson id names it in that release's `progress.md` Lessons table.
   system flag held.
 - **A restart at a setup point, or for a harness failure, is the only stack handshake left**
   (WALK-THEN-FIX removes the per-fix restarts and the two-walker handshake they needed). When a
-  restart does need one, the harness notes from release C hold: a background wait for `STACK-UP`
-  writes the resume file itself the moment the stack is up, never the main thread by hand after a
-  dialog (L-C-09); a coordinator resumes reading from the `STACK-UP` line itself, never from the
-  file's end, deletes the spent go file at resume, and is run against a fixture file before it is
-  armed (L-C-18); and its helpers follow the single-instance rule above (L-C-20).
+  restart does need one, it runs through `walk/coordinator.js` (F744), which holds release C's
+  harness notes in code: replay the real defects file first with
+  `node walk/coordinator.js --walk-dir <walk> --dry-run --replay <walk>/walk-defects.md` (L-C-18);
+  a second copy exits at once (L-C-20); it acts on `NEED-STACK-STOP`, `PAUSED-<walker>` and
+  `STACK-UP` lines that each carry an ISO UTC time, and stops, naming the line in
+  `coordinator.stopped`, on one without a time or one written above lines already read. Each way
+  back is in the harness README section 4 (add the time in place; move a misplaced new line to the
+  end; undo an edit of an old line byte for byte, never move it); a reset deletes
+  `coordinator.state.json`. Never write the resume file by hand after a dialog (L-C-09).
