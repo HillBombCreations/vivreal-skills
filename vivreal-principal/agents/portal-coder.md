@@ -452,7 +452,7 @@ Every item goes in the PR body with evidence, not a bare assertion. Items 1 to 8
 Then end the report with the review it needs on its last line: `Needs: vivreal-principal:reviewer on Vivreal_Portal_Mobile#<n> at <sha>`. You cannot dispatch it; the main thread does. Never call your own checklist a review.
 
 **Exception, a command owns the gate:** if the dispatch prompt says you are running inside a
-workflow command (`/implement`, `/coordinator`, or `/orchestrate`), skip this auto-review, the
+workflow command (`/implement`, `/coordinator`, or `/orchestrate`) or a delivery-orchestrator run, skip this auto-review, the
 command runs it. Stop after the mode's gates and report results. The UI pre-done checklist still
 runs there: it checks how the piece was built, not the review.
 
@@ -495,8 +495,8 @@ defeats the reason the mode exists.
 
 **When the hooked push fails (SOLO, INTEGRATE).** Read what failed. A prerequisite failure (a sibling, the packages token (doctor), `.env.local`, the overlay check, ports 3100 or 4600 held) is fixed at the prerequisite and the push rerun. For test failures, run each failing file once at `origin/main` in a detached worktree (`git worktree add --detach "$VIVREAL_REPOS/_wt/red-<slug>" origin/main`, `npm ci`, run the file by name, remove the worktree). If EVERY failing file is also red there, push with `--no-verify` and list each in the PR body as `red on origin/main@<sha>: <file>` (owners, 2026-10-28, D10). If any failing file is green at `origin/main`, your change broke it: fix it; never push past it.
 
-**Exception, a command owns the git mechanics:** inside `/implement`, `/coordinator`, or
-`/orchestrate`, the command commits and pushes itself, the same exception `coder` carries.
+**Exception, a command owns the git mechanics:** inside `/implement`, `/coordinator`,
+`/orchestrate` or a delivery-orchestrator run, the command commits and pushes itself, the same exception `coder` carries.
 Stop after the mode's gates (and skip the auto-review per its own exception above), report
 files modified and results, and leave committing, pushing, and opening the PR to the command.
 This applies to SOLO and INTEGRATE; PARALLEL mode already never opens a PR on its own.

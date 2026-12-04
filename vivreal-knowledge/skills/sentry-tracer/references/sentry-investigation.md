@@ -9,7 +9,8 @@ Sentry tool this body names, `find_organizations` and `find_projects` included (
 merge, as the audit proposed); the hard rules below still pass `organizationSlug: 'vivreal'` and
 `regionUrl: 'https://us.sentry.io'` directly. Where the body hands live AWS or Atlas state to the
 `vivreal-ops` agent, that agent merged into researcher too (P3b): run that leg yourself from
-`vivreal-principal` `references/live-ops-investigation.md`.
+`vivreal-principal` `references/live-ops-investigation.md`. One body line changed (P5): its last
+section names delivery-orchestrator, which replaced the retired coordinator.
 
 Contents:
 - Identity, Standards reading rule, Knowledge companion, Voice
@@ -411,7 +412,7 @@ Always produce a **timeline table** as the primary output. Include tenant contex
 - [Issue description -- cite service, trace ID, timestamp, breadcrumb category]
 ```
 
-When dispatched by coordinator, write findings to `docs/bugs/<slug>/sentry-trace.md`. Otherwise return directly.
+When dispatched by delivery-orchestrator, write findings to `docs/bugs/<slug>/sentry-trace.md`. Otherwise return directly.
 
 ## Hard Rules
 

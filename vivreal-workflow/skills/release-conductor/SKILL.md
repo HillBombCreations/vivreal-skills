@@ -11,7 +11,7 @@ skill is the HOW for the main thread and cites those IDs as `P-<id>`. It never s
 the agent cap, the model, the current release, who runs it and where its state lives are keys of
 `docs/standards/live-values.md`, and the number you act on is the one printed at session start.
 
-It is for whichever thread dispatches agents: the main thread, or a coordinator or
+It is for whichever thread dispatches agents: the main thread, or a
 delivery-orchestrator run. An agent that dispatches nothing does not need it.
 
 ## 1. Before the first dispatch

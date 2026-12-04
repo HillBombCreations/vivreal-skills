@@ -6,7 +6,8 @@ release D agent audit C3-2, P7). `coder` reads this file only in RESOLUTION mode
 after a slug's final review PASS, or `/document <slug>`. The run writes `RESOLUTION.md` in the slug
 directory, appends the final metrics to `metrics.md`, and returns the PR description text (or writes
 it to the file the dispatch names). Every fact comes from the artifacts and git log, never from
-memory of the build.
+memory of the build. Two lines differ from the source (P5, the coordinator retired): the template's
+`**Mode:**` field, and the phase durations, read from the slug's STATUS.md.
 
 ---
 
@@ -18,7 +19,7 @@ When writing `docs/bugs/<slug>/RESOLUTION.md` or `docs/projects/<slug>/RESOLUTIO
     
     **Date:** <ISO date>
     **PR:** <PR URL when available>
-    **Coordinator:** <mode used, e.g. bug | feature>
+    **Mode:** <mode used, e.g. bug | feature>
     
     ## Summary
     <2-3 sentences describing the bug/feature and the fix>
@@ -80,7 +81,7 @@ exist, so use `gh api` when existence is the question.
 Append to `docs/bugs/<slug>/metrics.md` or `docs/projects/<slug>/metrics.md`:
 
     ## Final metrics
-    - **Phase durations** (from coordinator timestamps): research: <s>, plan: <s>, implement: <s>, review: <s>, document: <s>
+    - **Phase durations** (from the UTC phase times in the slug's STATUS.md): research: <s>, plan: <s>, implement: <s>, review: <s>, document: <s>
     - **Review passes:** <N> (count of review-*.md files in the slug directory)
     - **Files changed:** <git diff --stat count>
     - **Lines added/removed:** <+N / -M from git diff --stat>

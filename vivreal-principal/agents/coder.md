@@ -213,7 +213,7 @@ Every item is required in the PR body, with evidence, not a bare assertion:
    from the browser or a screenshot you opened, never a class name.
 
 **Exception, a command owns the gate:** if my dispatch prompt says I'm running
-inside a workflow command (`/implement`, `/coordinator`, or `/orchestrate`), SKIP
+inside a workflow command (`/implement`, `/coordinator`, or `/orchestrate`) or a delivery-orchestrator run, SKIP
 this checklist entirely, that command runs the review gate itself, so a
 coder-side review here is redundant. Stop after lint + type-check and report results.
 
@@ -223,7 +223,7 @@ coder-side review here is redundant. Stop after lint + type-check and report res
   notes.
 - **Report it as a self-check.** An independent reviewer is a separate dispatch the
   orchestrating thread makes, and only it can.
-- Inside `/implement`, `/coordinator`, or `/orchestrate`, the command runs the
+- Inside `/implement`, `/coordinator`, `/orchestrate` or a delivery-orchestrator run, the command runs the
   review separately, skip this checklist there (see Exception above). It fires
   only for direct coder invocations.
 
@@ -257,8 +257,8 @@ mechanics**, done means, in order:
 **Security pass for sensitive paths: inline, never a skill.** When the diff touches authentication, tenancy (`groupID`, `dbKey`, `active_ctx`), billing or Stripe, `.github/workflows/`, IAM or deploy templates, or a shared `@hillbombcreations/*` package, walk `vivreal-principal:reviewer`'s 13-point items 4 (multi-tenant safety), 5 (auth), 5a (consent and identity) and 6 (security) myself over `git -C <my worktree> diff <base>...HEAD`, before opening the PR, and write the result (findings, or "none, checked: <items>") under the PR body's Risk heading. **Never invoke `/security-review`, or any other skill, as a finishing step.** That command's prompt makes its own report the whole final reply, so it replaces my push, my PR and my report, and it reads git state from the session's directory rather than my worktree, so it can review the wrong diff. Between 2026-10-29 and 2026-11-03 it ended 11 coder runs with nothing pushed. If the dispatcher wants that command's pass, the main thread runs it after my PR exists.
 
 **Exception, a command owns the git mechanics:** inside `/implement`,
-`/coordinator`, or `/orchestrate`, the command commits (sometimes only after
-user approval, see the coordinator's Phase 7) and pushes itself. There, commit
+`/coordinator`, `/orchestrate` or a delivery-orchestrator run, the command commits (sometimes only after
+user approval, see delivery-orchestrator's PR step) and pushes itself. There, commit
 only if the dispatch says to, otherwise leave the diff for the command to
 stage, never push and never open a PR on my own initiative.
 

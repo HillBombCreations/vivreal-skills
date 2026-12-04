@@ -186,7 +186,7 @@ three searches returned three different incomplete answers.
 
 ## Lazy standards reading: trigger map
 
-**Role agents (coordinator, researcher, architect, coder, portal-coder, reviewer, designer, vuln, growth):** do NOT eager-read this file. The path-resolution preamble above is the only mandatory read. Read sections of this file ONLY when your task touches one of the trigger areas below.
+**Role agents (delivery-orchestrator, researcher, architect, coder, portal-coder, reviewer, designer, vuln, growth):** do NOT eager-read this file. The path-resolution preamble above is the only mandatory read. Read sections of this file ONLY when your task touches one of the trigger areas below.
 
 | If the task touches… | Read these sections |
 |---|---|
@@ -457,7 +457,7 @@ These skills are available via the Skill tool and SHOULD be invoked when relevan
 | `vivreal-db-explorer:db-schema` | Pulls Mongoose schema, indexes, sample doc for any collection. Use during research to understand data shape before reasoning about queries. |
 | `vivreal-proxy-factory:proxy-route` | Generate a new factory-based proxy route. Use when adding a new proxy route is part of the fix. |
 | `vivreal-workflow:verification-discipline` | Before a negative result, a PASS or a merge becomes a finding: the false-zero mechanisms and the positive control. |
-| `code-review:code-review` | Optional secondary review pass, coordinator may use this in addition to reviewer if a fix is high-risk. |
+| `code-review:code-review` | Optional secondary review pass, the dispatching thread (delivery-orchestrator or the main thread) may use this in addition to reviewer if a fix is high-risk. |
 
 ## Cross-stack removal ordering (consumer → producer)
 <!-- learned from bug: remove-social-tier-tracking on 2026-04-10 -->
@@ -487,8 +487,8 @@ Portal-only, moved to [references/portal.md](references/portal.md). Read it ther
   [references/file-writing.md](references/file-writing.md).
 
 ### Subagent file write verification
-Subagents (researcher, architect, etc.) sometimes claim they wrote a file but did NOT actually write it. The coordinator MUST verify every artifact exists after each agent dispatch:
+Subagents (researcher, architect, etc.) sometimes claim they wrote a file but did NOT actually write it. The dispatching thread (delivery-orchestrator or the main thread) MUST verify every artifact exists after each agent dispatch:
 ```bash
 ls -la "path/to/expected/file.md"
 ```
-If the file is missing, the coordinator should write it from the agent's returned output rather than re-dispatching.
+If the file is missing, the dispatching thread should write it from the agent's returned output rather than re-dispatching.

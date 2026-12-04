@@ -149,7 +149,7 @@ fixes); `/bump-package` encodes the multi-repo discovery, the surgical lockfile 
 > Audit **[area/module]** for **[concern, dead code, perf, inconsistent patterns, security]** and fix what's genuinely worth fixing. Investigate first, show me what you found and what you propose to change, get my sign-off, then implement and self-review. No scope creep beyond what we agree on.
 
 "Audit … fix what's worth fixing … investigate → propose → approve → implement" is the
-`coordinator` single-dispatch shape / **`/orchestrate`** (audit mode) contract. "No scope creep"
+**`/orchestrate`** (audit mode, delivery-orchestrator) contract. "No scope creep"
 keeps an audit from becoming a rewrite.
 
 ---
