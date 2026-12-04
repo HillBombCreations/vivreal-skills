@@ -419,7 +419,7 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
 - **ST-5. On a phone a tap on a section opens its editor.** (UF-071) Use: `MobileEditSheet.tsx`.
 - **ST-6. A Studio setting shows in the preview exactly as on the live site.** (UF-070, UF-075,
   UF-093, UF-102) Use: Studio's preview (`LivePreview.tsx`, `PreviewSeam.tsx`).
-- **Release D's Studio sizes:** the page tree's part switch is the shared `Switch` at its own 44px
+- **Release D's Studio sizes** (pending: ships in release D with step D14; live once that step's deploy is proven): the page tree's part switch is the shared `Switch` at its own 44px
   target, never shrunk by a class (F817, `PageStructureTree.tsx`); the media picker counts its
   columns by the sheet's width, a container query, so the usage line under each tile is never cut
   (F818, `src/components/Universal/MediaPicker/MediaGrid.tsx`).

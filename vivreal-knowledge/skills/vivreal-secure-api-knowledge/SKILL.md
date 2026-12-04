@@ -111,8 +111,8 @@ Written as the state after D1; re-read at `origin/stable` before you act on a ro
   (`sites.instantiation.runState`, an undeclared path written with `{ strict: false }`;
   `src/instantiateTemplateWorker/durableRunState.js`), and every worker write is a compare-and-set on
   `instantiation.runId` (`firstBuildRun.js`), so a late event, a duplicate, a replaced run or a stopped site writes
-  nothing; build bookkeeping never moves the root `updatedAt`. A new scheduled job, `src/firstBuildTimeout/`, stops a
-  first build past its bound (`rules.js`, the one place the bounds are read, each rule re-applied in its write) and
+  nothing; build bookkeeping never moves the root `updatedAt`. A new scheduled job, `src/firstBuildTimeout/` (deployed with D1 in dryRun; it stops a first build only after lane B's
+  B-F682 sets `first-build-timeout-mode` on), stops a first build past its bound (`rules.js`, the one place the bounds are read, each rule re-applied in its write) and
   notifies the owner; its alarms start held (`src/alarmVerifier/holdList.js`). "Owner edited" is decided by
   `src/shared/buildFingerprint.js` comparing what a re-run would overwrite with `instantiation.buildFingerprint`.
   **The counting rule** (`src/shared/planCountedSites.js`, three twins held equal over one fixture): a site counts
@@ -124,7 +124,7 @@ Written as the state after D1; re-read at `origin/stable` before you act on a ro
   `ready`, a hold past `closesAt`, or any unsettled earlier attempt. Check K15's value before you rely on it.
 - **Video after the save** (F253): a save stores the original and upserts one conversion job per new video
   (`queueVideoConversions.js`, `$setOnInsert` only, then `{ v: 1, jobId }`); VR_CMS_API owns the queue, the state
-  machine and the in-place swap. It never fails the save: a failed send leaves the job `queued` for the CMS sweeper.
+  machine and the in-place swap. It never fails the save: a failed send leaves the job `queued` for the CMS sweeper (the CMS sweeper ships with D2; live once that step's deploy is proven).
 - **Menus three deep** (F548): `menuDepth: 3`, `footerColumns: 6`, `footerColumnLinks: 20`
   (`src/createSites/scripts/chromeStyles.js`); a break answers `MENU_TOO_DEEP` or `MENU_TOO_MANY_LINKS` in owner
   words (`ownerSafe`), which the AI connection relays.
@@ -139,7 +139,7 @@ Written as the state after D1; re-read at `origin/stable` before you act on a ro
   memory and takers). A piece's state is one rule (`effectiveState.js`): the stored `state`, else the registry's
   shipped default, else `off`. Checkout carries `upgSource`. An old site a swap replaced is hidden while its delete
   finishes.
-- **A last name is optional** (COG-1 to COG-8): Cognito requires `family_name`, so a one-name account stores `-`
+- **A last name is optional** (COG-1 to COG-8; the one-name account and its token are OnCall's COG-1 to COG-4, pending: ships in release D with step D11; live once that step's deploy is proven): Cognito requires `family_name`, so a one-name account stores `-`
   (`src/shared/noFamilyName.js`); every member row, answer, audit actor and token says `''` (`ownerFamilyName`).
   `-` exactly is the placeholder; `-Doe` is a real name.
 

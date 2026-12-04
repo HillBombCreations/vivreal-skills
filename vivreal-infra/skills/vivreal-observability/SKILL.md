@@ -343,7 +343,7 @@ vivreal-hq `packages/fleet-ops/e2e-local` (`node e2e.js start`) runs the portal,
 
 ## Release D (read at hq `686415fc` and each repo's approved head)
 
-- **The site cache probe keeps its run history outside CloudWatch** (CW-PROBE-METRICS): each site's points live in ONE
+- **The site cache probe keeps its run history outside CloudWatch** (CW-PROBE-METRICS) (pending: ships in release D with step D12; live once that step's deploy is proven): each site's points live in ONE
   DynamoDB item (`vivreal-site-cache-probe-state`, id `history`, `src/history.js`, compare-and-set on `rev`), and
   CloudWatch gets only the six fleet numbers the alarms read (`Heartbeat`, `Void`, `SitesProbed`, `SitesFailed`,
   `SitesFailingConsecutively`, `SitesStaleStuckConsecutively`; `FLEET_METRICS` in `src/lambda.js`). No per-site metric.

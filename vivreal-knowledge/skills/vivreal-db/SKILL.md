@@ -371,10 +371,10 @@ Main database (`Vivreal`) unless named:
 - `pickup_reminder_settings` (main database, F711): one document per business, `{ _id: '<groupID string>',
   pickupRemindersOn, changedAt, offAt }`, no person stored, read and written through the native collection (no Schemas
   model). **Only a stored boolean `false` is off**; absent, `null`, `"false"` or anything else is on.
-- `video_conversions` (the `Vivreal` database, F253): one job per new video, upserted by `_id` with `$setOnInsert` only;
+- `video_conversions` (the `Vivreal` database, F253): one job per new video, upserted by `_id` with `$setOnInsert` only (upserted by Secure since D1; the CMS converter ships with D2, so jobs stay `queued` until then);
   the job document is the truth for the converter's state machine (`queued`, a lease, `done`, `gone`, `failed`,
   `not_reversible`).
-- `sites.instantiation.runState` and `instantiation.buildFingerprint` (VR_Secure_API, F682): undeclared paths on the
+- `sites.instantiation.runState` and `instantiation.buildFingerprint` (VR_Secure_API, F682; live with D1): undeclared paths on the
   site schema, written with `{ strict: false }`; a hydrated document has no getter for an undeclared path, so read them
   with `.lean()` or the native driver.
 
