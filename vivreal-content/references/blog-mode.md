@@ -1,8 +1,10 @@
----
-name: guide-writer
-description: Turns a footage session (clips and stills) into a voice-checked BLOG draft for the vivreal.io blog, or fills the [SCREENSHOT SLOT n] blocks of an existing blog draft with session stills. Emits knowledge/draft-<slug>.md in the established skeleton, lists every image with its session path, alt text and caption, proposes the cover config, and updates the trackers. Blog only. How-to and help-centre articles belong to help-page-producer. STOPS at the voice-checked draft; publishing and image upload stay with the main session.
-tools: Read, Write, Edit, Bash, Glob, Grep
-color: purple
+# BLOG mode (help-page-producer)
+
+The retired `guide-writer` agent's body, word for word (`vivreal-content/agents/guide-writer.md:8-187`
+at vivreal-skills `dcd7b337`; release D agent audit C3-2, P4). `help-page-producer` reads this file
+only in BLOG mode. Read "you" and "guide-writer" below as help-page-producer in BLOG mode. Its write
+targets and refusals, the DON'Ts at the end, bind for the whole BLOG run.
+
 ---
 
 ## Blog only (2026-10-14)

@@ -702,8 +702,8 @@ const PASS1_FLEET_REFUSE = [
   ['leadgen: npm install at the hq root', 'npm install', OWNER, 'vivreal-leadgen:runner'],
   ['content: rm -rf docs at the hq root', 'rm -rf docs', OWNER, 'vivreal-content:footage-recorder'],
   ['content: npm install at the hq root', 'npm install', OWNER, 'vivreal-content:footage-recorder'],
-  ['content: the voice check from the hq root (the old form)', 'node packages/content-studio/scripts/voice-check.mjs knowledge/x.md', OWNER, 'vivreal-content:guide-writer'],
-  ["content: in packages/leadgen (another fleet's data)", 'node commands/import-leads.js x.csv', `${OWNER}/packages/leadgen`, 'vivreal-content:guide-writer'],
+  ['content: the voice check from the hq root (the old form)', 'node packages/content-studio/scripts/voice-check.mjs knowledge/x.md', OWNER, 'vivreal-content:help-page-producer'],
+  ["content: in packages/leadgen (another fleet's data)", 'node commands/import-leads.js x.csv', `${OWNER}/packages/leadgen`, 'vivreal-content:help-page-producer'],
   ['leadgen: in packages/content-studio', 'npx tsx src/render-slide.ts', `${OWNER}/packages/content-studio`, 'vivreal-leadgen:runner'],
   ['site-migrator: rm -rf docs at its clone root', 'rm -rf docs', MIG, 'vivreal-site-migrator:site'],
   ['site-migrator: npm install at its clone root', 'npm install', MIG, 'vivreal-site-migrator:site'],
@@ -720,7 +720,7 @@ for (const [name, command, cwd, agentType] of PASS1_FLEET_REFUSE) {
 }
 const PASS1_FLEET_ALLOW = [
   ['leadgen: cd into its data folder from the hq root, then its tool', 'cd packages/leadgen && node commands/import-leads.js Data/exports/x.csv', OWNER, 'vivreal-leadgen:lead-scout'],
-  ['content: the voice check from content-studio (the new form)', 'cd packages/content-studio && node scripts/voice-check.mjs ../../knowledge/x.md', OWNER, 'vivreal-content:guide-writer'],
+  ['content: the voice check from content-studio (the new form)', 'cd packages/content-studio && node scripts/voice-check.mjs ../../knowledge/x.md', OWNER, 'vivreal-content:help-page-producer'],
   ['content: a render from content-studio', 'npx tsx src/render-video.ts brief.json --out=out/', `${OWNER}/packages/content-studio`, 'vivreal-content:tutorial-maker'],
   ['site-migrator: its own tool at its clone root', 'node commands/load.js captures/x/blueprint.json', MIG, 'vivreal-site-migrator:site'],
   ['site-migrator: node -e at its clone root', `node -e "require('./src/blueprint/parts')"`, MIG, 'vivreal-site-migrator:collections'],

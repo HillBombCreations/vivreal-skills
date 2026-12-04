@@ -531,7 +531,7 @@ machines and re-edits never need re-capture.
 After the split, Edit `footage-manifest.json`: for each clip AND each still
 fill `pageKey` (registry key) and `visible` (3-6 short phrases: what is
 actually on screen, e.g. `"month grid with scheduled posts"`, `"bottom tab
-bar"`). Editors select clips by these fields, and the guide-writer selects
+bar"`). Editors select clips by these fields, and help-page-producer's BLOG mode selects
 stills the same way. Vague entries produce bad edits and wrong screenshots.
 
 Then record the session folder in the topic's **Footage session** cell in

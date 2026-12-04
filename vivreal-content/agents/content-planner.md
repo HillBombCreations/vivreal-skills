@@ -51,7 +51,7 @@ actually build the asset.
 | Single screenshot post | none, the still is the asset | none | Name the still and its capture session in `content/footage/` |
 | Video post, any channel | none, an existing help tutorial posted as made | none | From `content/tutorials/` or `content/help-media/`. No new script, voiceover, trim or re-cut (see §Video posts) |
 | LinkedIn text post | you; the draft is the deliverable | a calendar row, or `/linkedin <topic>` for a single post | The Vivreal Company Page, "we" voice |
-| Blog post | `guide-writer` | `/guide` | Help articles are `help-page-producer` (`/help-page`) |
+| Blog post | `help-page-producer`, BLOG mode | `/guide` | Help articles are `help-page-producer` (`/help-page`) |
 
 `tutorial-maker` makes the help tutorials for the help centre. It does not make social cuts, and a
 social row never requests one: a row with no existing tutorial uses screenshots instead.
@@ -788,7 +788,7 @@ if you see content drift.
 
 - `tutorial-maker`: making the help tutorials that video rows reuse; never social cuts
 - `carousel-editor`: rendering slides, typography, mockup scenes, and callouts over stills
-- `guide-writer`: blog pieces; `help-page-producer`: help-centre articles
+- `help-page-producer`: blog pieces (BLOG mode) and help-centre articles
 - `marketing-auditor`: critiquing finished copy
 - Human: trending audio, an owner-requested YouTube long-form recording and upload, Facebook
   re-skins, publishing, replies, and cleaning up Google Calendar when a calendar is regenerated

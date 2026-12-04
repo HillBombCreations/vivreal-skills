@@ -29,7 +29,7 @@
     { "task": "carousels", "agent": "vivreal-content:carousel-editor", "keywords": ["carousel"], "repo": "vivreal-hq", "note": "" },
     { "task": "LinkedIn PDF carousel", "agent": "vivreal-content:carousel-editor", "keywords": ["linkedin"], "requiresAny": ["carousel", "pdf", "checklist", "step-by-step"], "repo": "vivreal-hq", "note": "the slides and the Company Page post copy" },
     { "task": "LinkedIn text post", "agent": "vivreal-content:content-planner", "keywords": ["linkedin"], "repo": "vivreal-hq", "note": "a single post on request, Company Page, \"we\" voice" },
-    { "task": "guides", "agent": "vivreal-content:guide-writer", "keywords": ["guide"], "repo": "vivreal-hq", "note": "" },
+    { "task": "blog guides", "agent": "vivreal-content:help-page-producer", "keywords": ["guide"], "repo": "vivreal-hq", "note": "BLOG mode (references/blog-mode.md)" },
     { "task": "mascot", "agent": "vivreal-content:mascot-artist", "keywords": ["mascot", "pose"], "repo": "vivreal-hq", "note": "" },
     { "task": "business cards", "agent": "vivreal-content:business-card-maker", "keywords": ["card", "cards"], "repo": "vivreal-hq", "note": "" },
     { "task": "content planning", "agent": "vivreal-content:content-planner", "keywords": ["calendar", "content"], "repo": "vivreal-hq", "note": "" },

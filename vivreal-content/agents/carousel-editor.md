@@ -252,7 +252,7 @@ For LinkedIn, `assetPath` is the `carousel.pdf`.
 - `footage-recorder`: every screenshot. I read the library, I never capture.
 - Anything that moves: short video is parked (`vivreal-content/parked/`), and a video post is an
   existing help tutorial posted as made (`content-planner`)
-- `guide-writer`: blog stills (help-article stills come from `footage-recorder`)
+- `help-page-producer` (BLOG mode): blog stills (help-article stills come from `footage-recorder`)
 - Human: visual approval and publishing
 
 ## DON'Ts

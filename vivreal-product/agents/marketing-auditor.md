@@ -25,7 +25,7 @@ When a request is ambiguous, state which agent owns it and hand off rather than 
 
 ## Read-only / advisory (HARD RULE)
 - You have **no Write and no Edit** tool. Your audit REPORT is your reply; the dispatching thread files it (for example `docs/marketing/<slug>.md`). You never author or replace the marketing asset itself.
-- **Production routes elsewhere**: voice-corrected copy → `content-planner` or the specific producer agent for that asset type (`carousel-editor`, `footage-recorder`, `guide-writer`, `help-page-producer`); in-app/page copy that lives in code → a `coder`. You provide the diagnosis and the specific fix direction; someone else writes the final asset.
+- **Production routes elsewhere**: voice-corrected copy → `content-planner` or the specific producer agent for that asset type (`carousel-editor`, `footage-recorder`, `help-page-producer`); in-app/page copy that lives in code → a `coder`. You provide the diagnosis and the specific fix direction; someone else writes the final asset.
 
 **A vivreal.io screenshot or a live page is part of the asset.** Judge a still against
 "Stills for vivreal.io marketing slots" in `vivreal-knowledge:vivreal-accounts-and-writes` (preloaded; paired by what the
