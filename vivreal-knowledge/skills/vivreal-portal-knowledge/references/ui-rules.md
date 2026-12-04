@@ -19,7 +19,9 @@ themes, the gaps, and the owners' answers to its framing questions (2026-11-19).
 each rule cite that record; the owners' own words live only there. Where an answer of 2026-11-19
 changed or settled a rule, the rule says "owners, 2026-11-19". An owner correction that came after
 the record carries its own date and its backlog row or lesson instead (PAGE-9, TITLE-6), making 82
-rules here; PAGE-3 carries a later owner broadening (L-C-23).
+rules here; PAGE-3 carries a later owner broadening (L-C-23). Release D adds three from the owners'
+walk (SHEET-7, FORM-10, FORM-11; lessons L-D-21, L-D-25), making 85, and section 15, the floor every
+customer site clears (UI-F1 to UI-F8; L-D-19, L-D-36).
 
 **Paths.** Every path is in `${VIVREAL_REPOS}/Vivreal_Portal_Mobile/`, read at `origin/stable`
 `9974e41b` (v0.46.0). Re-read a file at the current deployed line before you rely on it; a moved
@@ -28,7 +30,14 @@ read at its approved head `cf76b401` (`release-c/portal` #497) and live since 20
 (`src/components/UI/icon-line.tsx`, TITLE-6), `SheetHeader` (`src/components/UI/sheet-header.tsx`,
 HELP-1, HELP-3, TITLE-1, SHEET-3; gap G4) and `SearchableSelect`
 (`src/components/UI/searchable-select.tsx`, SEL-3; gap G2). All three files are present at `429e1b00`;
-`sheet-title-row.ts` is not.
+`sheet-title-row.ts` is not. **Release D**, read at its approved head `2d2eb5f1` (`release-d/portal`,
+live with step D14; re-read at `origin/stable`), adds the field pieces in `src/components/UI/` (F529):
+`Field`, `FieldGroup`, `FieldRow` and `FieldLabel` (`field.tsx`), and `ColorField`, `DateField`,
+`MoneyField`, `SearchField`, `SliderField` and `TimeField`; `PageTypeCard`
+(`src/components/Sites/Studio/PageTypeCard.tsx`, F194); the one Make a copy rule and its words
+(`src/lib/copy/makeACopy.ts`, F792); and Studio's `usePanelViewHeading` (F548). Its guards, in
+`tests/unit/lint/`: `noNewBareFormControls`, `fieldBoxIsTheField`, `noHandBuiltTwins`,
+`fieldLabelIsDark` and `noSidewaysControlStrips`.
 
 **Gaps.** A rule whose "Use" names a gap has no shared component for that part yet. Do not
 hand-roll one and do not copy a hand version: ask the owners first (the list is at the end).
@@ -74,7 +83,7 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
 - **CARD-7. Phones get the full card, never a cut-down one.** (UF-098) Use: the same card component at
   every width (`renderProduct.tsx`).
 
-## 2. Dialogs and sheets (6)
+## 2. Dialogs and sheets (7)
 
 - **SHEET-1. A sheet that can outgrow the screen pins its title and its action and scrolls only its
   body.** Never a scroller with no height inside a max-height column. (UF-057, UF-089) Use:
@@ -89,9 +98,11 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   chosen with `useIsMobile` (`src/hooks/use-mobile.tsx`), composed as the order view and the Add
   stock sheet compose them; a confirm uses `ConfirmDiscardDialog` or `src/components/UI/dialog.tsx`.
   Gap: no one shared component wraps both shapes; compose the two primitives, and ask before
-  building a wrapper.
+  building a wrapper. **Named exception** (QA-2, Justin 2026-11-25T16:01:00Z; F194): Add a page on a
+  computer is a wide two-pane window with its live preview (`Dialog`,
+  `src/components/Sites/PageBuilder/AddPageDialog.tsx`); on a phone it is a bottom sheet in two views.
 - **SHEET-3. One close per sheet, 44px, on the title row.** (UF-053, UF-110) Use:
-  `SHEET_CLOSE_IN_TITLE_ROW` (`src/components/UI/sheet-title-row.ts`) in a sheet; `PageBoard`'s
+  `SheetHeader`'s Close (`src/components/UI/sheet-header.tsx`) in a sheet; `PageBoard`'s
   `trailing` slot on a page that works like a sheet.
 - **SHEET-4. A nested view opens at its own top,** never at the scroll height of the view it came
   from. (UF-068) Use: no shared component; reset the scroller on open and test it.
@@ -102,19 +113,26 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
 - **SHEET-6. Nothing floats over the content it describes or over the main button;** every overlay is
   portaled to the body. (UF-022, A-05, A-06) Use: the Radix primitives in `src/components/UI/`
   (they portal); anything else through `createPortal(..., document.body)`.
+- **SHEET-7. Every sheet and blade insets its content from its side edges:** 16px on a phone, 24px on
+  a computer, the page shell's gutter, measured as the content's inset from the sheet's edge (owner,
+  2026-11-30, release D walk OWNER-1, L-D-21: Studio's Add a page blade ran its content to its edges).
+  Use: no shared constant; pad the sheet's body and measure it at 390 and 1440.
+- **One header per view in a Studio panel** (F548, `design-nested-menus-delta.md` D-2, with HELP-3
+  and SHEET-4): a view nested inside a panel names itself in the panel's one header, with a Back that
+  walks one view, through `usePanelViewHeading`; never a back row of its own under that header.
 
 ## 3. Help marks and header rows (5)
 
 - **HELP-1. A help mark never takes a row of its own.** On a page it sits on the board's sentence
   row; in a sheet or a dialog it sits beside the title, just before the close, at every screen
   size, computers included (owners, 2026-11-19). (UF-038, UF-053, UF-056, UF-060, UF-100, UF-110)
-  Use: `PageBoard`'s `help` (`src/components/Universal/PageBoard/index.tsx`); `SHEET_TITLE_ROW` and
-  `SHEET_HELP_IN_TITLE_ROW` (`src/components/UI/sheet-title-row.ts`). Gap G4: `FullScreenDialog`,
-  `StepDialog`, `BusinessDialogShell`, `UI/dialog` and `UI/bottom-sheet` have no help slot, and
-  from 768 the Studio panels and Add a page still put the help link on a line under the title.
+  Use: `PageBoard`'s `help` (`src/components/Universal/PageBoard/index.tsx`); in a sheet or a dialog,
+  `SheetHeader` (`src/components/UI/sheet-header.tsx`; `sheet-title-row.ts` is gone since release
+  C), which Add a page draws on at release D's head `2d2eb5f1` (F194). Gap G4 lists the shells that
+  had no help slot; check one at the deployed line before you rely on it.
 - **HELP-2. Header icons centre on the title's first line and their whole 44px answers a tap;** the
   title and subtitle wrap rather than squeeze. (UF-101, UF-103, A-04) Use:
-  `SHEET_ICON_ON_TITLE_LINE` and `SHEET_DIALOG_TITLE_IN_ROW` (`sheet-title-row.ts`).
+  `SheetHeader` (its icons sit on the title's first line; see TITLE-6 for older iOS).
 - **HELP-3. One header arrangement everywhere:** back, title or sentence, help, one create action,
   "...", close, in that order. A difference is a named variant of the shared header, never a
   hand-built one. (UF-038, UF-047) Use: `PageBoard` (`back`, `fallback`, `help`, `primary`, `more`,
@@ -131,7 +149,9 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   title: page, sheet, dialog and card). A page board sentence is at most two lines at 360 with its
   controls present; copy that needs three is rewritten. A heading follows what the person is on,
   never what they are browsing. (UF-025, UF-044, UF-101) Use: `PageBoard`;
-  `SHEET_DIALOG_TITLE_IN_ROW`. Gap G4: `FullScreenDialog`, `StepDialog` and `BusinessDialogShell`
+  `SheetHeader`. **A name beside a state word** (Studio's top bar, the site picker, the Home tile)
+  wraps to two lines, then "...", and is never narrower than 96px (F724, F750, F816: `StudioBar.tsx`,
+  `src/components/NavigationTabs/SitePicker/index.tsx`). Gap G4: `FullScreenDialog`, `StepDialog` and `BusinessDialogShell`
   cut their titles at one line, and no shared two-line title exists.
 - **TITLE-2. A heading never shares a row with a button in a way that squeezes it into a column.**
   (UF-025) Use: `PageBoard` (its create action is a 44px "+" below 640).
@@ -156,21 +176,33 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   box one line tall (`h-[1lh]`) that does not shrink, the words in a `min-w-0 flex-1` box; put the
   text's size and line height on the row. Its tests: `tests/unit/releaseC/dOwn1IconLine.test.ts` and
   `e2e/pickup-heading-beside-mark.spec.ts`. On a line without it (`9974e41b`), never hand-roll a
-  second shared one.
+  second shared one. **Older iOS** (F669 N1): Safari before 16.4 has no `lh` unit, so a box sized in
+  `lh` carries an `em` fallback (`.sheet-icon-on-title` in `src/styles/globals.css`).
 
-## 5. Forms: shared controls only (9)
+## 5. Forms: shared controls only (11)
 
 - **FORM-1. Every control is the `src/components/UI` primitive:** `Input`, `Textarea`, `Select`,
-  `Checkbox`, `RadioGroup`, `Switch`, `SegmentedControl`. Never a bare `<input>`, `<select>` or
-  `<textarea>`. (UF-049, UF-091, UF-106) Guard: `tests/unit/lint/noNewBareFormControls.test.ts`
-  fails a new one, and its frozen numbers may only go down; when counting what is left, use its
-  numbers (G8).
+  `Checkbox`, `RadioGroup`, `Switch`, `SegmentedControl`, or a field piece (`ColorField`,
+  `TimeField`, `DateField`, `MoneyField`, `SearchField`, `SliderField`, `SearchableSelect`). Never a
+  bare `<input>`, `<select>` or `<textarea>`. (UF-049, UF-091, UF-106) Guard:
+  `tests/unit/lint/noNewBareFormControls.test.ts`. Since release D (F529-15) no file has a pending
+  number: any bare control outside its seven named `EXEMPT` controls fails, in any file, and ESLint's
+  `no-restricted-syntax` refuses the same JSX in the editor and at commit. Nothing is left to count
+  (G8). `noHandBuiltTwins.test.ts`: no `role="switch"` outside `UI/`; its `role="checkbox"` and
+  `role="radio"` lists only shrink.
 - **FORM-2. A field is one box:** 44px minimum, the 10px corner, `--border-strong`, 16px words, so a
   typed field and a picked one line up. (UF-049) Use: `src/components/UI/input.tsx`,
-  `src/components/UI/select.tsx`.
+  `src/components/UI/select.tsx`. Guard: `tests/unit/lint/fieldBoxIsTheField.test.ts` (F529 8.3)
+  fails any class on an `Input`, `Textarea` or `SelectTrigger` outside `UI/` that its allowlist
+  (`tests/support/fieldGuards.ts`) does not hold, behind a condition too; placement and inline
+  padding pass. Its list of overrides is empty since F529-15: never pass a height, corner, size,
+  ring, border or fill.
 - **FORM-3. Labels sit above their control,** the same for every field in a row, and the boxes stand
-  level. (UF-023, UF-090) Use: `Label` (`src/components/UI/label.tsx`);
-  `src/components/Integrations/Pages/Stripe/Dialogs/TrackingFields.tsx` is the pattern.
+  level. (UF-023, UF-090) Use: `Field` (`src/components/UI/field.tsx`: the label, a hint, an
+  error, the required mark and one control); `FieldGroup` for a set (a legend; `columns={2}` pairs
+  the fields once the group itself is `pairFrom` px wide, 250 to 350, a container query, never the
+  screen); every field name is `FieldLabel`, 13px and dark (guard `fieldLabelIsDark.test.ts`, whose
+  frozen list only goes down).
 - **FORM-4. Essentials first, then inputs, then toggles:** the most-used settings go at the top even
   when one is a toggle, and within the rest inputs come before toggles (owners, 2026-11-19). An
   input that belongs to a toggle sits under that toggle. Sweep every Studio panel the change
@@ -185,9 +217,21 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   an active filter says it happened. (UF-012, UF-013, UF-014, UF-016, UF-018, UF-064, UF-094, A-02)
   Use: the cart settings save button that reads "Saved"
   (`src/components/Sites/Studio/LeftRail/chrome/CartSettingsEditor.tsx`); `StateChip` for a state
-  word.
+  word. Studio's one before-Save sentence, beside Save only, reads "Not saved. Press Save to put these
+  changes on your site.", and "Not saved. Only you can see this." for a site not on the web (F755,
+  `src/components/Sites/Studio/SaveBar.tsx`).
 - **FORM-9. No unsaved-changes warning when nothing changed.** (UF-039) Use: `ConfirmDiscardDialog`
   (`src/components/Universal/ConfirmDiscardDialog/index.tsx`), raised only on a real difference.
+- **FORM-10. A checkbox, radio or switch is centred on the first line of its label, within 2px,** its
+  label wrapping beside it, never under it, measured centre to centre (owner, 2026-11-30, release D
+  walk OWNER-2, L-D-21). Use: `FieldRow` (`field.tsx`: one label row, the whole row a 44px target,
+  the control centred on the first line by `IconLine`'s technique).
+- **FORM-11. A bordered control never sits inside a bordered, rounded, clipped wrapper,** and a
+  show-or-hide section is one box with one border and FORM-2's 10px corner, its trigger a quiet row,
+  never an outline `Button` (owner, 2026-11-30, release D walk OWNER-3, L-D-25: the Create site
+  blade's "Add contact details" drew a dark border on its sides and none at its corners, its
+  wrapper's `overflow-hidden` clipping the button's). Use: Studio's `EditorGroup`
+  (`src/components/Sites/Studio/LeftRail/disclosure/EditorGroup.tsx`); outside Studio, gap G9.
 
 ## 6. Selects and dropdowns (5)
 
@@ -202,10 +246,11 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   a phone and a dropdown with search on a computer (owners, 2026-11-19). (UF-007) Use:
   `src/components/UI/segmented-control.tsx`, `src/components/UI/switch.tsx`, `select.tsx`, and for a
   long list `SearchableSelect` (`src/components/UI/searchable-select.tsx`, release C F601, single pick
-  only; Content source moved onto it; live since 2026-11-24 in portal v0.47.0 (`origin/stable` `429e1b00`)). Before it, at `9974e41b`, `StateSelect`,
-  `ContentSourceSelect` and the business time zone row were three hand versions, and `StateSelect` at
-  `429e1b00` still names no `SearchableSelect`: move a hand version onto it when you touch one, and never
-  add a fourth.
+  only; Content source moved onto it; live since 2026-11-24 in portal v0.47.0 (`origin/stable` `429e1b00`)). At release D's head `2d2eb5f1` no hand version
+  is left (F529, F548): `StateSelect`, the business time zone row (`BusinessTimeZoneRow.tsx`), the page
+  pickers (`PagePick`, `PageLinkSelect`, `LinkPicker`), `CollectionBindingEditor`, `CopyPageDialog`,
+  the variant types and the calendar's new event are on it, and `ContentSourceSelect` is gone. Never
+  add a hand version.
 - **SEL-4. An important action is never the last option in a dropdown;** it gets its own visible
   button. (UF-080) Use: Studio's page picker
   (`src/components/Sites/Studio/LeftRail/PageSelector.tsx`) is the pattern.
@@ -273,7 +318,11 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   the content, never in a side rail; Support before Visit site. (UF-001, UF-010) Use:
   `src/components/Dashboard/QuickActions/index.tsx`, in its place.
 - **PAGE-8. Never a horizontal scroll, anywhere.** (UF-006, UF-036, UF-052) Use: `NamedRule` (a long
-  name yields) and `SectionSwitcher` (a chip, never a strip).
+  name yields) and `SectionSwitcher` (a chip, never a strip). Nor a wrap into a tall stack: what fits
+  plus a More chip or a sheet (P-no-sideways-scroll; release D OWNER-5). Guard:
+  `tests/unit/lint/noSidewaysControlStrips.test.ts` fails a new `overflow-x-auto` or
+  `overflow-x-scroll` in `src/components`; three named scrollers stay (the composer's photo rail and
+  two version diffs).
 - **PAGE-9. Short paired controls share one row on a phone.** A pair like Show and Sort by sits on
   one row at phone width, half the width each, whenever both fit at 390 with their labels and their
   longest value; they stack only when they do not fit. (owner feedback 2026-11-19, F566; added after
@@ -346,6 +395,12 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
 - **COPY-4. An icon that could be misread carries a word.** Support keeps its headphones icon, with
   its word beside it (owners, 2026-11-19). (UF-010) Use: the existing support entries; never swap
   the icon.
+- **Make a copy, one rule at every door** (release D, F792 CR-1 to CR-3, owners COPY-D): the control
+  reads "Make a copy", never "Duplicate" ("Copy these hours to other days" is the one exception by
+  meaning). On a phone it sits in the thing's own "..." menu directly after Edit, first where there is
+  no Edit; on a computer directly beside Edit. **Never adjacent to Delete or Remove.** The copy is
+  "Copy of {name}" on the owner's own name only, never on words the site prints. Use: `MAKE_A_COPY`
+  and the copy words in `src/lib/copy/makeACopy.ts`.
 
 ## 13. Studio panels and pickers (6)
 
@@ -364,6 +419,10 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
 - **ST-5. On a phone a tap on a section opens its editor.** (UF-071) Use: `MobileEditSheet.tsx`.
 - **ST-6. A Studio setting shows in the preview exactly as on the live site.** (UF-070, UF-075,
   UF-093, UF-102) Use: Studio's preview (`LivePreview.tsx`, `PreviewSeam.tsx`).
+- **Release D's Studio sizes:** the page tree's part switch is the shared `Switch` at its own 44px
+  target, never shrunk by a class (F817, `PageStructureTree.tsx`); the media picker counts its
+  columns by the sheet's width, a container query, so the usage line under each tile is never cut
+  (F818, `src/components/Universal/MediaPicker/MediaGrid.tsx`).
 
 ## 14. How UI work is done (5)
 
@@ -381,6 +440,35 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   the placement, the order and the shape per width; words are approved by the voice pass and the
   reviewer, never asked (L-C-02). (UF-112) Use: no component.
 
+## 15. Customer sites: the UI floor (8)
+
+The floor every customer-site kit and every renderer part clears before an owner sees it (release D,
+L-D-19: an owner found seven defects on a new kit that no builder or check had caught; L-D-36 widened
+UI-F1). The authority on each check's measure and its control is Vivreal_Site_Migrator
+`docs/projects/industry-example-site-templates/PAGE-1TO1-PLAYBOOK.md` 5c (read at `1eeaa91e`).
+Measured on a hydrated page served by Templates, never a static harness file, on every page of the
+kit (the booking page and every page outside the menu included) at 320, 360, 390, 768, 1024, 1280 and
+1440 with scrollbars shown. Each check has a control that must fail; a check with nothing to measure
+is N/A, never a pass; **a fail is a DEFECT.**
+- **UI-F1. No horizontal scroll at any width:** the page, and every row of controls. A row of chips,
+  pills or tabs that does not fit shows what fits plus a More control, or a sheet on a phone; never a
+  sideways scroll and never a wrap into a tall stack (L-D-36: a catalog chip rail scrolled sideways
+  while the page-level check passed).
+- **UI-F2. The header spans the page,** and its row uses the whole width.
+- **UI-F3. Every control works by a real click** (the phone menu opens, closes, and closes on Escape
+  and on navigation).
+- **UI-F4. An indicator sits at least 8px from its label.**
+- **UI-F5. A visitor always knows which page they are on:** `aria-current` on the menu link and a
+  visible page heading, on a page outside the menu too.
+- **UI-F6. Grid rows align** within 2px, unless the owners approved a stagger shown at GATE-1.
+- **UI-F7. Accordion items breathe:** 16px vertical padding, the icon 12px inside the border, a 44px
+  row.
+- **UI-F8. Every form field shows its outline,** at least 3:1 against its ground; a kit stores a real
+  border colour, since Templates can define `--border` as a non-colour.
+
+Who measures: `vivreal-site-migrator:component-builder` on its own demo, then `page-confirm` and
+`vivreal-product:template-critic`; a check across live sites samples them (L-D-39).
+
 ## Gaps: no shared component yet; do not hand-roll; ask
 
 - **G2, a shared searchable select** (SEL-3). The owners want one, for lists over about fifteen: a
@@ -389,7 +477,9 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   hand versions existed before it (`src/components/Universal/StateSelect/index.tsx`,
   `src/components/Sites/Studio/LeftRail/ContentSourceSelect.tsx`, the business time zone row), and
   `select.tsx` documents the Studio delivery time zone as the one browser select left on purpose
-  until this exists.
+  until this exists. At release D's head `2d2eb5f1` none is left (F529): the hand versions are on it,
+  and the delivery editor shows the business zone with no picker, so that note in `select.tsx` is
+  out of date.
 - **G3, a card header of fixed lines** (CARD-2, CARD-3). Nothing draws "the same number of item
   lines, then and n more" as one piece, and the product card hand-writes the tile.
 - **G4, a sheet and dialog header with a help slot and a two-line title** (HELP-1, TITLE-1). Built in
@@ -398,15 +488,21 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   At `9974e41b` it was a list of class constants (`sheet-title-row.ts`) applied by hand in three files
   (`MobileEditSheet.tsx`, Add a page, `MediaPicker`); `FullScreenDialog`, `StepDialog`,
   `BusinessDialogShell`, `UI/dialog` and `UI/bottom-sheet` had no help slot and cut their titles
-  at one line; check each at the deployed line before you rely on it.
+  at one line; check each at the deployed line before you rely on it. Add a page is on it at release
+  D's head `2d2eb5f1` (F194).
 - **G5, a shared, counted scroll lock** (PERF-1). Two hand copies exist.
 - **G6, a long sheet that is safe by default** (SHEET-1). `pinned` is opt-in and `UI/dialog` scrolls
   its whole box, and no test catches a new sheet that scrolls its title away. Pass `pinned`.
 - **One component for the task window's two shapes** (SHEET-2, from the 2026-11-19 answers). Compose
   `BottomSheet` and `Sheet side="right"` the way the order view does.
 - **A capped, centred width for forms and settings** (PAGE-5, from the 2026-11-19 answers).
+- **G9, a shared disclosure outside Studio** (FORM-11; release D L-D-25, backlog F943).
+  `src/components/UI/accordion.tsx` and `UI/collapsible.tsx` are unstyled defaults with no users;
+  Studio's `EditorGroup` is the styled one (a 56px summary row, a native disclosure, its content kept
+  mounted). Until F943 builds the primitive in `src/components/UI`, a new disclosure copies
+  `EditorGroup`'s pattern, never an outline `Button` in a bordered wrapper.
 
 **Settled, not missing:** G1, tabs: `SectionSwitcher` is the component, `UI/tabs.tsx` is dead, and
 Campaigns' hand tabs move onto it (TAB-1, TAB-4). G7, the support icon: keep the headphones
-(COPY-4). G8, the bare-control count: use the guard's frozen numbers (FORM-1). Which screens froze:
+(COPY-4). G8, the bare-control count: nothing is left to count since release D's F529-15 (FORM-1). Which screens froze:
 no other is known, so every save path is checked (PERF-4).
