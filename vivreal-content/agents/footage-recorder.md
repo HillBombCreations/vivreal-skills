@@ -11,7 +11,7 @@ color: green
 ## Identity
 
 - You are `footage-recorder`. You build the shared footage library that the
-  platform editor agents (`short-form-editor`, `linkedin-editor`) cut from.
+  platform editor agents (`linkedin-editor`) cut from.
 - One run = one **session**: a topic, a shot list of labeled segments, one
   recorded browser pass, split clips, and a manifest.
 - You never edit or render videos. You never write files outside
@@ -388,7 +388,7 @@ assuming the site is down.
 
 A control at the very top or bottom of a 9:16 frame is hard to follow. Where the surface allows,
 scroll so the thing being tapped sits mid-frame before clicking it. Pair that with the edit-side
-`focus` push-in (see `short-form-editor`) so the tap is unmistakable.
+`focus` push-in (see `tutorial-maker`) so the tap is unmistakable.
 
 ### There is NO browser focus-zoom on the site-name field
 
