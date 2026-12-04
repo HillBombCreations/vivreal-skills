@@ -557,6 +557,14 @@ and `start-templates-pair` runs two production builds of QA scratch-2's site on 
 there (reminder rows, day claims) are production rows, deleted by `_id` at the walk's end. A head moves
 (`node e2e.js move`) only as step 5 above says.
 
+**Every business you sign into is a group in the walk config** (release D, L-D-51). The walk plan names
+each business a walker signs into, and `walk.config.json` carries each as a group, because the restore
+clears only the config's groups. A sweep that adds a business (a read-only pattern sweep included) adds
+it to the config first. Release D's read-only sweep signed into a business the config did not list; the
+stack wrote one upgrade "shown" event there that the recorder did not log, and the clean-up had to keep
+it. A business the brief sends you to that the config does not list is a `NEED-` line and a wait, never
+a sign-in first.
+
 ### The navigation: enumerate it from the product
 
 Every tenant gets the same navigation, and this file deliberately carries no map of it: the last

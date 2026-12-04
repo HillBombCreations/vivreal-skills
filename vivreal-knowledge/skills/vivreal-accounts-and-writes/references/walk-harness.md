@@ -25,6 +25,13 @@ walks use it by the owners' GOs). Each is resolved by placeholder, never written
 business, at the end of the run. No standing account is kept empty. Read one bundle key in process
 (section 3), never the whole bundle.
 
+**A walk lists every business it visits in its walk config** (release D, L-D-51), or the restore
+cannot clear what it wrote. The walk plan names each business a walker signs into, `walk.config.json`
+carries each as a group, and a sweep that adds a business adds it to the config first. Release D's
+read-only sweep visited a business outside the config, and the one upgrade "shown" event the stack
+wrote there was never logged, so the clean-up kept it. The recorder logging every upgrade write
+whatever the group is a harness backlog row, not yet true.
+
 ## 1. Guard the browser context, not the page
 
 - **Launch every browser with `--mute-audio`**, headed or headless (`chromium.launch({ args:

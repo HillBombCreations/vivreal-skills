@@ -12,6 +12,11 @@ tested state machine), and `keepawake.ps1`, `ports.ps1` and `procs.ps1` keep the
 each port's listener and list every process naming a folder. The rules below are the main thread's
 side of it.
 
+- **Every business the walk visits is a group in its config before a walker signs in** (release D,
+  L-D-51). Check the walk plan's list of businesses against `walk.config.json`'s groups and add any
+  missing one, a sweep added mid-walk included, before that walker signs in: the restore clears only
+  the config's groups, and the recorder does not yet log an upgrade write outside them (a harness
+  backlog row). Release D kept one unlogged row that way.
 - **Watch the defects file, do not wait for messages.** `vivreal-product:qa-walker` has no
   SendMessage, so never ask it to message the main thread. At walk start, arm Monitor on its live
   defects file, `tail -n 0 -F <walk>-defects.md | grep --line-buffered -E "^## |NEED-"`, and route
