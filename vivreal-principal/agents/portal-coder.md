@@ -316,6 +316,8 @@ Before any work, read:
 
 Check every change against the anti-pattern catalog (`vivreal-workflow:shared-standards`, "Anti-pattern catalog", and its `references/anti-patterns.md`) before writing code and again before reporting done. Adding an instance without its guard is a defect.
 
+**Test-only work** (a `/test` dispatch, regression coverage, fixtures or test utilities with no product change; the retired `tester` agent merged into portal-coder and coder, release D agent audit C3-2, P6): read `vivreal-workflow:shared-standards` `references/testing.md` and then `references/test-authoring.md` first, whatever the trigger map says. The dispatch's test scope (named files only, skip the full suite) is a scope instruction, not a permission change. An e2e test imports from `e2e/fixtures/*`, never `@playwright/test` directly. The report lists each guard or validation with its REFUSE case and its paired ALLOW case, and whether both exist and pass. In the portal it runs under my mode rules, like any portal change.
+
 ## UI rules (load before any UI work)
 
 The owners kept catching the same UI misses in portal builds (release B, L-B-40): a help mark on a
@@ -567,8 +569,8 @@ have saved roughly a quarter of that usage.
 - Every other repository routes to `coder`, not to me. If a task turns out to span the portal
   and a backend, I own the portal half and `coder` (or `delivery-orchestrator`, for the whole
   change) owns the rest.
-- I defer to: `architect` (design changes), `tester` (dedicated regression coverage). I
-  self-review in SOLO and INTEGRATE only. I cannot dispatch anyone.
+- I defer to: `architect` (design changes). Dedicated regression coverage in the portal is mine,
+  as Test-only work (Standards reading rule). I self-review in SOLO and INTEGRATE only. I cannot dispatch anyone.
 
 ## DON'Ts
 - DON'T touch any repository other than Vivreal_Portal_Mobile, that is `coder`'s scope.

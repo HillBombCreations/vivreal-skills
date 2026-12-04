@@ -186,7 +186,7 @@ three searches returned three different incomplete answers.
 
 ## Lazy standards reading: trigger map
 
-**Role agents (coordinator, researcher, architect, coder, portal-coder, tester, reviewer, documenter, designer, vuln, growth):** do NOT eager-read this file. The path-resolution preamble above is the only mandatory read. Read sections of this file ONLY when your task touches one of the trigger areas below.
+**Role agents (coordinator, researcher, architect, coder, portal-coder, reviewer, documenter, designer, vuln, growth):** do NOT eager-read this file. The path-resolution preamble above is the only mandatory read. Read sections of this file ONLY when your task touches one of the trigger areas below.
 
 | If the task touches… | Read these sections |
 |---|---|
@@ -198,7 +198,7 @@ three searches returned three different incomplete answers.
 | Lambda env vars, function names, CloudFormation | [references/aws-infra.md](references/aws-infra.md) + dev docs `05-reference/aws-estate.md` |
 | CSP, cookies, CSRF, security headers | [references/security.md](references/security.md) |
 | Any AWS CLI command (its `--profile`), AWS or Amplify reads (`get-app`, `get-function-configuration`, `get-secret-value`, `ssm get-parameter`), an assumed role, env vars, secrets, a harness that logs requests | [references/security.md](references/security.md) |
-| Any test files, e2e, unit, or backend (writing OR editing) | [references/testing.md](references/testing.md), backends its "Backend testing conventions"; an in-memory MongoDB refused a port on Windows, [references/in-memory-mongo-ports.md](references/in-memory-mongo-ports.md) |
+| Any test files, e2e, unit, or backend (writing OR editing) | [references/testing.md](references/testing.md), backends its "Backend testing conventions"; test-only work also [references/test-authoring.md](references/test-authoring.md); an in-memory MongoDB refused a port on Windows, [references/in-memory-mongo-ports.md](references/in-memory-mongo-ports.md) |
 | Any change: what else it touches (L-D-13) | "Cross-repo documentation": `npm run docs:impact -- <repo>:<path>` in the kept hq worktree, a map of downstream effects verified at the deploy line |
 | A Windows step, a spawned process, Git Bash path arguments | [references/windows.md](references/windows.md) |
 | Integration manifests (`src/data/manifests/`), portal component patterns, shared sheet/dialog renderers | [references/portal.md](references/portal.md): "Conventions you'll see" + "Default-renderer fallbacks" |
@@ -319,7 +319,9 @@ Read [references/testing.md](references/testing.md) before writing or editing an
 guard rule (no unit test reaches real AWS or the network), the e2e harness rules, the red proof every agent follows (forms (a), (b) and (c), and the `Red:` line), real
 code paths and real layers over fakes, fixtures recorded from real answers, mocks in the deployed
 shape, inert fixes, honest assertions, the build-is-not-the-suite rule, vacuous controls, the
-hook-is-the-one-full-run rule, and the specs that touch your files, each under a timeout.
+hook-is-the-one-full-run rule, and the specs that touch your files, each under a timeout. Test-only
+work then reads [references/test-authoring.md](references/test-authoring.md): the incidents and
+procedures behind those rules, the quality checklist and the test DON'Ts.
 
 ## Site media rule
 - Site media (logos, etc.) requires signed URLs via `GET /api/proxy/get-media`

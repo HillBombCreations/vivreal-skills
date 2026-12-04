@@ -224,7 +224,7 @@ knowledge-base map (strategy, posting playbook, earned media, niche verticals).
 | `/orchestrate` | Non-bug work: features, refactors, audits, migrations |
 | `/implement` | Principal-level implementation of an approved plan |
 | `/reviewer [slug]` | Final adversarial review gate; a slug runs the 13-point bug-fix review |
-| `/test` | Regression / e2e tests (the tester holds the test quality rules) |
+| `/test` | Regression / e2e tests (a test-only coder run; `shared-standards` `references/test-authoring.md` holds the test quality rules) |
 | `/vuln-fix` | Dependency vulnerability triage at the deployed line into release items (gate: the open alerts equal the accepted set) |
 | `/bump-package` | Bump a shared dep across all consumer repos |
 | `/db-query` / `/db-schema` | Safe tenant-scoped MongoDB query / schema lookup |

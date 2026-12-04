@@ -118,6 +118,13 @@ timeout.
   mock per shape the route can send. The site picker's e2e mock answered both creates in the hosted
   shape, while VR_Secure_API's blank create answers with the site document itself, so "Create my
   site" read as tested and left the owner on the old page (portal #496 item 7).
+- **A wire fixture is derived from a capture, never from what the code believes** (C3-2 P6). Capture
+  a real answer, derive the fixture from it, and pin the derivation with an assertion; a fixture
+  written from the client's idea of the shape agrees with the bug that wrote it
+  ([test-authoring.md](test-authoring.md), "Tests that were green while the product was broken", 1).
+- **A drift gate carries a floor, not just an equality** (C3-2 P6). Two derivations of one source
+  agree with their own shared shortfall, so add a minimum count or a named key that must be present
+  ([test-authoring.md](test-authoring.md), "Tests that were green while the product was broken", 3).
 - **A copy check that names a control reads the screen where the copy shows** (L-B-15): the
   control's label and place on THAT screen, never the form where it is first named. A sales-tax
   line said "Choose Connect with Stripe above" on a board whose only such control reads "Switch to
