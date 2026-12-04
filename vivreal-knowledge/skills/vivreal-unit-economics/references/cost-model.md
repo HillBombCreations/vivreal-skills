@@ -133,7 +133,7 @@ From vivreal-hq `docs/projects/scalable-site-hosting/pricing.md` and `design.md`
   concurrent jobs (`L-2A8ABB91`) sets a release's wall time.
 - **Page traffic cost per GB** on Amplify is compute per request (GB-seconds) plus data out, so it
   runs several times the data-out list price; compare it with the CDN overage rate in
-  `OVERAGE_PRICING`. On 2026-12-03 it was above that rate (overage lost money) and fell below it
+  `OVERAGE_RATES`. On 2026-12-03 it was above that rate (overage lost money) and fell below it
   only with the serverless origin.
 - **Page requests are not metered**; page bytes are (each site's Amplify app, read by the admin
   app's `cdnRollup.js`). Compute the requests a month at which one site takes its plan below the
@@ -265,9 +265,10 @@ paid tier and pay nothing.
 Per-customer gross margin ≈ `plan price - Stripe fee (percentage plus a fixed per-charge fee) - CDN/storage overages - that customer's share of build minutes`.
 
 Per-tier net margin is a calculation over the price from `TIER_DISPLAY`, the Stripe fee for that
-price, and the build minutes that tier's sites typically burn (customer inference is no cost
-axis: `agentActions` is `0` on every tier). **Compute it against the current ladder and compare each tier to the floor** (the floor and
-the last margin check are in the private figures file). Per-site rebuilds (Amplify build
+price, and the build minutes that tier's sites typically burn (customer inference is not a cost
+axis: `agentActions` is `0` on every tier). **Compute it against the current ladder and compare
+each tier to the floor** (the floor and the last margin check are in the private figures file).
+Per-site rebuilds (Amplify build
 minutes) are the largest per-customer cost and payment fees are the other one that matters, so
 the cheapest paid tier is where the floor breaks first.
 
