@@ -77,7 +77,7 @@ Colors/logo/site name/social/contact all come from `siteData`. **Never commit cl
 
 ## Analytics: TWO separate components
 
-- `SiteAnalytics`, the CUSTOMER's third-party tag (`siteData.analytics {provider: google_analytics|plausible|fathom, trackingId}`), fail-closed ID validation.
+- `SiteAnalytics`, the CUSTOMER's third-party tag (`siteData.analytics {provider, trackingId}`), fail-closed ID validation. Since release D (F532) Google Analytics is the only provider that loads: a stored `plausible` or `fathom` loads nothing, and the script policy no longer allows their hosts.
 - `SiteBeacon`, Vivreal's first-party cookieless beacon → `https://collect.vivreal.io/e` (override `NEXT_PUBLIC_ANALYTICS_ENDPOINT`), gated on `SITE_ID` set and ≠ `'preview'` (on by default for deployed sites, NOT gated on `siteData.analytics`).
 
 ## SEO / OG + the demo-safety gate
@@ -122,6 +122,40 @@ CDN domain `media.vivreal.io` lives in `next.config.ts` `images.remotePatterns` 
 Installed from **GitHub Packages** (`.npmrc`: `@hillbombcreations:registry=npm.pkg.github.com` + `NODE_AUTH_TOKEN`), **read the current pin from `package.json` on the deployed line; it moves most weeks.** A clean regen is the wrong tool here: it floats OTHER carets too (the 1.38.0 bump rode next 16.2.11→16.2.12 + sentry 10.68 to the whole fleet) and can DROP optional transitives (the 1.40.1 sharp incident above). Bump the version in `package.json` and text-patch the lockfile entry as in the Lockfile gotcha above, never a delete-and-reinstall; Amplify runs `npm ci`, so a stale or npm-pruned lock fails the fleet build. Treat the first post-merge `main` CI build as the canary before `promote-stable`. Local renderer dev: `npm run dev:linked` (runs `../vivreal-site-renderer/scripts/dev-sync.js`). **That overlays a dev build onto the installed package and never reverts it: `dev-sync.js` replaces `dist/` and `styles/` inside `node_modules/@hillbombcreations/site-renderer` and deliberately never writes that package's own `package.json`, so the version string, `npm ls` and the lockfile `integrity` all stay authentic and no ordinary check sees it (measured 2026-09-30: an overlay stood in for the published package here for five days and produced three wrong conclusions, all off green runs).** Undo with `node ../vivreal-site-renderer/scripts/dev-unlink.js`; prove it either way with `node ../vivreal-site-renderer/scripts/dev-status.js`, a byte comparison against the tarball this repo's own lockfile `integrity` resolves to (about 0.2s, the only check with no false negatives). `pretest` and `prebuild` here refuse when the marker `RENDERER-DEV-OVERLAY.json` is present at the repo root (`checks/assert-no-renderer-overlay.mjs`, 2026-09-30); acknowledge deliberately with `ALLOW_RENDERER_OVERLAY=1 npm test` in bash or `$env:ALLOW_RENDERER_OVERLAY='1'; npm test` in PowerShell. The marker only exists from 2026-09-30, so its absence proves nothing about an older overlay; `dev-status.js` does. The old `--install-links` git-dep dance is dead. **Private dependencies: this app has installed a SECOND private package, `@hillbombcreations/email-brand` (exact `1.1.0`, `package.json:18`), since #173 on 2026-09-22, and every fleet build since has succeeded (19 of 19 on the 10-03 and 10-04 promotes).** So the old rule that customer Amplify tokens can read only the renderer is not true of this app as it stands, even though `CLAUDE.md:246` still calls a second private dependency a known way to brick the fleet. Do not add `@hillbombcreations/tier-quotas` (the renderer re-exports `canHidePoweredBy`, and `FREE_YEAR_OFFER` hand-copies the one number it needs), and confirm the Amplify token can read any new package before adding one. The RENDERER's own rule is separate and stands: the renderer package itself must not depend on another private package.
 
 **A Templates or renderer change is validated before it reaches customer sites** (owner rule P-template-validate, vivreal-hq `docs/standards/process.md`): every site renders (the fleet render diff) and builds at the PR head, and an owner sees the diff report before the promote GO. A renderer change alone renders, builds and diffs only the sites it affects plus one unaffected control (the amendment of release C lesson L-C-03; the rule text is in process.md).
+
+## Release D (read at the approved head `33949488`, renderer pinned at 1.103.5; live with step D13)
+
+Written as the state after D13; re-read at `origin/stable` before you act on a row.
+- **Script policy blocks by default** (F707): `VIVREAL_SCRIPT_POLICY` (`src/lib/scriptPolicy.ts`) takes only `enforce`
+  or `report-only` (F766, `SCRIPT_POLICY_VALUES`; the hq flip tool and EventHandler's audit pin the same literal, so a
+  value added in one place fails the other two). A host list, not a nonce: ISR pages render with no request.
+- **A build copy is dated at its build** (F698): `scripts/build-seed-dates.mjs` writes the build's instant as
+  `routeCacheLastModified` into every stored page's `.meta`, so a new Amplify instance renders a page older than its
+  300 s window on its first request instead of answering the build's copy as fresh. The switch is `VIVREAL_SEED_DATING`
+  (unset, empty or `on` dates; `off` skips, the per-app rollback; anything else fails the build); the job log line reads
+  `build seeds: dated N of N stored pages at <ISO> (<n> copies)` or `build seeds: OFF by VIVREAL_SEED_DATING`. A
+  revalidation still clears only the instance that got it.
+- **Held shop controls** (F648): a page that reads the address query decides `holdShopControls` with
+  `shopControlsHeld(pageReadsQuery, mayReadQuery)` (`src/lib/queryReadDecision.ts`) and passes it to the renderer;
+  a search page nested under another page searches as a top-level one (F793); a shop on Home gets the live shop with
+  working Add and no search, sort or filters (F784, `src/app/page.tsx`).
+- **Seasons** (F749): `src/lib/seasonOut.ts` reads a product out of season but shown (Client API); the checkout
+  refusal lists the out-of-season lines by price id with when each is back (`src/lib/checkoutRequest.ts`), and the cart
+  (`CartDialog.tsx`) shows each refused line with its season on a line of its own.
+- **The cart** (F769, F771, F772): one money format shared with the "Added to your cart" card (the stored price is
+  display text); that card and the cart are Radix dialogs; the shop's sold word and the related row (F771).
+- **Pages with only draft examples** (F815): `getHiddenPaths` hides seed-only and empty pages from the menu and the
+  footer (per-request `cache`); a list answered from the build-time floor is not empty now
+  (`buildPageContext.ts`), and the renderer's `listsRead: 'complete'` is passed only when every list was read.
+- **Head and marks**: a site under a base path (the help centre at `/help`) links its icons under that path (F582,
+  `src/lib/seo/rootMetadata.ts`); the social brand marks load before the chrome renders, so a reader with no script
+  sees each (F649); an ad visit stays marked on every page it opens (F535, `SiteBeacon`).
+- **Lines in the brand colour** (BRAND-FALLBACK): `src/styles/globals.css` sets an unstored `--border` to a real colour
+  byte equal to the renderer's `NEUTRAL_BORDER`, and the renderer's builder gives every site with a brand colour a 25%
+  brand tint, so the Studio preview and the live page draw the same line. A decorative colour never falls back to a
+  fixed neutral, and `--secondary`, `--primary` and `--accent` can still be non-colours (`vivreal-renderer-knowledge`).
+- **A check across sites samples them** (L-D-39, SAMPLE-SITES-CONFIRMED): a read of composed sections finds the sites a
+  change draws on, then about five or six of them plus one control build and diff, never every live site.
 
 ## Release C (live 2026-11-24; read at the deployed `origin/stable` `a7121e5f`, renderer pinned at 1.102.1)
 
