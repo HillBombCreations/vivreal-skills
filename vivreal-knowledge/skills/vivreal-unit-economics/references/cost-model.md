@@ -2,7 +2,7 @@
 
 Detail backing the `vivreal-unit-economics` skill. **This file carries the METHOD only, because
 this repository is PUBLIC.** The margin floor and the live figures are in the private vivreal-hq
-repo at `docs/finance/unit-economics.md` (read with your local checkout): the measured monthly
+repo at `docs/finance/unit-economics.md`: the measured monthly
 bill, the line-item series, the Atlas budget, the fixed infra cost, the blended revenue and the
 scale ladder. The original source for the 2026-06 model is
 `Vivreal_Portal_Mobile/docs/proposals/2026-06-mongo-tier-and-ai-actions.md` (+ the
@@ -62,7 +62,7 @@ Two rules fall out of this decomposition, and both have already produced a wrong
 - **WorkMail is no longer the biggest line.** It was in 2026-04. Any text still calling it the
   biggest single AWS line is stale.
 - **Lambda sitting at zero is what made "AWS is flat" feel true.** The compute really is
-  free-tier absorbed. The growth is in build minutes, WAF, logs and secrets, none of which the
+  free-tier absorbed. The growth is in CloudWatch, build minutes, WAF and secrets, none of which the
   old model tracked at all.
 
 **Release B's added run rate** is planned in vivreal-hq `docs/projects/next-release-B/plan-release-B.md`
@@ -278,7 +278,7 @@ month + the Atlas invoice line (budgeted from the hourly rate until the first in
 non-product domain renewals, excluding the Amazon Registrar pass-through for customer domains.
 **Quote closed months only**: a mid-month read once came in far below the close. WorkMail is
 already inside the AWS total; do not add it again. Note also that the amortization argument is
-weaker than it reads, because the largest usage line (Amplify build minutes) scales with deploy
+weaker than it reads, because Amplify build minutes scale with deploy
 activity rather than with headcount, so that part does not amortize at all.
 
 ## Margin levers (in priority order)

@@ -22,8 +22,8 @@ The internal cost/margin/profitability model for Vivreal. This is the source-of-
 > copying it, because a copy is wrong in two places at once the moment it moves.**
 >
 > **This repository is PUBLIC, so it carries the method and no figures.** The margin floor and
-> the live figures are in the private vivreal-hq repo at `docs/finance/unit-economics.md` (read
-> with your local checkout). That file is where the measured bill, the fixed infra cost, the
+> the live figures are in the private vivreal-hq repo at `docs/finance/unit-economics.md`. That
+> file is where the measured bill, the fixed infra cost, the
 > blended revenue and the scale ladder live; update them there, never here. Read it at
 > `origin/main` in the kept hq worktree (shared-standards, "Path resolution"). **Refresh it
 > monthly from the real bill** (method: `references/cost-model.md`, "The monthly refresh"): a
@@ -106,8 +106,8 @@ Three specific traps this table used to walk into:
 
 ### Overage billing: priced quota headroom
 
-- **Read the rates from `OVERAGE_PRICING` in the tier-quotas package, and check each against its real unit cost.** API overage is margin positive. **CDN overage on customer site traffic is not, while sites are served by Amplify**: measured 2026-12-03, a GB of site traffic (Amplify compute plus data out) cost more than the CDN overage rate, so every overage GB lost money until the serverless origin. Site page REQUESTS are never metered at all (page bytes are, from each site's Amplify app), so a busy site on a cheap plan can fall below the floor with no overage firing. Agent overage roughly breaks even against uncached token cost and is positive with caching. The eligible-tier list is in the package too, and it changed when a tier was retired.
-- New paid subs **auto-enroll** with the tier default spending cap, which is set at roughly twice the base price. Free and the top plan are excluded. **Read `DEFAULT_SPENDING_CAP` for the numbers.** The cap is what bounds worst-case AI cost, so it is the lever, not the quota.
+- **Read the rates from `OVERAGE_PRICING` in the tier-quotas package, and check each against its real unit cost.** API overage is margin positive. **CDN overage on customer site traffic is not, while sites are served by Amplify**: measured 2026-12-03, a GB of site traffic (Amplify compute plus data out) cost more than the CDN overage rate, so every overage GB lost money until the serverless origin. Site page REQUESTS are never metered at all (page bytes are, from each site's Amplify app), so a busy site on a cheap plan can fall below the floor with no overage firing. Agent actions have no overage rate: there is no `OVERAGE_RATES.agentActions`, so over quota is an unpriced hard stop, never billed and never a cost to model (tier-quotas `src/tierQuotas.ts`, the `agentActions` and `mcpToolCalls` notes). The eligible-tier list is in the package too, and it changed when a tier was retired.
+- New paid subs **auto-enroll** with the tier default spending cap, which is set at roughly twice the base price. Free and the top plan are excluded. **Read `DEFAULT_SPENDING_CAP` for the numbers.** The cap bounds the worst-case bill on the priced axes only. No AI axis is priced, so what bounds AI cost is the quota itself, an unpriced hard stop.
 - **Extra usage is billed by closed calendar month, yearly plans included** (release B, VR_Secure_API v2.31.0, live 2026-11-17). Before it, a yearly plan's month was capped against the whole year's price, which trimmed every yearly cent of overage to zero (F214): yearly overage was revenue the model never collected. Now each month is capped at the monthly spending limit less the plan's monthly-equivalent price (`capBaseCents`), a monthly plan's month rides its next plan bill, and a yearly plan's month gets its own bill and a notice email. For the model: yearly customers now produce overage revenue each month they exceed, and the cap still bounds the worst case. Mechanism: `vivreal-knowledge:vivreal-secure-api-knowledge`, Billing specifics.
 - **Open design call** (flagged in the package docstring): defaults enable per-bucket AND total caps, the owner must pick one primary before prod.
 - **The free first-year domain bundle is a COST item, not revenue**: a bounded, capped acquisition cost on an annual contract, once per group. Read the cap and the eligible plans from the package.
@@ -146,8 +146,8 @@ being an untaxed pass-through against domain revenue. The current figure is in t
 figures file.
 
 The margin-improves-with-scale conclusion survives, but the mechanism has changed and matters:
-the biggest usage line is now **Amplify build minutes, which scale with DEPLOY activity rather
-than with customer count**. Fixed infra still amortizes, but a build-heavy month is a genuine
+**Amplify build minutes scale with DEPLOY activity rather than with customer count** (read the
+line order from each closed month). Fixed infra still amortizes, but a build-heavy month is a genuine
 variable cost that a per-customer model will miss entirely.
 
 ## Site hosting cost (the scalable hosting work, priced 2026-12-03)
@@ -167,8 +167,8 @@ method and the public facts carry over to any hosting question:
   The flat-rate CloudFront plans require a WAF web ACL and do not
   support multi-tenant distributions, so a multi-tenant design stays pay-as-you-go with no web ACL.
 - **The hosting option moves margin by a few points; it does not decide the floor.** What
-  decides it: fixed infrastructure with no paying customers to spread over, unmetered page
-  requests, and an overage rate below unit cost.
+  decides it: how many paying customers the fixed infrastructure spreads over (read the count
+  from the private figures file), unmetered page requests, and an overage rate below unit cost.
 - **Cheap versus correct.** Option B (a pool of apps) was cheaper than option C (one multi-tenant
   distribution) until the serverless origin, yet C was chosen, because only C makes cost fall with
   scale and page traffic countable. Every saving is weighed against reliability, tenant isolation,
@@ -204,4 +204,4 @@ and anchoring; the owners decide every price (PRICING-AND-MIGRATION-NEXT-RELEASE
 
 ## Boundary (do not confuse with growth)
 
-This skill is **internal cost / margin / profitability**. It is NOT go-to-market. For funnel/conversion economics, churn (NRR/GRR), CAC, positioning, price perception and retention, use the `growth` agent (vivreal-growth-analytics), it owns the revenue-side levers; this skill owns the cost-side levers and the margin table a plan-price audit reads. With no paying customers, margin is a revenue question first. Companions: `vivreal-atlas-topology` (the connection-cap mechanics behind the Atlas tier lever), `vivreal-lambda` (reserved-concurrency, which bounds the peak-concurrency cost driver).
+This skill is **internal cost / margin / profitability**. It is NOT go-to-market. For funnel/conversion economics, churn (NRR/GRR), CAC, positioning, price perception and retention, use the `growth` agent (vivreal-growth-analytics), it owns the revenue-side levers; this skill owns the cost-side levers and the margin table a plan-price audit reads. While the private figures file shows fixed infrastructure larger than paying revenue, margin is a revenue question first. Companions: `vivreal-atlas-topology` (the connection-cap mechanics behind the Atlas tier lever), `vivreal-lambda` (reserved-concurrency, which bounds the peak-concurrency cost driver).
