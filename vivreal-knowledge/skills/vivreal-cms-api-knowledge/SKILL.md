@@ -145,7 +145,7 @@ Written as the state after D2; re-read at `origin/stable` before you act on a ro
   store is the main database's `pickup_reminder_settings`, one document per business, and only a stored boolean
   `false` is off. While off, a due row never asked in its period closes with `REMINDERS_OFF` (`'reminders_off'`),
   and a row asked once keeps its live link for its 7 days with no next ask. **The last-off-window rule**
-  (`pickupReminderSettings.js:21-49`): once back on, a due row whose `nextAskAt` fell in `[offAt, changedAt)` is
+  (`pickupReminderSettings.js:20-57`): once back on, a due row whose `nextAskAt` fell in `[offAt, changedAt)` is
   dropped the same way, so turning on never sends an ask the off time missed. The email's line pointing an owner to
   the switch shows only when SSM `<ssm-prefix>/pickup-reminder/switch-line` reads exactly `on`
   (`pickupReminderLever.js:29`), a flip the main thread makes once the app's card is live, never the stack.

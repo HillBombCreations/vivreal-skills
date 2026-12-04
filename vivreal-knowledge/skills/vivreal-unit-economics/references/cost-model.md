@@ -208,10 +208,10 @@ The cluster has been M10 since 2026-10-17. One M10 cluster holds every tenant da
 
 ## Anthropic / AI agent cost mechanics
 
-- A billed **"action" = one executed tool call**, NOT one model call.
+- An **"action" = one executed tool call**, NOT one model call (a metering unit, never billed).
 - One user request = an **agentic loop**: `while (tool_use) { messages.create() }` → one request = **N+1 model calls** for N tool rounds.
 - Every model call re-sends: system prompt (~800 tok) + 22 tool schemas (~2,500 tok) + **full tenant context JSON** (~3K-15K tok, grows with tenant size) + transcript. **Prompt caching SHIPPED (July 2026)**, the static prefix now cache-hits across loop iterations; watch the hit rate as tool schemas + tenant context grow.
-- Pricing basis: the model's published per-token input and output prices, against the action overage rate in `OVERAGE_PRICING`. The shape that matters: a mid-size action costs about what the overage rate charges, so overage actions roughly break even; in-quota actions are absorbed by the platform.
+- Pricing basis: the model's published per-token input and output prices. There is no action overage rate (no `OVERAGE_RATES.agentActions`), so no action is ever billed to a customer.
 - **RETIRED 2026-09-18: `agentActions` is `0` on every tier**, so the metered dimension below
   is history, not a live model. The surrounding AI cost mechanics are kept only because they
   still describe **Vivreal's own internal agent spend**, which is an operating cost rather than
@@ -235,17 +235,16 @@ exposure_per_customer_per_month
   * cost_per_action                 # from the model pricing below, after caching
 ```
 
-Then compare that against the plan price from `TIER_DISPLAY`. The shape to remember rather
-than the numbers: **the top paid plan is where a generous AI quota goes margin negative**, and
-it is the only place worth checking first.
+Then compare that against the plan price from `TIER_DISPLAY`. The shape it used to show: **the
+top paid plan was where a generous AI quota went margin negative**. Customer inference is retired
+as a cost axis (`agentActions` is `0` on every tier), so no tier is left to check.
 
-**The historical tail risk is closed.** The top plan quota was cut hard in the tier-quotas
-package, with prompt caching as the shipping prerequisite, so a maxed customer now costs a
-small fraction of the plan price rather than a multiple of it. The free per-group
-`agentUsage.quota` override was removed at the same time, so past-quota use is billed overage
-and hard-stops at the spending cap. **The plan that exposure belonged to has since been
-retired and folded into the one below it**, so re-derive the exposure against the current
-ladder before citing this as closed for a specific tier.
+**The historical tail risk is closed by construction.** The top plan quota was first cut hard in
+the tier-quotas package, with prompt caching as the shipping prerequisite, and the free per-group
+`agentUsage.quota` override was removed at the same time. Since 2026-09-18 `agentActions` is `0`
+on every tier, and past-quota use is an unpriced hard stop, never billed (tier-quotas
+`src/tierQuotas.ts`, the `agentActions` note, lines 64-66 at 5.5.0). **The plan that exposure
+belonged to has since been retired and folded into the one below it.**
 
 ## Scale ladder + margin
 
@@ -263,11 +262,11 @@ paid tier and pay nothing.
 
 ### Parameterized per-customer margin
 
-Per-customer gross margin ≈ `plan price - Stripe fee (percentage plus a fixed per-charge fee) - AI token cost (if used) - CDN/storage overages - that customer's share of build minutes`.
+Per-customer gross margin ≈ `plan price - Stripe fee (percentage plus a fixed per-charge fee) - CDN/storage overages - that customer's share of build minutes`.
 
 Per-tier net margin is a calculation over the price from `TIER_DISPLAY`, the Stripe fee for that
-price, the optimised AI cost from the quota, and the build minutes that tier's sites typically
-burn. **Compute it against the current ladder and compare each tier to the floor** (the floor and
+price, and the build minutes that tier's sites typically burn (customer inference is no cost
+axis: `agentActions` is `0` on every tier). **Compute it against the current ladder and compare each tier to the floor** (the floor and
 the last margin check are in the private figures file). Per-site rebuilds (Amplify build
 minutes) are the largest per-customer cost and payment fees are the other one that matters, so
 the cheapest paid tier is where the floor breaks first.
