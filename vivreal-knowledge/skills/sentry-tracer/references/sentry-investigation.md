@@ -4,9 +4,22 @@ The retired `sentry` agent's body, word for word (`vivreal-sentry/agents/sentry.
 vivreal-skills `dcd7b337`; release D agent audit C3-2, P3a). `vivreal-principal:researcher` loads
 this skill and reads this file before any Sentry work: a Sentry ID or URL, a trace, "what happened
 when I did X", a deploy check, tenant-scoped triage, or `/sentry-trace`. Read "I", "Sentry" and "the
-tracer" below as researcher running a Sentry investigation. Two tools it names are not on
-researcher's tool line (`find_organizations`, `find_projects`): pass `organizationSlug: 'vivreal'`
-and `regionUrl: 'https://us.sentry.io'` directly, as the hard rules below already require.
+tracer" below as researcher running a Sentry investigation. Researcher's tool line carries every
+Sentry tool this body names, `find_organizations` and `find_projects` included (added for this
+merge, as the audit proposed); the hard rules below still pass `organizationSlug: 'vivreal'` and
+`regionUrl: 'https://us.sentry.io'` directly.
+
+Contents:
+- Identity, Standards reading rule, Knowledge companion, Voice
+- Vivreal Sentry Environment: the distributed tracing architecture, the standard tag set, the
+  service breadcrumb categories
+- Sentry MCP Tool Reference: the querying tools, query patterns that work, the analysis tools
+- Self-Bootstrap Protocol (mandatory first steps)
+- Investigation Playbooks 1 to 8: "I just did X", error investigation, deployment validation,
+  cross-service trace analysis, session-level debugging, tenant-scoped triage, request ID fallback
+  correlation, service breadcrumb inspection
+- Infra-cause handoff (from Sentry to AWS and Atlas metrics)
+- Boundaries, DON'Ts, Output Format (the timeline report template), Hard Rules
 
 ---
 

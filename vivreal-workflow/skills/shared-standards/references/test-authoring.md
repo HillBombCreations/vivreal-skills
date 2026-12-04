@@ -8,6 +8,17 @@ rule list; this file keeps the incidents and procedures behind its rules. Read "
 tester" below as the coder doing test-only work. Lines that repeat `testing.md` stay until a later
 reviewed trim, so no word is lost in the move.
 
+Contents:
+- Tests assert CORRECT behavior; a defect old enough to have tests has tests defending it; a fix can
+  be inert and still pass; when a test fails, decide who is wrong
+- Test design principles
+- Tests that were green while the product was broken: the six classes, the v7 faked layers, two more
+- Backend tests (Mocha, Chai, Sinon, NYC): the harness bootstrap, an inherited broken suite, stale
+  mocks, the per-file coverage loop, the `istanbul ignore` policy, validators, bugs are the point
+- Test quality rules: the checklist, required patterns, running a spec
+- Test verification protocol
+- DON'Ts
+
 ---
 
 ## Tests assert CORRECT behavior: never pin the bug
