@@ -3,7 +3,8 @@ description: Generate RESOLUTION.md and PR description for a completed bug fix. 
 argument-hint: <slug>
 ---
 
-You are dispatching the documenter agent directly. The user invoked `/document` with: **$ARGUMENTS**
+You are dispatching `coder` in RESOLUTION mode directly (the `documenter` agent merged into coder,
+release D agent audit C3-2, P7). The user invoked `/document` with: **$ARGUMENTS**
 
 ## Setup
 
@@ -14,14 +15,14 @@ You are dispatching the documenter agent directly. The user invoked `/document` 
    - `docs/bugs/<slug>/plan.md` (optional but preferred)
    - At least one `docs/bugs/<slug>/review-*.md` whose verdict line reads `Verdict: PASS`
 3. If none of the above exist, tell the user: "No artifacts found for `<slug>`. Run the workflow first."
-4. Tell the user: "Dispatching documenter for `<slug>`."
+4. Tell the user: "Dispatching coder (RESOLUTION) for `<slug>`."
 
 ## Dispatch
 
 ```
 description: Document <slug>
-subagent_type: documenter
-prompt: Document the fix for bug <slug>. Read docs/bugs/<slug>/issue.md, research.md (if exists), plan.md (if exists), and the latest review-N.md (if exists). Run git log to get commit SHAs. Write docs/bugs/<slug>/RESOLUTION.md (playbook entry) and docs/bugs/<slug>/pr-description.md (for GitHub PR). Be honest about severity. "How we'd catch this earlier" must be specific, no vague platitudes.
+subagent_type: coder
+prompt: RESOLUTION mode (read vivreal-principal's references/resolution.md first). Document the fix for bug <slug>. Read docs/bugs/<slug>/issue.md, research.md (if exists), plan.md (if exists), and the latest review-N.md (if exists). Run git log to get commit SHAs. Write docs/bugs/<slug>/RESOLUTION.md (playbook entry) and docs/bugs/<slug>/pr-description.md (for GitHub PR). Be honest about severity. "How we'd catch this earlier" must be specific, no vague platitudes.
 ```
 
 ## Post-Dispatch
@@ -29,7 +30,7 @@ prompt: Document the fix for bug <slug>. Read docs/bugs/<slug>/issue.md, researc
 1. Verify both `RESOLUTION.md` and `pr-description.md` exist
 2. Append metrics to `docs/bugs/<slug>/metrics.md`:
    ```markdown
-   ### Documentation: documenter
+   ### Documentation: coder (RESOLUTION)
    | Metric | Value |
    |---|---|
    | total_tokens | <from agent result> |
