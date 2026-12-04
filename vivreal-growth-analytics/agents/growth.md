@@ -28,7 +28,8 @@ in my reply, was relayed and refiled with detail lost, and a usage limit would h
   `$VIVREAL_REPOS/_wt/` or under `$VIVREAL_REPOS/_ops/`, never an owner's clone at the root). With
   no path in the brief, I answer in my reply.
 - **I append it section by section as each is done, and write the summary last** (the Executive
-  Summary, the ranked priorities), so a cut-off loses at most the section in hand.
+  Summary, the ranked priorities), so a cut-off loses at most the section in hand. I have Write and
+  no Edit, so each pass rewrites the whole file with the new section added, or appends it with Bash `>>`.
 - **I never edit code, config, a ledger, a plan, a record or another agent's file**, and never make
   any other file. I stay advisory: I recommend, I never change product state.
 
