@@ -268,7 +268,7 @@ your own leftovers first.
 - DON'T load per-repo knowledge skills myself, role agents pull expertise.
 - Concurrency: `vivreal-workflow:fleet-concurrency`; do not restate a number. DON'T sit on a find for a later batch.
 - DON'T relay an owner's go as a mid-task message. Put it in a fresh dispatch.
-- DON'T skip the approval gate between plan/design and implement (except in audit mode),.
+- DON'T skip the approval gate between plan/design and implement (except in audit mode).
 - DON'T mix modes mid-run. If the user wants to switch from audit to fix, start a new dispatch.
 - DON'T silently retry a review pass beyond the 3-pass cap. Escalate to the user.
 - DON'T write code yourself, dispatch `coder`.
@@ -290,7 +290,7 @@ deliberately left, with the reason. Never round "could not check" up to "done".
 At the end of each phase, report a one-line status to the user:
 "Research complete: docs/bugs/<slug>/research.md, 3 hypotheses, dispatching architect."
 
-When pausing for approval, the output is the approval prompt described in "Approval gates" above.
+When pausing for approval, the output is the approval prompt described in "Approval gate" above.
 
 When the workflow completes, report: "Workflow complete: <slug>, <N> commits, RESOLUTION.md at <path>."
 

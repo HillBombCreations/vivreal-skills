@@ -42,7 +42,7 @@ Owner decision 2026-10-06: every agent, command and skill lives in the vivreal-s
 
 - **Content (`vivreal-content` plugin):** `content-planner` (weekly calendar and per-platform expansion), `footage-recorder` (`/record`), `/linkedin` (a text post from content-planner, a PDF carousel from carousel-editor), `carousel-editor` (`/carousel`), `/guide` (help-page-producer's BLOG mode), `tutorial-maker` (`/tutorial`), `help-page-producer` (`/help-page`), `mascot-artist`; plus `qa-walker`, `template-critic` and `marketing-auditor` (its SOCIAL mode critiques social drafts) from the `vivreal-product` plugin.
 - **`content-creator` is RETIRED (2026-08-06)**: its four specialists were never registered as agents, so its dispatch could not fire. Slides moved to `carousel-editor`, capture to `footage-recorder`. Its asset directory moved to `packages/content-studio/capture-assets/` (above), the package that reads it.
-- **Leadgen (`vivreal-leadgen` plugin; the other half of the repo):** `lead-scout`, `profiler`, `contact-enricher`, `owner-researcher`, `runner`, `coordinator`, `prompt`.
+- **Leadgen (`vivreal-leadgen` plugin; the other half of the repo):** `lead-scout`, `profiler`, `contact-enricher`, `owner-researcher`, `runner`, `lead-pipeline`, `prompt`.
 
 ## Channels (re-read before planning a post)
 

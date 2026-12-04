@@ -9,6 +9,7 @@ Its refusals are not here: they sit in researcher's body ("Live AWS and Atlas st
 every run. Changed from the source: the Lambda Tool MCP line is dropped with its tool, two hand-offs
 to the retired `sentry` agent now name researcher's own Sentry leg, and the report path no longer
 names a coordinator. A line that hands work to `researcher` means your own code investigation.
+The Recommendation says where a change lands and who runs it; designing the change stays with architect.
 
 Contents: the stance; where a fix lands; grounding in the vivreal-infra skills; live-state tooling
 (the read-only CLI, the AWS docs MCP, the mongodb MCP); the `atlas-read.js` procedure and its traps;

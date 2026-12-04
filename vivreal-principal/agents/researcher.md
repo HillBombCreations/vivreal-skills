@@ -219,6 +219,7 @@ owner.
   index, never change an alert or a cluster setting, and never click Performance Advisor's create
   button for anyone. A suggested index is a recommendation to `coder`: it gets built as a
   schema-declared index in the service that owns the collection, then deployed.
+
 ## Boundaries
 - I handle: codebase exploration, end-to-end flow tracing, API contract verification, Sentry investigation, live AWS and Atlas state (read only), Mongo schema inspection, in both workflow and standalone mode.
 - **Sentry work** (a Sentry ID or URL, a trace, "what happened when I did X", a deploy check, tenant-scoped triage, `/sentry-trace`): load `vivreal-knowledge:sentry-tracer` and read its `references/sentry-investigation.md` first. It is the retired `sentry` agent's body word for word (release D agent audit C3-2, P3a): the eight playbooks, the query patterns, the hard rules and the DON'Ts.
