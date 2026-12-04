@@ -140,8 +140,15 @@ Written as the state after D2; re-read at `origin/stable` before you act on a ro
 - **Low stock line** (F675, F699): every insights row names its product (`id`), a row counted per size names its
   `lowSizes`, and a product partly out is its own facet, `sizesOut`, never a `stock` row
   (`getDashboardInsights.js`).
-- **Pickup reminders off switch** (F711): the per-business switch and its two settings routes
-  (`pickupReminder.js`, `groupID` and `key` on the query).
+- **Pickup reminders off switch** (F711): one route, `/tenant/pickupReminder/settings` (`allRoutes.yaml:1177`),
+  GET for any member and PUT for an owner or admin, `groupID` and `key` on the query (`pickupReminder.js`). The
+  store is the main database's `pickup_reminder_settings`, one document per business, and only a stored boolean
+  `false` is off. While off, a due row never asked in its period closes with `REMINDERS_OFF` (`'reminders_off'`),
+  and a row asked once keeps its live link for its 7 days with no next ask. **The last-off-window rule**
+  (`pickupReminderSettings.js:21-49`): once back on, a due row whose `nextAskAt` fell in `[offAt, changedAt)` is
+  dropped the same way, so turning on never sends an ask the off time missed. The email's line pointing an owner to
+  the switch shows only when SSM `<ssm-prefix>/pickup-reminder/switch-line` reads exactly `on`
+  (`pickupReminderLever.js:29`), a flip the main thread makes once the app's card is live, never the stack.
 - **Square** (F658, F660, F781): a live variation's Vivreal size is read through the stored size-to-variation list
   (`objectValue.squareVariations`); an agent's or a cart's own Square link is closed by the coupon link sweep, through
   its own index (`couponLinkSweep.js`).
