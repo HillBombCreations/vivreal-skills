@@ -115,9 +115,9 @@ A product list carries `collection_groups.commerce { state: selling | paused | m
 - **Native compare-and-set token writes** (#252): `src/shared/refreshOAuthToken.js` writes through the native `groups` collection, because `integrationAccountSchema` declares neither `refreshToken` nor `accessToken`, so a Mongoose arrayFilter on them threw `Could not find path` and the "mark expired" write never landed.
 - **Media-reuse gate** (#260, schemas 1.64.0): a post edit (`updateIntegrationObject`) and an item edit (`updateCollectionObject`) ask the reference gate before `deleteMediaFiles`, so a photo reused elsewhere is not destroyed; reused photos get an Instagram fit (`igFitBytes`).
 
-## Release D (read at the approved head `d56b47eb`; live with step D2)
+## Release D (read at the approved head `d56b47eb`; pending: ships in release D with step D2; live once that step's deploy is proven)
 
-Written as the state after D2; re-read at `origin/stable` before you act on a row.
+Written as the state after D2 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row.
 - **Video conversion after the save** (F253): Secure writes one job per new video; the converter `src/videoConvert/`
   (`handler.js`; the job document in `Vivreal.video_conversions` is the truth, one SQS message `{ v: 1, jobId }`, a
   `rate(15 minutes)` sweeper) claims by compare-and-set on `{ _id, state: 'queued' }` with a lease, asks the transcode

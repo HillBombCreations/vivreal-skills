@@ -100,7 +100,7 @@ Only through `VR_Secure_API/scripts/purge-closed-group.js` (dry run by default),
   step re-runs the same corpus, so a retry that passes proves nothing about the next run. The fix
   that shipped: vivreal-hq `packages/fleet-ops/front-door-help-redirect/src/corpus.js` (hq #148).
 
-## Video conversion swaps in place (release D, F253; VR_CMS_API at `d56b47eb`)
+## Video conversion swaps in place (release D, F253; VR_CMS_API at `d56b47eb`) (ships in release D; live once that step's deploy is proven)
 
 An uploaded video is converted after the save, not in it: VR_Secure_API writes one job per new video, and VR_CMS_API's
 converter (`src/videoConvert/handler.js`) writes the converted file OVER THE SAME KEY with `PutObject` and `IfMatch` on

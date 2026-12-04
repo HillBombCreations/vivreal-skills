@@ -31,7 +31,7 @@ their framing answers of 2026-11-19 and one later correction, each with the shar
 - Titles wrap to at most two lines, then "..."; names show as the owner typed them; every card in
   a list is the same shape; short paired controls (Show and Sort by) share one row at 390.
 - After any save, the screen still scrolls and takes input, in the installed app at 390 first.
-- Release D: every form field is `Field` or `FieldGroup` with a shared piece and no box class (the
+- Release D (ships in release D; live once that step's deploy is proven): every form field is `Field` or `FieldGroup` with a shared piece and no box class (the
   guards leave nothing to count); sheet content keeps a 16 or 24px side gutter; a tick sits centred
   on its label's first line; a show-or-hide section is one box (copy `EditorGroup`); no control row
   scrolls sideways or wraps into a tall stack.
@@ -61,9 +61,9 @@ their framing answers of 2026-11-19 and one later correction, each with the shar
 - FOUR upstreams: `NEXT_PUBLIC_CMS_URL` (`/tenant/*`), `NEXT_PUBLIC_SECURE_URL` (`/api/*`), `NEXT_PUBLIC_MAIN_API` (`/api/*`), `NEXT_PUBLIC_OUTREACH_URL` (`/proxy/outreach/*` routes, only the public and Studio-facing ones since v0.37; the CRM moved to vivreal-hq `packages/admin-app`).
 
 
-## Release D (read at the approved head `2d2eb5f1`, `release-d/portal`; live with step D14)
+## Release D (read at the approved head `2d2eb5f1`, `release-d/portal`; pending: ships in release D with step D14; live once that step's deploy is proven)
 
-Written as the state after D14; re-read at `origin/stable` before you act on a row. A row that waits
+Written as the state after D14 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row. A row that waits
 on a later flip says so. The UI rules it adds are in `references/ui-rules.md`.
 
 - **The switcher's businesses** (F182): `group/list` (`src/lib/auth/groupList.ts`) reads Secure
@@ -222,7 +222,7 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 
 - Server Components by default; `'use client'` only for interactivity. Feature pattern: `Client.tsx` / `Loader.tsx` / `Dialog.tsx`.
 - **SSR-safe**: guard `window`/`document`. Respect `prefers-reduced-motion`.
-- **Privacy masking** (`@/lib/privacy`): everything masked by default in Sentry Replay (and in Clarity while the app builds it; release D's F454 takes Clarity out unless `NEXT_PUBLIC_VIVREAL_APP_TAGS` is `kept`). `{...privacyUnmask}` ONLY on static app chrome (nav labels, button text). **Never** unmask user/API data (collection names, group names, author info).
+- **Privacy masking** (`@/lib/privacy`): everything masked by default in Sentry Replay (and in Clarity while the app builds it; release D's F454 (ships in release D; live once that step's deploy is proven) takes Clarity out unless `NEXT_PUBLIC_VIVREAL_APP_TAGS` is `kept`). `{...privacyUnmask}` ONLY on static app chrome (nav labels, button text). **Never** unmask user/API data (collection names, group names, author info).
 - Signed media via `/api/proxy/get-media`. Factory routes via `createProxyHandler()`. `get-media` is ALSO the read-time signer for inline RTE images, the rich-text editor stores S3 keys (`data-media-key`), never a signed `src`, and signs them here at render time (see Rich text editor below).
 
 ## Rich text editor (long text)

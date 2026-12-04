@@ -366,7 +366,7 @@ Main database (`Vivreal`) unless named:
   a new customer site), and each page's `updatedAt` moves only when its content changes (the per-page save guard).
 - Subscriber rows from the checkout tick carry `consentSource: 'checkout'` and `consentRef` (schemas 1.71.0).
 
-## Collections release D adds (read at VR_CMS_API's approved head `d56b47eb`; live with step D2)
+## Collections release D adds (read at VR_CMS_API's approved head `d56b47eb`; pending: ships in release D with step D2; live once that step's deploy is proven)
 
 - `pickup_reminder_settings` (main database, F711): one document per business, `{ _id: '<groupID string>',
   pickupRemindersOn, changedAt, offAt }`, no person stored, read and written through the native collection (no Schemas

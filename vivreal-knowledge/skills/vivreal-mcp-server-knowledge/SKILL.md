@@ -41,7 +41,7 @@ neither is the module list itself. Alongside the tools there are guided **prompt
 
 `/oauth/authorize` sends a signed-out or stale owner to the portal's own `/login`, whose password form goes through VR_Main_API's `/api/user/login` on the portal's app client, so Main's emailed sign-in code applies here too, on the same `/login`, before it returns to Allow access. Approve accepts only an ID token issued to the portal client and signed in recently (`src/auth/middleware.ts`), and each connection refreshes its ID token on the portal client (`src/auth/downstream.ts`). The Cognito broker is retired (`src/auth/broker.ts`) and no route reaches Cognito's hosted pages, so any text that says this server signs people in on Cognito's page is stale. Which other ways into the user pool still accept a password is not written here (`vivreal-infra:vivreal-auth-architecture`, System 3).
 
-## Release D (read at the approved head `319f69d1`; live with step D6, which deploys on its merge to `main`)
+## Release D (read at the approved head `319f69d1`; pending: ships in release D with step D6, which deploys on its merge to `main`; live once that step's deploy is proven)
 
 - **Menus three deep** (F548, F738): the menu tool's `add` takes an optional `inside` (the label or link of the
   menu link to put the new one inside, one level down); a menu goes 3 levels deep and a menu link holds at most 12

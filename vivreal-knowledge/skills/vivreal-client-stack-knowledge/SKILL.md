@@ -134,9 +134,9 @@ VR_Client_API is **SAM** (`sam-template.yaml`) with **one explicit API Gateway e
 - **The business time zone is the site's zone (v7.1, owner 2026-10-20).** `getSiteDetails` serves `siteDetails.values.timezone` as the business zone (`groups.timezone`), falling back to the site's own stored value (`src/shared/siteTimeZone.js`). Both go through `canonicalTimeZone`, the rule VR_Secure_API stores a zone with: a link or another case becomes the canonical IANA name, `UTC` is accepted, a fixed offset is refused. Templates spreads the value into `siteData.timezone`, the zone every renderer date falls back to; a zone a page or section sets still wins on that page.
 - **The calendar feed lists occurrences (v7.1).** `/sites/:siteId/feeds/schedule.ics` emits one event per occurrence of a repeating stop, decided by the renderer's own `readStopTiming`, `stopOccurrences` and `scheduleTimezone` from `@hillbombcreations/site-renderer/bindings` (`src/api/site/feeds/_helpers/feedOccurrences.js`), so the feed and the Schedule page agree by construction. Zone chain (`generateScheduleIcs.js`, `resolveTimezone`): the schedule toolbar's zone, the page labels' zone, the business zone, then UTC. Window: 90 days back, 26 weeks ahead, capped at `MAX_STOP_OCCURRENCES` with upcoming occurrences kept first. A repeating stop's end date means "repeat until that date". One-off stops keep the UID they always had. The feed therefore moves with THIS repo's renderer pin, which need not equal Templates': read both lockfiles before comparing page and feed.
 
-## Release D (VR_Client_API read at the approved head `fbc86e24`; live with step D3)
+## Release D (VR_Client_API read at the approved head `fbc86e24`; pending: ships in release D with step D3; live once that step's deploy is proven)
 
-Written as the state after D3; re-read at `origin/stable` before you act on a row.
+Written as the state after D3 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row.
 - **Purchase by option** (F660, F709, F782): one function, `purchaseOptions(provider, item)`
   (`src/api/site/_helpers/purchaseOptions.js`), names the options a product is bought by for both read tools and the
   purchase, so an agent can name only what it was shown (`names` never comes from `usingVariant.values`). The Site MCP's

@@ -103,7 +103,7 @@ Re-read at `origin/master` before you act on a row. Each rule is held by a commi
 - **Every kit page draws on day one** (F815-K, F820): with every list treated as empty, a page with no words of its own
   fails KC-1 unless it is policy-shaped; a content or credits page keeps one short line from the kit, worded true
   with any mix of photos (no kit needs a visible photo credit; both photo licences need no attribution).
-- **Every product page that can sell stores `addToCart`** (F655, `tests/kit-product-page-sells.test.js`, no kit exempt):
+- **Every product page that can sell stores `addToCart`** (F655, `tests/kit-product-page-sells.test.js`, no kit exempt) (ships in release D; live once that step's deploy is proven):
   the standard product page draws its buy box only when the stored detail list names it.
 - **Resale words are true** (F771, F772): a resale item carries no button label, and the related row's labels are
   the ones DS-24 chose (`tests/kit-resale-items-carry-no-button-label.test.js`, `kit-related-labels-are-true.test.js`).

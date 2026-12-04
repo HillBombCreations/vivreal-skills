@@ -79,7 +79,7 @@ this public repository.
   unroutable placement still Deny, and no error returns an Allow. A 403 on a valid key during Atlas maintenance was a
   cached Deny before this (`vivreal-knowledge:vivreal-client-stack-knowledge`).
 
-## Release D: a sign-in with no last name (COG-1 to COG-8)
+## Release D: a sign-in with no last name (COG-1 to COG-8; Secure's part is live with D1, the rest ships in release D; live once that step's deploy is proven)
 
 Cognito requires `family_name`, so a one-name Google or LinkedIn profile used to be refused at sign-up. VR_OnCall_Webhook's
 stack `vivreal-cognito-names` (read at its approved head `9ee1bf30`, `cloudformation/CLAUDE.md`) serves two more pool keys

@@ -163,9 +163,9 @@ them (`cloudformation/ops-read.yaml`, `ops-write.yaml`; code under `lambda/`).
 - **Walking it**: dispatch `vivreal-product:qa-walker`, whose "Walking the admin app" section covers
   the operator sign-in, the head to name in the matrix, and the fix-forward rule.
 
-## Release D (read at the approved hq head `686415fc`; live with step D12, `deploy/admin-app` fast-forwarded)
+## Release D (read at the approved hq head `686415fc`; pending: ships in release D with step D12, `deploy/admin-app` fast-forwarded; live once that step's deploy is proven)
 
-Written as the state after D12; re-read at `origin/deploy/admin-app` before you act on a row.
+Written as the state after D12 (pending: live once that step's deploy is proven); re-read at `origin/deploy/admin-app` before you act on a row.
 - **Upgrades** (UPG): the Upgrades pages (`src/app/upgrades/`, a page per piece and the audit) read and set Secure's
   `/admin/upgrades` routes through `src/app/api/upgrades/route.ts`. "Send me a test" of an upgrade email is VR-Ops-Write
   W4: `lambda:InvokeFunction` on VR_Main_API's LifecycleScanFunction only (its name from the stack parameter

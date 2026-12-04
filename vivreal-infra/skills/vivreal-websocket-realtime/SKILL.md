@@ -35,7 +35,7 @@ How live updates flow from the backends to the portal. Used for site-deploy prog
 - The portal subscribes to the WebSocket API for server-pushed updates. Example: live deploy progress on the sites flow; and the e2e tests note that collection rows can be seeded **via the WebSocket socket-event path** (`CollectionsScreen` can receive rows over the socket rather than only from the server fetch).
 - WebSocket / real-time infrastructure is listed as an **in-progress** area in the portal, expect partial coverage; not every screen is wired to live events yet.
 
-## The portal's live updates are a state machine (release D, F490; portal at `2d2eb5f1`)
+## The portal's live updates are a state machine (release D, F490; portal at `2d2eb5f1`) (ships in release D; live once that step's deploy is proven)
 
 `src/lib/realtime/liveUpdatesMachine.ts` is a pure transition table (rows T00 to T36, F0) and `src/hooks/use-socket.ts`
 its interpreter. Phases: `IDLE`, `CONNECTING`, `OPEN`, `LIVE`, `RETRYING`, `POLLING`, `UNSEEN`, `OFFLINE`, `NO_SESSION`,

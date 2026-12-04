@@ -77,7 +77,7 @@ Colors/logo/site name/social/contact all come from `siteData`. **Never commit cl
 
 ## Analytics: TWO separate components
 
-- `SiteAnalytics`, the CUSTOMER's third-party tag (`siteData.analytics {provider, trackingId}`), fail-closed ID validation. Since release D (F532) Google Analytics is the only provider that loads: a stored `plausible` or `fathom` loads nothing, and the script policy no longer allows their hosts.
+- `SiteAnalytics`, the CUSTOMER's third-party tag (`siteData.analytics {provider, trackingId}`), fail-closed ID validation. Since release D (F532) (ships in release D; live once that step's deploy is proven), Google Analytics is the only provider that loads: a stored `plausible` or `fathom` loads nothing, and the script policy no longer allows their hosts.
 - `SiteBeacon`, Vivreal's first-party cookieless beacon → `https://collect.vivreal.io/e` (override `NEXT_PUBLIC_ANALYTICS_ENDPOINT`), gated on `SITE_ID` set and ≠ `'preview'` (on by default for deployed sites, NOT gated on `siteData.analytics`).
 
 ## SEO / OG + the demo-safety gate
@@ -123,9 +123,9 @@ Installed from **GitHub Packages** (`.npmrc`: `@hillbombcreations:registry=npm.p
 
 **A Templates or renderer change is validated before it reaches customer sites** (owner rule P-template-validate, vivreal-hq `docs/standards/process.md`, amended by release C lesson L-C-03 and by SAMPLE-SITES, 2026-12-02): a read of each site's composed sections finds the sites that draw a changed part; then a handful of those (about five or six, each changed part covered at least once) render, build and diff at the PR head, plus one unaffected site as a control, and an owner sees the diff report before the promote or publish GO. A change that reaches every site (a Templates batch, say) is sampled the same way: a handful covering each changed part, never every site.
 
-## Release D (read at the approved head `33949488`, renderer pinned at 1.103.5; live with step D13)
+## Release D (read at the approved head `33949488`, renderer pinned at 1.103.5; pending: ships in release D with step D13; live once that step's deploy is proven)
 
-Written as the state after D13; re-read at `origin/stable` before you act on a row.
+Written as the state after D13 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row.
 - **Script policy blocks by default** (F707): `VIVREAL_SCRIPT_POLICY` (`src/lib/scriptPolicy.ts`) takes only `enforce`
   or `report-only` (F766, `SCRIPT_POLICY_VALUES`; the hq flip tool and EventHandler's audit pin the same literal, so a
   value added in one place fails the other two). A host list, not a nonce: ISR pages render with no request.

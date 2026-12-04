@@ -56,7 +56,7 @@ These bite constantly, know them even before opening a reference:
 
 Also: **an empty list infers nothing.** A CMS list field's row shape is inferred from stored data, so an EMPTY list renders the plain-string widget and the structured shape never forms; seed one row.
 
-## Release D (read at its approved heads; the detail is in each repo's knowledge skill)
+## Release D (read at its approved heads; the detail is in each repo's knowledge skill) (ships in release D; live once that step's deploy is proven)
 
 - **Menus nest three deep** (F548, F626, engine 1.103.0): a phone menu draws the third level behind a 44 px Show, and
   Studio opens the branch being edited in its preview (`menuOpenPath`, Studio only; a live page is unchanged).

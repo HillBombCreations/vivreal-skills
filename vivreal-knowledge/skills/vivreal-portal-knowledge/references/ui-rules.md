@@ -31,7 +31,7 @@ read at its approved head `cf76b401` (`release-c/portal` #497) and live since 20
 HELP-1, HELP-3, TITLE-1, SHEET-3; gap G4) and `SearchableSelect`
 (`src/components/UI/searchable-select.tsx`, SEL-3; gap G2). All three files are present at `429e1b00`;
 `sheet-title-row.ts` is not. **Release D**, read at its approved head `2d2eb5f1` (`release-d/portal`,
-live with step D14; re-read at `origin/stable`), adds the field pieces in `src/components/UI/` (F529):
+pending: ships in release D with step D14; re-read at `origin/stable`; live once that step's deploy is proven), adds the field pieces in `src/components/UI/` (F529):
 `Field`, `FieldGroup`, `FieldRow` and `FieldLabel` (`field.tsx`), and `ColorField`, `DateField`,
 `MoneyField`, `SearchField`, `SliderField` and `TimeField`; `PageTypeCard`
 (`src/components/Sites/Studio/PageTypeCard.tsx`, F194); the one Make a copy rule and its words
@@ -185,7 +185,7 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   `Checkbox`, `RadioGroup`, `Switch`, `SegmentedControl`, or a field piece (`ColorField`,
   `TimeField`, `DateField`, `MoneyField`, `SearchField`, `SliderField`, `SearchableSelect`). Never a
   bare `<input>`, `<select>` or `<textarea>`. (UF-049, UF-091, UF-106) Guard:
-  `tests/unit/lint/noNewBareFormControls.test.ts`. Since release D (F529-15) no file has a pending
+  `tests/unit/lint/noNewBareFormControls.test.ts`. Since release D (F529-15) (ships in release D; live once that step's deploy is proven) no file has a pending
   number: any bare control outside its seven named `EXEMPT` controls fails, in any file, and ESLint's
   `no-restricted-syntax` refuses the same JSX in the editor and at commit. Nothing is left to count
   (G8). `noHandBuiltTwins.test.ts`: no `role="switch"` outside `UI/`; its `role="checkbox"` and
@@ -504,5 +504,5 @@ Who measures: `vivreal-site-migrator:component-builder` on its own demo, then `p
 
 **Settled, not missing:** G1, tabs: `SectionSwitcher` is the component, `UI/tabs.tsx` is dead, and
 Campaigns' hand tabs move onto it (TAB-1, TAB-4). G7, the support icon: keep the headphones
-(COPY-4). G8, the bare-control count: nothing is left to count since release D's F529-15 (FORM-1). Which screens froze:
+(COPY-4). G8, the bare-control count: nothing is left to count since release D's F529-15 (FORM-1) (ships in release D; live once that step's deploy is proven). Which screens froze:
 no other is known, so every save path is checked (PERF-4).

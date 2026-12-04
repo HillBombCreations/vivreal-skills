@@ -51,9 +51,9 @@ Since v7 the roster also carries `SubscriberConfirmFunction` and `SubscriberConf
 - **Unsubscribe and bounces move EVERY matching row (v7.2).** `campaignUnsubscribe.js` is an `updateMany` over `{ groupID, 'collectionObj.refID', subscriberEmail }` that skips rows already `unsubscribed` (so a second click keeps the original `unsubscribedAt` the rejoin cooldown reads); it answers `already` when every row was unsubscribed and `not-found` only when there is no row at all. `src/campaignEvents/lambda.js` suppresses bounced and complaining addresses with `updateMany` scoped to the campaign's list and its `groupID`; a campaign whose `groupID` differs from the event's group suppresses nobody and is reported (`campaignEvents.group_mismatch`, plus a Sentry message carrying ids only). The reason: `collection_objects` is shared by every group on a pod, and one list can hold the same address twice, which `sendBatches` mails twice.
 - **Pushes are split by surface (v7).** `notificationConsumer` sends staff (pinned-recipient) types only to subscriptions with `surface: 'admin'` (the admin app's devices) and customer types only to the rest, and logs `no-subscriptions` when a staff push has no admin device (`src/notificationConsumer/lambda.js`; `surface` is declared in `db.js` so `strictQuery` keeps the filter). See `vivreal-infra:vivreal-notifications`.
 
-## Release D (read at the approved head `053d0aba`; live with step D4)
+## Release D (read at the approved head `053d0aba`; pending: ships in release D with step D4; live once that step's deploy is proven)
 
-Written as the state after D4; re-read at `origin/stable` before you act on a row.
+Written as the state after D4 (pending: live once that step's deploy is proven); re-read at `origin/stable` before you act on a row.
 - **Upgrade emails** (UPG-E0 to UPG-E5, read with Secure's control plane): the lifecycle scan sends the day 2 site
   live email (`templates/day2-site-live.js`, E-1, reading the lead's `lastSeenAt`), the held sign-up email
   (`held-signup.js`, E-4) and the plan email after a limit (`plan-after-limit.js`, E-5); the usage nag is parked (E-0,
