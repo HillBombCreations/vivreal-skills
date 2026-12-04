@@ -1111,7 +1111,9 @@ function ruleRoutesResolve(files) {
     }
     // Keywords: routeForWord lowercases the dispatch's first word and never the keyword, and
     // the guard takes that word as letters, digits and hyphens, so a keyword outside that shape
-    // can never match. A keyword twice under one repo value means the second route never wins.
+    // can never match. A keyword twice under one repo value means the second route never wins,
+    // unless every earlier row with it carries requiresAny: such a row drops out when its words
+    // are missing, so the later row still wins then (routes-lib routeForWord).
     const seen = new Map();
     routes.forEach((r, i) => {
       if (!agents.has(r.agent)) {
@@ -1127,11 +1129,12 @@ function ruleRoutesResolve(files) {
           continue;
         }
         const key = `${String(r.repo).toLowerCase()}|${k}`;
-        if (seen.has(key)) {
-          fail('route-keywords', `${rel} route ${i + 1}`, `keyword "${k}" already routes to ${seen.get(key)} in repo "${r.repo}", so this route never wins`);
-        } else {
-          seen.set(key, r.agent);
+        const gated = Array.isArray(r.requiresAny) && r.requiresAny.length > 0;
+        const prior = seen.get(key);
+        if (prior && !prior.allGated) {
+          fail('route-keywords', `${rel} route ${i + 1}`, `keyword "${k}" already routes to ${prior.agent} in repo "${r.repo}" with no requiresAny, so this route never wins`);
         }
+        seen.set(key, { agent: prior ? prior.agent : r.agent, allGated: (prior ? prior.allGated : true) && gated });
       }
     });
   }
@@ -1847,6 +1850,33 @@ function selfTest() {
         routes: [
           { task: 'a', agent: FIXTURE_PLUGIN + ':router-target', keywords: ['fix'], repo: '*' },
           { task: 'b', agent: FIXTURE_PLUGIN + ':router-target', keywords: ['fix'], repo: '*' },
+        ],
+      }),
+      with: [{ path: join(tmp, 'agents', 'router-target.md'), body: '---\nname: router-target\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\n---\n\nbody\n' }],
+    },
+    {
+      // C3-2 P2b: a plain row before a requiresAny row with the same keyword shadows it.
+      rule: 'route-keywords',
+      label: 'route-keywords: a plain row, then a requiresAny row, one keyword in one repo',
+      path: join(tmp, 'routing', 'routes.json'),
+      body: JSON.stringify({
+        routes: [
+          { task: 'a', agent: FIXTURE_PLUGIN + ':router-target', keywords: ['linkedin'], repo: 'Some_Repo' },
+          { task: 'b', agent: FIXTURE_PLUGIN + ':router-target', keywords: ['linkedin'], requiresAny: ['carousel'], repo: 'Some_Repo' },
+        ],
+      }),
+      with: [{ path: join(tmp, 'agents', 'router-target.md'), body: '---\nname: router-target\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\n---\n\nbody\n' }],
+    },
+    {
+      // C3-2 P2b: the split routes.json uses, a requiresAny row first and the plain row last, is legal.
+      rule: 'route-keywords',
+      kind: 'clean',
+      label: 'route-keywords: a requiresAny row, then a plain row, one keyword in one repo',
+      path: join(tmp, 'routing', 'routes.json'),
+      body: JSON.stringify({
+        routes: [
+          { task: 'a', agent: FIXTURE_PLUGIN + ':router-target', keywords: ['linkedin'], requiresAny: ['carousel', 'pdf'], repo: 'Some_Repo' },
+          { task: 'b', agent: FIXTURE_PLUGIN + ':router-target', keywords: ['linkedin'], repo: 'Some_Repo' },
         ],
       }),
       with: [{ path: join(tmp, 'agents', 'router-target.md'), body: '---\nname: router-target\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\n---\n\nbody\n' }],

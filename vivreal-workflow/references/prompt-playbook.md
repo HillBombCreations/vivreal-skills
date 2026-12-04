@@ -183,7 +183,7 @@ goal is a reusable template, not a customer's real content.
 Content work is operated FROM vivreal-hq, its agents working in an hq worktree (`${VIVREAL_REPOS}/_wt/<hq worktree>`; shared-standards, "Path resolution") (the standalone `vivreal-content` repo was
 consolidated into it 2026-08-03 and is now dead source, frozen at that commit), its in-repo
 `content-planner` agent and the specialists it directs (`carousel-editor`, `footage-recorder`,
-`linkedin-editor`, `guide-writer`,
+`guide-writer`,
 `help-page-producer`, `tutorial-maker`) own calendars, drafts, and rendered assets (the tooling
 moved out of the portal 2026-06-25; `content-creator` and its sub-specialists were retired
 2026-08-06). From anywhere else: voice/copy *critique* routes to `marketing-auditor`, and
