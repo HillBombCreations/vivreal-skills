@@ -407,6 +407,14 @@ test('session hook: a set VIVREAL_REPOS suppresses the export; the npm functions
   assert.ok(!reposOnly.lines.some((l) => l.startsWith('export VIVREAL_REPOS')), 'an override was replaced');
 });
 
+// Release D, L-D-03: a token was regenerated after `timeout 60 npm view` failed E401, because the
+// npm function never ran. The doctor line says where the wrapper reaches, with or without an override.
+test('session hook: the doctor line says the token reaches npm only as the command word, never behind timeout (L-D-03)', () => {
+  const reach = /only where npm is the command word itself: behind timeout, env, xargs or bash -c npm runs with no token, so an E401 there proves nothing about the token/;
+  assert.match(runSession(repoDir, {}).stdout, reach);
+  assert.match(runSession(repoDir, { NODE_AUTH_TOKEN: 'set-by-test' }).stdout, reach);
+});
+
 test('session hook outside any Vivreal checkout writes nothing to CLAUDE_ENV_FILE (control)', () => {
   const r = runSession(outside, {});
   assert.equal(r.status, 0);

@@ -56,9 +56,12 @@ function doctorLine(env, resolved, exported) {
   }
   let token;
   const scope = 'install and read commands only, publish gets the write token, others none';
+  // Release D, L-D-03: the functions run only where npm is the command word. A program in front of
+  // it execs the npm binary with no token, and the E401 that follows was read as a dead token.
+  const reach = 'only where npm is the command word itself: behind timeout, env, xargs or bash -c npm runs with no token, so an E401 there proves nothing about the token';
   if (!exported) token = 'MISSING (no CLAUDE_ENV_FILE this session)';
-  else if (env.NODE_AUTH_TOKEN) token = `set (override; ${scope})`;
-  else token = `read-only packages token from AWS per npm call in Bash (${scope})`;
+  else if (env.NODE_AUTH_TOKEN) token = `set (override; ${scope}), ${reach}`;
+  else token = `read-only packages token from AWS per npm call in Bash (${scope}), ${reach}`;
   return `Doctor: VIVREAL_REPOS ${repos}, NODE_AUTH_TOKEN ${token}`;
 }
 

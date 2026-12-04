@@ -111,27 +111,12 @@ Resolve it before reading. Never paste the literal placeholder into a Read or Ba
   node proven first (the vivreal-skills `SETUP.md` WSL step); a long step in a script file;
   `setsid -f`; installs and tests on WSL's own disk (a `git bundle` clone when WSL git cannot read
   the worktree), never on Windows instead.
-- **MSYS path mangling reaches further than the AWS CLI.** The known cases are an `aws` argument
-  that starts with `/` coming back as a bogus `AccessDenied`, and a log group name (`/aws/lambda/...`,
-  `/aws/amplify/...`) turned into a Windows path, so a log read answers "does not exist" or reads
-  nothing (it bit a release B design review and a reviewer again on 2026-11-18). The case that is missed: **MSYS
-  also rewrites a `/` INSIDE a `jq` expression**, and inside a `git show ref:path` argument, so
-  `jq '.a/.b'` and `git show origin/main:file.md` both silently operate on a mangled string.
-  A `git show` mangled this way fails loudly, but a mangled `jq` filter can simply select
-  nothing and print `null`, which reads as "no such value" rather than as an error.
-  **Export `MSYS_NO_PATHCONV=1` for the whole block**, not just for the `aws` line.
-- **`core.autocrlf=true` makes content checks lie.** Git stores LF and checks out CRLF, so a
-  raw-byte hash of a text file never equals its blob, a committed `dist` rebuilds as modified with
-  no content change, and Python text mode rewrites paths on their way into git. Hash the output of
-  `git show <ref>:<path>`, or normalise line ends first; pack from an `autocrlf=false` checkout.
-- **The AWS CLI on Windows** reads a `file://` input as cp1252 unless `AWS_CLI_FILE_ENCODING=UTF-8`
-  is set, and truncated JSON can still parse, so compare an item count with the pagination token
-  before trusting a list.
-- **PowerShell splits an unquoted comma argument.** `--flag=1,2,3` reaches the script as an array,
-  not a string (a hold list once held nothing that way). Quote every argument that carries a comma.
-- **Python on Windows under Git Bash** cannot open a Git Bash `/c/...` path (write the drive form,
-  a letter and a colon, then forward slashes), and `python -` with no stdin waits at a prompt.
-  Always feed it a file or a heredoc.
+- **Windows traps: read [references/windows.md](references/windows.md)** before a Windows step: MSYS
+  path mangling (export `MSYS_NO_PATHCONV=1` for the whole block; it also rewrites a `/` inside a
+  `jq` filter, a `git show ref:path` and a URL path passed to node), `core.autocrlf=true` hashes,
+  the AWS CLI's file encoding, PowerShell splitting a comma argument, Python paths, and **every process
+  you start hides its console** (`windowsHide: true`; PowerShell `-WindowStyle Hidden`), so a walk or
+  a build opens no terminal windows on an owner's screen (release D, L-D-20).
 - **macOS / Linux:** native bash works as-is
 - **Setting env vars:** add to `~/.bashrc`, `~/.zshrc`, or your shell profile. Example: `export VIVREAL_REPOS="$HOME/repos"`
 
@@ -211,12 +196,14 @@ three searches returned three different incomplete answers.
 | About to use the Mongo MCP tools (`mcp__plugin_vivreal-db-explorer_mongodb__*` from the vivreal-db-explorer plugin, or `mcp__mongodb__*` where a project `.mcp.json` declares `mongodb`) | Read the `vivreal-db` skill first, it carries the multi-tenant routing + dbKey/group.key/bucketname rules. Prefer `/db-query` over raw `mcp__mongodb__find`. |
 | `useAuth()` in app layout, hydration, SSR | [references/portal.md](references/portal.md): "Hydration & SSR rules" |
 | Lambda env vars, function names, CloudFormation | [references/aws-infra.md](references/aws-infra.md) + dev docs `05-reference/aws-estate.md` |
-| CSP, cookies, CSRF, security headers | "Security non-negotiables" |
-| Any AWS CLI command (its `--profile`), AWS or Amplify reads (`get-app`, `get-function-configuration`, `get-secret-value`, `ssm get-parameter`), env vars, secrets | "Security non-negotiables" |
-| Any test files, e2e, unit, or backend (writing OR editing) | [references/testing.md](references/testing.md) + "Backend testing conventions" |
+| CSP, cookies, CSRF, security headers | [references/security.md](references/security.md) |
+| Any AWS CLI command (its `--profile`), AWS or Amplify reads (`get-app`, `get-function-configuration`, `get-secret-value`, `ssm get-parameter`), an assumed role, env vars, secrets, a harness that logs requests | [references/security.md](references/security.md) |
+| Any test files, e2e, unit, or backend (writing OR editing) | [references/testing.md](references/testing.md), backends its "Backend testing conventions" |
+| Any change: what else it touches (L-D-13) | "Cross-repo documentation": `npm run docs:impact -- <repo>:<path>` in the kept hq worktree, a map of downstream effects verified at the deploy line |
+| A Windows step, a spawned process, Git Bash path arguments | [references/windows.md](references/windows.md) |
 | Integration manifests (`src/data/manifests/`), portal component patterns, shared sheet/dialog renderers | [references/portal.md](references/portal.md): "Conventions you'll see" + "Default-renderer fallbacks" |
 | Removing cross-repo code (consumer → producer) | "Cross-stack removal ordering" |
-| `package-lock.json`, `npm ci` failing in CI but not locally, peer-dep errors | "Dependencies, lockfiles and the CI runner" |
+| `package-lock.json`, `npm ci` failing in CI but not locally, peer-dep errors, a packages 401 | [references/dependencies.md](references/dependencies.md) |
 | A `wsl` or `wsl.exe` step: a Linux install, test, gate or pack on a Windows machine | [references/wsl.md](references/wsl.md) |
 | Dispatching a deploy workflow, building a change set, or claiming a stack updated | [references/aws-infra.md](references/aws-infra.md): "Reading and verifying a CloudFormation deploy" (the tag read rule first) |
 | Backports, cherry-picks, "did this fix reach `release/*`" | [references/aws-infra.md](references/aws-infra.md): "Proving a fix reached a line" |
@@ -274,88 +261,20 @@ const dbKey = resolvePlacement(group); // throws PlacementMissingError if group.
 - When querying via MCP tools directly, remember: `_id` fields require `{"$oid": "..."}` syntax, `groupID` on tenant objects is a string (not ObjectId), `collectionObj.refID` is a string.
 
 ## Security non-negotiables (OWASP-aware)
-- CSRF: double-submit cookie on all state-changing proxy routes (`src/lib/csrf/`)
-- Rate limiting: `src/proxy.ts` on auth endpoints (10 attempts / 15 min / IP) and the public demo-claim routes (`claim/verify` 30 / `claim/complete` 10 per 15 min per IP)
-- Visitor IP in public edge routes: read `CloudFront-Viewer-Address` (strip the trailing `:port`), fall back to `X-Forwarded-For` only when absent, **never** `x-real-ip` (CloudFront strips it), see `api/proxy/claim/_shared.ts`, `outreach/book/_forward.ts`, `outreach/studio-demo/visit`
-- `src/proxy.ts` short-circuits ALL `/api/proxy/` matcher paths right after rate limiting, the proactive `active_ctx` refresh must never run on a proxy request, because rewriting `active_ctx` mid-flight desyncs the CSRF token (it's `HMAC(CTX_SECRET, 'csrf:' + active_ctx)`). Don't add a proxy POST path to the matcher expecting refresh behavior there, that's the csrf-desync class of bug.
-- HSTS, CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy in `next.config.ts`, don't break them
-- Cookies: `secure: true` forced in production
-- Never log secrets. Never echo JWT contents in errors.
-- **Never read a whole environment map or a whole secret.** Three credential exposures in one
-  night came from exactly that: an ordinary `get-secret-value` or a `get-function-configuration`
-  prints every key at once, into a transcript, for the sake of one value. Ask for the single key
-  (`--query SecretString` piped into a parser that emits one field, `--query
-  'Environment.Variables.THE_ONE_KEY'`), and never widen it "just to see what is in there".
-- **Never print secrets from a routine AWS read.** `aws amplify get-app` / `get-branch` /
-  `list-branches` / `list-apps`, `aws lambda get-function-configuration` / `get-function`,
-  `aws secretsmanager get-secret-value` and `aws ssm get-parameter --with-decryption` all print env
-  or secret VALUES by default. Never run one without a `--query` naming only the fields you need,
-  and never print `environmentVariables` / `Environment.Variables` or Amplify's
-  `basicAuthCredentials` (base64 `user:password`); for a key list ask for names only (`keys(Environment.Variables)`,
-  `keys(app.environmentVariables)`). Every Bash-capable agent in vivreal-principal, vivreal-workflow, vivreal-infra and vivreal-ops
-  carries this as a DON'T.
-- **Never print any part of a secret's value, not even in a format or shape check** (release B,
-  L-B-16). A check that classed an `@` in a password as an email address printed the rest of the
-  password (2026-11-17). A shape check prints only key names and booleans: `typeof`, a length band
-  (`length > 20`), a `startsWith` result, a count; never a slice, a mask with real characters, a
-  regex match group or an error message that quotes the value. The same holds for a page that lists
-  customers or credentials: read it by locator and named fields, never as whole-page text.
-- **AWS commands name the agent profile.** When `VIVREAL_AGENT_PROFILES` is set (`printenv
-  VIVREAL_AGENT_PROFILES` lists profile names, which are not secrets), the agent roles are live:
-  every AWS CLI command names one of those profiles with `--profile <name>`, spelled out, the
-  read-only one (its name ends `-ro`) unless the task writes infrastructure, and never any other
-  profile. Never set, export or unset `AWS_PROFILE` or `AWS_DEFAULT_PROFILE` in a command, and never
-  put credentials in one: each reaches the operator's own administrator access, and the
-  vivreal-infra env guard hook refuses only a `--profile` outside the list, so for those forms this
-  rule is the only net. An `AccessDenied` under an agent profile is the boundary working (it denies
-  the secret-value reads above on purpose): report it, never retry under another profile. While the
-  variable is unset (the roles not yet proven live), commands run as they did before.
-- **Redact on the VALUE, not on the variable name.** A name-based allowlist missed 8 of 18 real
-  leaks here, because the leaking fields were called `to`, `subject`, `admin` and `route`. Also
-  **decode before you judge**: an unsubscribe token was base64 of the email address, so the
-  address passed a redactor that only looked at plaintext. And check that no test is pinning the
-  leak, because one was.
-- **Shell default expansion prints the secret.** `${VAR:-something}` prints the VALUE when the
-  variable is set, and it leaked a live token that way. Use `${VAR:+set}`, or a length plus a
-  short prefix, when you need to know whether a credential is present.
-- Validate redirect URLs against an allowlist (open redirect prevention)
-- Output escape user data, never `dangerouslySetInnerHTML` user content
-- Mongo injection: never pass raw user input as query operator keys
-- **A verified signature proves ORIGIN. It says nothing about WHICH CUSTOMER.** This is the
-  most expensive shape in a multi-tenant webhook receiver, and it looks completely secure.
-  The pattern: one app secret is shared across every installed merchant, the HMAC covers the
-  request BODY, and the receiver picks the tenant from a HEADER that sits outside the signed
-  material. The signature check passes, and the routing decision it appears to have
-  authorised was never signed by anything.
 
-  Ask two separate questions of every signed inbound request:
-
-  1. **Is this really from the provider?** That is what the signature answers.
-  2. **Which of our customers is it about, and is THAT field inside the signed bytes?**
-     If the tenant selector is a header, a query parameter, or anything the signature does
-     not cover, then a (body, signature) pair that is legitimately valid can be replayed
-     against a DIFFERENT tenant by changing the selector, and it will verify.
-
-  What makes it worse rather than better: a per-tenant idempotency ledger. If the replay
-  ledger is keyed inside the tenant database, the same delivery id re-pointed at another
-  tenant finds a fresh ledger and is NOT deduplicated, so the one control that looks like it
-  would stop a replay is scoped so that it cannot.
-
-  Prefer, in order: derive the tenant from SIGNED content; or hold a per-tenant secret so
-  the signature itself is tenant-specific; or key the idempotency ledger globally so a
-  delivery id can be consumed exactly once across the whole fleet. Failing all three, say
-  in the file that tenant selection is unauthenticated, so the next reader does not assume
-  the signature covered it.
-- **A local Turbopack `next build` writes env values, tokens included, into
-  `.next/cache/turbopack/*.sst`.** Never grep or print that cache, and delete it before sharing a
-  tree.
-- **URL guards have two traps.** A host pattern built by joining strings into `new RegExp` loses
-  its backslashes, so a dot matches any character; and `URL.hostname` keeps an IPv6 host's
-  brackets, so a bare `::1` comparison never matches. Escape each joined part, and compare
-  against the bracketed form.
-- **Never string-replace a caller's value into an OAuth URL.** A caller-supplied `{shop}` replaced
-  into an authorize URL once sent `client_id` and `client_secret` to an attacker's host. Validate
-  the host against an allowlist and build the URL with the `URL` API.
+Read [references/security.md](references/security.md) before touching CSP, cookies, CSRF, security
+headers, a webhook receiver, a URL guard or an OAuth URL, and before any AWS CLI command, AWS or
+Amplify read, environment variable or secret. The rules broken most often:
+- **Never print a secret or any part of one** (P-no-secrets), not even in a shape check: no whole
+  environment map or whole secret, and every routine AWS read that can return env or secret values
+  (`aws amplify get-app` / `get-branch` / `list-branches` / `list-apps`, `aws lambda
+  get-function-configuration` / `get-function`, `aws secretsmanager get-secret-value`, `aws ssm
+  get-parameter --with-decryption`) names only the fields it needs with `--query`.
+- **No command prints a credential** (release D, L-D-46): an assumed role's keys go into the
+  environment unechoed; **no test harness lets an error print request headers** (L-D-49).
+- **AWS commands name the agent profile** when `VIVREAL_AGENT_PROFILES` is set.
+- **A verified signature proves origin, not which customer**: the tenant selector must be inside
+  the signed bytes.
 
 ## Code quality non-negotiables
 - No `any` (use `unknown` and narrow)
@@ -385,43 +304,15 @@ Portal-only, moved to [references/portal.md](references/portal.md). Read it ther
 
 ## Dependencies, lockfiles and the CI runner
 
-- **The runner and your machine do not agree about peer dependencies.** CI runs the
-  `node-version` in each repo's own workflow on its deployed line: **node 20 or 22 (npm 10)**
-  until that repo's runtime row ships, then **node 24 (npm 11)** (the nodejs24.x move, plan
-  vivreal-hq `docs/projects/runtime-nodejs24/plan.md` on branch `docs/runtime-nodejs24-plan`);
-  dev machines here run **node 22 (npm 11)**. npm 11 and npm 10 resolve peer
-  dependencies differently, so **a lockfile written by npm 11 can be REFUSED by npm 10**.
-  The consequence that matters: **`npm ci --dry-run` passing locally proves nothing about
-  CI**, because it is npm 11 validating npm 11's own output. Verify against both runner
-  majors instead, because until the runtime close the fleet's CI runs both:
-  ```bash
-  npx -y npm@10 ci --dry-run --ignore-scripts && npx -y npm@11 ci --dry-run --ignore-scripts
-  ```
-  `--ignore-scripts` is required, not optional: `npm ci --dry-run` installs nothing but still runs the root package's `prepare` script (`husky`, or a `tsc` build), which exits 127 on a clean checkout, so without the flag the gate fails for a reason that has nothing to do with the lockfile. The flag does not weaken the check: a `package.json` and lockfile out of sync still exits 1 (`EUSAGE`) under both npm 10 and npm 11.
-  Treat that, not the local run, as the gate before pushing a lockfile change.
-- **`npm install` on Windows writes a lockfile that `npm ci` REFUSES.** It prunes packages
-  that other packages still require (the optional-dependency platform pruning is the usual
-  trigger), producing a lockfile that is self-inconsistent rather than merely
-  platform-specific. `npm install` is happy with it; `npm ci` refuses it outright, so the
-  break lands in CI and in any build that uses `npm ci`. This **nearly took down all six
-  customer site builds** in one session. After any `npm install` on Windows, check the
-  lockfile diff for removed entries, and validate with the dry-run gate above before
-  it leaves the machine.
-- **A bare `npm view @hillbombcreations/<pkg>` against public npm answers a misleading E404.**
-  The packages live on GitHub Packages; query through the scope registry with the token (in an
-  agent's Bash the npm wrapper does this for `view`).
-- **Switching a worktree's branch updates `package.json` and the lockfile, never `node_modules`.**
-  Run `npm ci` after a checkout before trusting any version-mirror test.
-- **A GitHub Actions billing refusal** is a completed, failed job with ZERO steps, whose logs
-  expire. A job that has steps and fails is something else, and no runs at all is evidence of
-  neither.
-- **A suite that runs in one process can outgrow the runner's memory, and a hung test step has no
-  log** (release C, L-C-34). EventHandler's deploy sat 34 minutes in "Test + coverage thresholds" with
-  no log uploaded: one mocha process under c8 peaked at about 7.1 GB on a 7.9 GB runner (fixed by
-  running 4 sequential shards of 3072 MB each, peak 3.4 GB). A repo whose CI suite runs in one process
-  measures its peak memory against the runner when its test count grows (`/usr/bin/time -v` on Linux),
-  and every deploy workflow's test step carries a `timeout-minutes`, so a hang fails instead of holding
-  the deploy.
+Read [references/dependencies.md](references/dependencies.md) before a lockfile change, an `npm ci`
+that fails in CI but not locally, a peer-dependency error or a packages 401. The gate before pushing a
+lockfile change runs both runner majors, because a lockfile npm 11 writes can be refused by npm 10:
+```bash
+npx -y npm@10 ci --dry-run --ignore-scripts && npx -y npm@11 ci --dry-run --ignore-scripts
+```
+Never `npm install` on Windows to move a pin (patch the lockfile entry). A packages 401 is tested with
+`npm` as the command word itself, never behind `timeout`, `env`, `xargs` or `bash -c`, before
+the token is called dead (release D, L-D-03).
 
 ## Testing rules
 Read [references/testing.md](references/testing.md) before writing or editing any test. It carries the test
@@ -498,50 +389,11 @@ wrong or missing in the dev docs goes in your report for `vivreal-workflow:syste
 the document and the deployed ref that disproves it.
 
 ## Industry standards we follow
-When justifying technical decisions, reference these public standards. The reviewer will demand evidence-based justification, and "industry best practice" without a citation does not count.
 
-**Security**
-- OWASP Top 10 (2021): https://owasp.org/Top10/
-- OWASP ASVS (Application Security Verification Standard): https://owasp.org/www-project-application-security-verification-standard/
-- OWASP API Security Top 10: https://owasp.org/API-Security/
-
-**AWS**
-- AWS Well-Architected Framework, Security, Reliability, Performance, Cost, Operational Excellence, Sustainability pillars
-- AWS Lambda best practices: https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html
-- API Gateway WebSocket: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api.html
-- Cognito best practices: https://docs.aws.amazon.com/cognito/latest/developerguide/security-best-practices.html
-- Use the AWS docs MCP server (`mcp__awslabs_aws-documentation-mcp-server__*`, project-scoped: it exists only where the session's project `.mcp.json` declares it, as the portal and VR-MCP-Server do) to fetch up-to-date docs
-
-**Web platform**
-- MDN Web Docs (https://developer.mozilla.org), authoritative source for web platform APIs
-- Web.dev (https://web.dev), Google's perf, PWA, a11y, security guides
-- WCAG 2.2 AA, accessibility standard for all UI work
-- Web Content Accessibility Guidelines: https://www.w3.org/WAI/standards-guidelines/wcag/
-
-**Frameworks**
-- Next.js 16 docs: https://nextjs.org/docs (use Context7 MCP for current version-specific patterns)
-- React 19 docs: https://react.dev (Server Components, hooks, Suspense patterns)
-- TypeScript handbook: https://www.typescriptlang.org/docs/
-
-**Code review and engineering**
-- Google Engineering Practices: https://google.github.io/eng-practices/ (code review standards, CL author guide, reviewer guide)
-- Google Testing Blog: https://testing.googleblog.com/
-
-**Performance and reliability**
-- Core Web Vitals: https://web.dev/vitals/
-- Next.js performance docs: https://nextjs.org/docs/app/building-your-application/optimizing
-- Big-O complexity must be considered for any user-input-driven loop or sort
-
-**MongoDB**
-- MongoDB docs: https://www.mongodb.com/docs/
-- Mongoose docs: https://mongoosejs.com/docs/
-
-**OAuth and identity**
-- OAuth 2.0 RFC 6749 + 6750
-- OAuth 2.1 draft (recommended baseline for new flows)
-- Each provider's OAuth docs (Meta, X, LinkedIn, TikTok, Mailchimp, Shopify), use Context7 MCP
-
-When making a non-trivial decision, the architect/coder MUST cite the relevant standard. The reviewer MUST verify citations exist for non-obvious choices.
+Cite a public standard (OWASP, AWS Well-Architected, MDN, Web.dev, WCAG 2.2 AA, an RFC, Google
+Engineering Practices) for any non-obvious technical decision; "industry best practice" without a
+citation does not count, and the reviewer checks the citation. The list by area, with links, is
+[references/standards-cited.md](references/standards-cited.md).
 
 ## Conventions you'll see and must respect
 
@@ -587,37 +439,10 @@ source first, then this plugin copy), with its evidence and its guard.
 
 ## Backend testing conventions (different from frontend!)
 
-The portal uses **Playwright e2e + e2e/fixtures** (see the spec files in `e2e/` or run `npx playwright test --list` for the current count) plus a Vitest unit layer. Backends are NOT Playwright. Don't confuse them. Every repo now carries ESLint + husky gates, none of this is CI-enforced (no GitHub Actions gate anywhere in this ecosystem); the local hooks are the only thing standing between a bad commit and `main`.
-
-| Layer | Framework | Pattern | Coverage gate |
-|---|---|---|---|
-| Portal frontend | Playwright plus a Vitest unit layer. **Counts belong to `e2e/BASELINE.md` and the filesystem, not to this file.** `npx playwright test --list` is the count; `ls e2e/*.spec.ts` is the spec count | `e2e/**/*.spec.ts` via `e2e/fixtures`; `tests/unit/**` for pure logic | ESLint 0 errors 0 warnings, coverage-map `--strict`, husky pre-commit and pre-push. No PR gate |
-| VR_Main_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | ESLint + coverage-ratchet gate. ⚠️ Tests can send REAL emails, never run the full suite with a prod `.env` |
-| VR_Secure_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | ESLint plus a husky gate with a full-coverage threshold. **Read `.nycrc.json` for the actual thresholds and for whether checking is enabled**, because a coverage script can run with checking switched off |
-| VR_CMS_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | ESLint plus a husky gate. **Read `.nycrc.json` and the `test:coverage` script**: this repo has shipped a coverage command that passed `--check-coverage=false` |
-| VR_Client_API | Mocha + Chai + Sinon | `test/**/*.test.js` | ESLint plus a husky pre-push with a branch-coverage threshold. Read `.nycrc.json` for the number |
-| VR_Client_Auth | Mocha + Chai + Sinon (new test harness added 2026-08) | `test/**/*.test.js` | Test harness + husky gate |
-| VR_Outreach_API | Mocha + Chai + Sinon + NYC | `test/**/*.test.js` | Husky pre-push gate with a coverage threshold. Read `.nycrc.json` for the number |
-
-**Backend test conventions (read each repo's `test/CLAUDE.md` or `test/claude.md` first):**
-- Tests are unit-style with **heavy mocking** via `test/helpers/loadWithMocks.js`
-- Mock DB adapters, AWS SDK clients, sockets, service dependencies
-- **An unstubbed AWS SDK client runs with the machine's real credentials** and can write
-  production. Stub every client, and keep the test guard rule ([references/testing.md](references/testing.md)):
-  fake credentials, and every outbound connection but loopback blocked, in the bootstrap.
-- Endpoint-focused: cover route wiring, handlers, controllers, validators, services
-- Branch coverage required: success path, validation failure, empty response, error branches
-- Run: `npm run test:unit` (no coverage gate, faster) or `npm test` (with NYC 100% gate)
-- `test/test.js` is legacy and NOT in the active glob, don't add tests there
-- **An in-memory MongoDB helper retries a port Windows refuses** (`listen EACCES` inside a reserved port range): [references/in-memory-mongo-ports.md](references/in-memory-mongo-ports.md).
-
-**Backend test commands quick ref:**
-```bash
-# in any backend repo
-npm run test:unit          # Mocha only, fast feedback
-npm test                   # Mocha + NYC coverage gate (CI parity)
-npm test -- --grep "name"  # Run a single test by name
-```
+Backends are Mocha, Chai and Sinon (most with NYC), never Playwright: unit-style tests with heavy
+mocking through `test/helpers/loadWithMocks.js`, every AWS SDK client stubbed (an unstubbed one runs
+with the machine's real credentials and can write production). The per-repo table, the conventions
+and the commands are [references/testing.md](references/testing.md), "Backend testing conventions".
 
 ## Skills available for the workflow
 
@@ -652,28 +477,12 @@ Portal-only, moved to [references/portal.md](references/portal.md). Read it ther
 
 Portal-only, moved to [references/portal.md](references/portal.md). Read it there.
 
-### Bash heredocs decode backslash escapes, even quoted
-The trap that actually bites here is silent, not a syntax error. In the Bash tool a quoted
-heredoc (`<<'EOF'`) still collapses a doubled backslash to a single one, and the target
-language then runs its own escape processing on what is left. A JS character class written
-`[^"'\\s<>)]` arrived as `[^"'\s<>)]` and excluded the LETTER s; a Python `\\b` became a
-backspace byte inside a regex, so a guard matched a control character and passed for the wrong
-reason. Neither failed loudly.
-
-**Fix:** never write a backslash escape in a heredoc. Use the Write tool (it does not decode),
-or build the character in code (`String.fromCharCode(92)`, `chr(92)`), or use bracket forms that
-need no backslash (`[.]`, `[?]`, an explicit character set instead of `\s`). Then read the written
-bytes back. A heredoc whose body holds an apostrophe or a triple-quoted string can also end in
-`unexpected EOF`; the same fix applies.
-
-### JS `String.replace` expands `$` patterns in the new text
-In an edit script, `text.replace(old, next)` with a string `next` turns `$&` into the match,
-`` $` `` into all the text before it, `$'` into all the text after it and `$$` into one `$` (measured
-on node, 2026-11-17; `replaceAll` too, and a regex `old` adds `$1` and `$<name>`). New text holding a
-`$` (a shell line, a price) can duplicate half the file, and the script still exits 0 (release B,
-L-B-13). **Fix:** `text.replace(old, () => next)`, whose return goes in as is, or slice on an
-`indexOf` checked to occur exactly once; then read the bytes back. Python's `re.sub` has the same
-trap with a backslash in its replacement (`\1`, `\g<name>`): pass it a function too.
+### Edit scripts: two silent traps
+- **Never write a backslash escape in a heredoc**, quoted or not: the Bash tool collapses `\\` to one
+  backslash and the target language decodes the rest. Use the Write tool, then read the bytes back.
+- **JS `String.replace` expands `$` patterns in the new text**: pass a function,
+  `text.replace(old, () => next)`. Both traps, with the cases that bit, are in
+  [references/file-writing.md](references/file-writing.md).
 
 ### Subagent file write verification
 Subagents (researcher, architect, etc.) sometimes claim they wrote a file but did NOT actually write it. The coordinator MUST verify every artifact exists after each agent dispatch:

@@ -50,6 +50,7 @@ The rules as a reviewer walks them, one line per entry.
 29. **An enforcement row true only on paper.** A register row says a limit is enforced only when the path the product actually calls runs the gate.
 30. **Output read by its position while a logger can still write.** A test picks a child process's result line by its keys or a marker, never as the first or last line.
 31. **A guard narrowed to one read with no tripwire.** A guard rewritten from "any read counts" to "one read counts" names every way that read can miss and adds a tripwire for each, failing toward the safe side.
+32. **A hide in the server HTML lifted only by a client event** (candidate). Content the server sends is visible at first paint; a fade is lifted by a timer cap as well as by its event, never applies while there is nothing to draw, and is off under reduced motion.
 
 ---
 
@@ -422,3 +423,17 @@ The rules as a reviewer walks them, one line per entry.
 **How to spot it:** A design or diff that replaces a coarse read with a precise one and names one or two refusal paths for it. A new name, path or shape a service can choose freely (a variable name, a secret reference resolved at deploy time) that the precise read keys on.
 
 **Guard shape:** For each way the precise read can miss, a tripwire beside it (for example, every name matching a broad pattern must be classified in exactly one of two lists, and an unclassified one is an error that counts the item); a REFUSE test that plants such an unseen case and asserts it is counted, and a mutation that removes the tripwire and turns that test red.
+
+---
+
+## 32. A hide in the server HTML lifted only by a client event (candidate)
+
+*A candidate from release D (F653, renderer 1.103.0): the internal catalog's entry, with its evidence, comes by a reviewed vivreal-hq PR, and this public form follows it.*
+
+**Rule:** Content the server sends is visible at first paint. A hide written into the server HTML or its stylesheet (a fade-in starting at `opacity: 0`, a hidden class) is lifted by a timer cap (about 2 s) as well as by the client event it waits for, never applies while the element has nothing to draw, and is off under reduced motion.
+
+**Why it hurts:** The page works wherever the script runs and the event fires, so every test with a working browser passes. Where the script is slow, blocked, failing or not yet hydrated, or the event never comes (an image already in the cache, an observer that never sees the element), the content stays invisible: photos that never appear, on the first screen of a live site.
+
+**How to spot it:** `opacity: 0`, `visibility: hidden` or a hiding class in server-rendered markup or CSS, removed only in an `onLoad`, an `IntersectionObserver`, a `useEffect` or a promise callback, with no timeout path. With JavaScript off, the page shows empty boxes where content was sent.
+
+**Guard shape:** A test that renders the server HTML with no client script and asserts the content is visible, or that each hide carries its timer cap; a REFUSE test that plants a hide with no timer and fails; and one JavaScript-off check of a real page before a publish.

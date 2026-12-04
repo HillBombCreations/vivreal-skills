@@ -59,6 +59,16 @@ claude                   # Claude Code's own sign-in
 Never a shared key, and never a token pasted into a chat. Publishing a package needs `write:packages` as well, and
 only on the machine that publishes.
 
+Then point the browser tool's output folder outside every clone, once per machine, so the Playwright MCP never
+writes `.playwright-mcp/` into a checkout (release D, L-D-04; `shared-standards` `references/browser-tool-output.md`).
+Claude Code reads it when it starts, so it takes effect from the next session:
+
+```bash
+# Windows, in PowerShell: [Environment]::SetEnvironmentVariable('PLAYWRIGHT_MCP_OUTPUT_DIR', "$env:TEMP\playwright-mcp", 'User')
+# macOS / Linux, in your shell profile:
+export PLAYWRIGHT_MCP_OUTPUT_DIR="${TMPDIR:-/tmp}/playwright-mcp"
+```
+
 ## 3. Clone hq and open it
 
 ```bash

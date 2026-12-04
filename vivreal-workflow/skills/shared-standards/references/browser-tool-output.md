@@ -13,6 +13,13 @@ Release A found and deleted a stray token copy there.
 - **A file you name is not covered by it.** A screenshot or file saved with an explicit name is
   resolved against the workspace root, so give it an absolute path in the session scratchpad.
 - **Never save a token, a cookie or a session state through the browser tool**, under any name.
+- **When the browser tool will not write outside the session's folder, take the shots with a
+  worktree's own Playwright** (release D, L-D-22): a script in your own work folder that launches
+  Chromium with `--mute-audio` (P-mute-audio) and saves to your scratch folder by absolute path, run
+  from the worktree whose `node_modules` holds Playwright. Never move the session into a repo to make
+  the tool write there.
+- **The setup step sets the variable once per machine** (release D, L-D-04: about 168 files had
+  built up in `.playwright-mcp/` inside an owner's checkout): vivreal-skills `SETUP.md`, step 2.
 
 ## The check, for every agent that drives the browser tool
 
