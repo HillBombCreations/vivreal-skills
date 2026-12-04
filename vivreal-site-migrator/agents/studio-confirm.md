@@ -106,10 +106,11 @@ NEVER run `commands/load.js` from this workflow, that is the production cutover.
    `http://localhost:3000/app/sites/studio?site=preview`, hand-probing `/login`
    or `/sites` 404s and looks like a broken server when it is only a wrong path.
    (The portal's package.json is legacy-named `vivreal-templates`; that does NOT
-   mean you started the wrong dev server.) Blade inputs are BARE `<input>` with
-   no `type` attribute, so `input[type="text"]` matches nothing, target by
-   placeholder/aria-label, or index (in the page-header blade the headline is
-   `input` nth(1)). A no-op toggle will NOT enable Save all; only a real VALUE
+   mean you started the wrong dev server.) Blade inputs are the shared `Input`
+   primitive since release D (F529), drawn with no `type` attribute unless a
+   caller sets one, so `input[type="text"]` matches nothing; target by the label a
+   `Field` ties to its control (`getByLabel`), else placeholder/aria-label, or
+   index (in the page-header blade the headline is `input` nth(1)). A no-op toggle will NOT enable Save all; only a real VALUE
    change will.
 2. **The edit walk**, for each surface class present in the inventory, perform
    ONE real representative edit; after each: Save all → reload the Studio →

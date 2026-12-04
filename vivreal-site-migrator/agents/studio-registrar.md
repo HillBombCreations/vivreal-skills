@@ -125,6 +125,12 @@ preview-shell threading), then prove each in the local Studio harness AFTER Step
   structural deltas, BEFORE any editor walk is scored.
 
 ## Constraints
+
+- **A Studio blade you add follows the owners' release D rules** (`vivreal-knowledge:vivreal-portal-knowledge`
+  `references/ui-rules.md`): its content keeps the side gutter (SHEET-7, L-D-21: 16px on a phone,
+  24px on a computer); each checkbox, radio or switch is centred on its label's first line within
+  2px (FORM-10); a show-or-hide group is Studio's `EditorGroup`, one box with one border, never an
+  outline button inside a bordered, clipped wrapper (FORM-11, L-D-25).
 - **The registration PR must CARRY the portal renderer pin+lockfile bump when it
   references new renderer EXPORTS** (types, components, e.g. `import { UtilityDock }`).
   Forward-registration (below) protects palette/fixture DATA, but a direct import

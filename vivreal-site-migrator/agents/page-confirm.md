@@ -52,9 +52,12 @@ writes: `cd "$VIVREAL_REPOS/_wt/<renderer worktree>" && RENDERER_CONSUMER_ROOTS=
    playbook. Read the handoff STATUS for this template if one exists.
    **Prove WHICH renderer is rendering (relaunch law, 2026-08-20).** Templates pins the
    PUBLISHED renderer; a kit built on an unpublished project branch renders its new
-   surfaces only if that branch's `dist/` + `styles/` are copied over
-   `<Templates>/node_modules/@hillbombcreations/site-renderer` (back up, restore
-   byte-identical after, never `dev-sync`, which also writes the portal). Grep the
+   surfaces only if that branch's `dist/` + `styles/` reach
+   `<Templates>/node_modules/@hillbombcreations/site-renderer`: through `dev-sync` with
+   `RENDERER_CONSUMER_ROOTS` naming only the Templates worktree (release D, L-D-22 (1); without the
+   variable it also writes the portal), or by a copy backed up and restored byte-identical after.
+   Record `dev-status` at the start and the end, and confirm on a hydrated page served by Templates,
+   never a static file. Grep the
    installed `dist/index.js` for a marker literal the branch ships; the `package.json`
    version stamp survives a copy and lies. Say in the report which build rendered.
    **Gate the header on an INTERIOR page, not just home.** `transparent-on-hero` + a
@@ -115,7 +118,13 @@ writes: `cd "$VIVREAL_REPOS/_wt/<renderer worktree>" && RENDERER_CONSUMER_ROOTS=
    need eyes on it.
 6. **Close DEFECTs, then re-run the exact gate that caught them** to prove the fix. Never
    declare a fix done without the green re-run.
-7. **Standing gates before you finish** (playbook §5): `confirm-page.js <slug>` green ·
+7. **The customer-site UI floor is a gate, and a fail is a DEFECT** (release D, L-D-19; playbook
+   5c, UI-F1 to UI-F8): every page of the kit at 320, 360, 390, 768, 1024, 1280 and 1440, scrollbars
+   shown, each check measuring a real instance with a control that fails. That includes **no control
+   row that scrolls sideways or wraps into a tall stack** (L-D-36). A check across sites samples them
+   (SAMPLE-SITES-CONFIRMED, L-D-39): a handful drawing the changed part plus one control, never
+   every live site.
+8. **Standing gates before you finish** (playbook §5): `confirm-page.js <slug>` green ·
    single `<h1>` · zero-trace · renderer + migrator test suites green if you touched source ·
    **NOTHING committed** (leave the tree dirty) · update the handoff STATUS + memory.
 

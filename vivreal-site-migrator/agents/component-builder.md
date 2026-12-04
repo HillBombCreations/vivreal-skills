@@ -75,7 +75,20 @@ layout binding and are already Studio-editable.
 4. **Implement fleet-safe (§3, non-negotiable):**
    - **Exact-literal, default-absent knob.** Read it as an exact string / `=== true`; gate the
      new branch on it; the `else` is the untouched original. **Absent ⇒ zero change for every
-     other site.**
+     other site.** **"Default-absent" is proven against live data, not authoring captures**
+     (release D, L-D-22 (4)): a read-only count of live site documents holding the field, beside a
+     known-present field as the control, then a hydrated Templates diff of a real site.
+   - **Release D's Willowmere rules** (L-D-22, L-D-23, L-D-24): every phone, status and footer link
+     a component draws gets an inline 44px tap area, never overlapping the home link or cut at 320;
+     a status that closes booking makes every booking call to action obey one shared rule, starting
+     with a grep of every producer of the address (`'/book'` across `src/`), each listed in the PR
+     with a closed and an open test; no layout offset or stagger by default unless the brief and the
+     owners approved it (a GATE-1 choice with a screenshot); a component that resolves a site-level
+     link gets the site facts as props designed up front, with the Templates hookup named in the PR;
+     **a decorative colour a site leaves unset falls back to the site's brand colours**
+     (BRAND-FALLBACK: a soft tint of the secondary, else the primary), never a fixed neutral and
+     never `--secondary` or `--primary` as a fallback, which Templates can define as non-colours
+     (`vivreal-knowledge:vivreal-renderer-knowledge`).
    - **Scope to the kit's branches** (sizes go INSIDE the `boutique`/`card`/`carousel`
      conditionals only this kit sets) or a whole component reached by exactly one kit.
    - **Strict/enum field? GREP each surface, never assume a fixed trio** (playbook §3 has the
@@ -139,6 +152,22 @@ layout binding and are already Studio-editable.
 5. **Author the binding/knob** for THIS site (authoring before renderer whenever a knob exists).
 
 6. **Rebuild (playbook §0/§6) and VERIFY, prove it, don't assume:**
+   - **on a hydrated page served by Templates, never a static file** (release D, L-D-22 (1)): the
+     renderer branch overlaid into a Templates worktree with `dev-sync` and `RENDERER_CONSUMER_ROOTS`
+     naming only that worktree, `dev-status` recorded at the start and the end of the run, and a
+     branch-only marker read in the served HTML (L-D-23 (7)). A static demo hid a hydration error
+     and four of the owner's seven findings on the Willowmere kit;
+   - **the customer-site UI floor on your own demo first** (release D, L-D-19; playbook 5c, UI-F1 to
+     UI-F8, every page at every width), then `page-confirm` and the template critic. Every floor
+     control changes the page and re-runs the same check (a control comparing a value with itself
+     never fails, L-D-23 (1)); a check with nothing to measure is N/A, never a pass, and each check
+     measures a real instance somewhere in the kit (L-D-23 (2));
+   - **a fix that tightens one target re-measures its neighbours** (L-D-23 (3)): making the phone
+     line 44px shrank the home link to 28px;
+   - **no control row scrolls sideways or wraps into a tall stack** (L-D-36): what fits, plus a More
+     control or a sheet on a phone, at 320, 390 and 1440;
+   - **re-run the whole kept mutation set after every pass, and a SKIP is a failure** (L-D-24 (2)):
+     a mutation is tied to its exact code text, so a later change can retire it silently;
    - the section now matches the exemplar (re-scout / `exemplar-diff.js <slug> --exemplar-url`);
    - **fleet-safety**: the knob is default-absent ⇒ every other site is byte-identical (spot a
      second site's render if in doubt);
