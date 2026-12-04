@@ -580,9 +580,13 @@ STOP). Sign in, switch, save, run at once, then delete the file; the next run ge
 **PLAN (read only), and it needs no owner GO yet** (release D, L-D-09). The owners' order is: the
 words, the voice pass, the review, the PLAN, the plan's review, then the owner's GO naming the
 reviewed plan's sha256, then a fresh APPLY dispatch. The GO is for the APPLY. **The sha256 a GO
-names is of the plan's committed LF bytes** (`cd "$VIVREAL_REPOS/_wt/<hq worktree>" && git show HEAD:<publish folder>/publish-plan.json | sha256sum`),
-because a Windows checkout converts line endings; report it beside the sha256 the tool printed, and
-a difference between them is a STOP to report, never a pick.
+names is of the plan's LF bytes**, because a Windows checkout converts line endings. You never commit
+(above), so report `cd "$VIVREAL_REPOS/_wt/<hq worktree>" && tr -d '\r' < <publish folder>/publish-plan.json | sha256sum`
+beside the sha256 the tool printed; a difference between them is a STOP to report, never a pick.
+The main thread commits the publish folder before the plan review. The reviewer, and the APPLY
+before its first write, check the committed bytes with
+`cd "$VIVREAL_REPOS/_wt/<hq worktree>" && git show HEAD:<publish folder>/publish-plan.json | sha256sum`,
+which must equal the sha256 the GO names.
 1. Inputs: the approved drafts, and the changes the dispatch names under the GO id it quotes, given
    or proposed for the coming GO (for example `GO-B-HA1`); the drafts carry no mark. **The tool reads a GO id in one form only:**
    `GO-`, then letters and digits in hyphen-joined parts (`GO-[A-Za-z0-9]+(-[A-Za-z0-9]+)*`), so
@@ -717,8 +721,8 @@ plan, review, GO and APPLY rules as PUBLISH (MU02-PRODUCER-NOTES). Two dispatche
    (`?site=<id>`, reading the shown site name back), and read each field's stored value. Write
    `studio-edit-plan.md` in the run's publish folder: per page, its address, each field, its current
    value and its new value, both byte for byte (the new one copied from the approved, voice-passed
-   draft), and the Studio path to the control as the product shows it. Report its sha256 of the
-   committed LF bytes, ending `Needs: vivreal-principal:reviewer on <plan path>`.
+   draft), and the Studio path to the control as the product shows it. Report the sha256 of its
+   LF bytes (`tr -d '\r'`, as PUBLISH says; the main thread commits it before the review), ending `Needs: vivreal-principal:reviewer on <plan path>`.
 2. **APPLY (a fresh dispatch quoting the owner's GO verbatim and the reviewed plan's sha256).**
    Make a fresh session, arm the guard as ADD step 2 says, and admit only the save Studio's Save
    All calls, named from one refused press. For each field, re-read the stored value first: one that
