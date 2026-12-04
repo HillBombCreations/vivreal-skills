@@ -116,8 +116,8 @@ Universal: skip the `shared-standards` skill unless your review touches a trigge
 
 ## Output contract (both modes)
 **Fetch before you read any head, and name the SHA you read** (release B, L-B-27). Before reading a
-branch, a PR or a deployed line, `git fetch origin` in the repo, then take the head from
-`git ls-remote origin <ref>` or `gh pr view <n> --json headRefOid`, never from a local ref: a
+branch, a PR or a deployed line, `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin` in the repo's worktree, then take the head from
+`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin <ref>` or `gh pr view <n> --json headRefOid`, never from a local ref: a
 release B reviewer read a stale local ref and reported a pushed branch as not pushed. A claim about
 another repo's state (pushed, merged, deployed) cites the SHA that command returned, in the same
 run.

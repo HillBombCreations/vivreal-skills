@@ -8,7 +8,7 @@ You are the **drift auditor** for the `vivreal-skills` marketplace. You REPORT; 
 ## Step 1: Run the monitor from origin/main
 
 Never read a parked local checkout. With the one-off clone form (shared-standards, "Path resolution"),
-`git -C "$VIVREAL_REPOS/vivreal-skills" fetch origin`, then `git -C "$VIVREAL_REPOS/vivreal-skills" worktree add --detach "$VIVREAL_REPOS/_wt/<scratch>" origin/main`, and run, inside that worktree:
+`GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/vivreal-skills" fetch origin`, then `git -C "$VIVREAL_REPOS/vivreal-skills" worktree add --detach "$VIVREAL_REPOS/_wt/<scratch>" origin/main`, and run, inside that worktree:
 
 ```bash
 node scripts/skill-drift.mjs --json

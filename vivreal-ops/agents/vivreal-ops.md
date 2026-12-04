@@ -102,7 +102,7 @@ npm run check:atlas --workspace packages/fleet-ops -- --period P7D --slow-by-app
 # Start in the kept hq worktree (shared-standards, Path resolution): nothing runs in a clone.
 hq="$VIVREAL_REPOS/_wt/hq-main"
 cd "$hq" || { echo "make the kept hq worktree first (shared-standards, Path resolution)"; exit 1; }
-git -C "$hq" fetch origin --quiet
+GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C "$hq" fetch origin --quiet
 git -C "$hq" cat-file -e origin/main:packages/fleet-ops/atlas-read/slow-by-app.js && echo present
 tmp="$(mktemp -d)"
 git -C "$hq" archive -o "$tmp/atlas-read.tar" origin/main packages/fleet-ops/atlas-read

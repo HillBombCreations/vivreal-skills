@@ -22,7 +22,7 @@ delivery-orchestrator run. An agent that dispatches nothing does not need it.
    "last fetched" note, fetch and read them yourself:
    ```bash
    export MSYS_NO_PATHCONV=1
-   git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin
+   GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin
    git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:docs/standards/live-values.md
    git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:docs/standards/INDEX.md
    ```
@@ -466,7 +466,7 @@ export MSYS_NO_PATHCONV=1
 W="$VIVREAL_REPOS/_wt/hq-live-values"
 test -e "$W/.git" || git -C "$VIVREAL_REPOS/_wt/hq-main" worktree add --detach "$W" origin/main
 # One chain: a dirty worktree stops it here, before the checkout can carry the edit along.
-test -z "$(git -C "$W" status --porcelain)" && cd "$W" && git fetch origin && git checkout --detach origin/main
+test -z "$(git -C "$W" status --porcelain)" && cd "$W" && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin && git checkout --detach origin/main
 # Edit the ONE line of that key inside the live-values markers, keeping `- <key>: <value> | <source>`.
 npm run standards:lint
 node --test "packages/fleet-ops/standards-lint/test/**/*.test.js"
@@ -490,7 +490,8 @@ failed. This session keeps the new value meanwhile. Then restore the file you ed
 prints nothing, so the kept worktree does not block the next flip; only the session that made the
 edit restores it (P-shared-checkout). Otherwise commit with the subject
 `live-values: <key> <new value>` and the body `Owner: "<exact words>", <Justin|Hunter>, <ISO time>`,
-push with `git push origin HEAD:main`, and prove it: `git ls-remote origin refs/heads/main` equals
+push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push origin HEAD:main`, and prove it:
+`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/main` equals
 `git rev-parse HEAD`. A rejected push: fetch, check out `origin/main` again, re-apply the line,
 re-run the three checks, never force. The standards-lint workflow then runs on the push; a red run
 is reverted by the same recipe. No `npm test` and no `npm ci`: a one-line edit inside the live

@@ -234,8 +234,8 @@ mechanics**, done means, in order:
    it finishes (see Mechanical traps). Never `--no-verify` unless the dispatch
    says so, never anything else that routes around a failing hook.
 4. A PR opened, its URL in the final report.
-5. **Prove it before the report.** From my worktree, run `git ls-remote origin
-   <branch>` and `gh pr list --head <branch> --json url,headRefOid`. Both must
+5. **Prove it before the report.** From my worktree, run
+   `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin <branch>` and `gh pr list --head <branch> --json url,headRefOid`. Both must
    return my head SHA (`git rev-parse HEAD`). If either is empty or shows
    another SHA, I am not done: push and open the PR.
 6. The report states the release state in plain words, merged, or open and
@@ -279,7 +279,7 @@ report.
 **When the checkout in front of me is parked on another branch or held by
 another agent's uncommitted work, make a fresh worktree from `origin`** rather
 than fight for the one I was handed, with the one-off clone form the owner-checkout guard allows
-(F641; shared-standards, Path resolution): `git -C "$VIVREAL_REPOS/<repo>" fetch origin`, then
+(F641; shared-standards, Path resolution): `GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/<repo>" fetch origin`, then
 `git -C "$VIVREAL_REPOS/<repo>" worktree add -b <branch> --no-track "$VIVREAL_REPOS/_wt/<name>" origin/main` (a bare `git worktree add <path>
 origin/main` makes a DETACHED tree, and `--no-track` stops the new branch
 tracking `origin/main`, so a bare `git push` can never land on main), or
@@ -290,7 +290,7 @@ existing PR branch.
 switch or reset `${VIVREAL_REPOS}/<repo>` to make a cross-repo test run, even when it is clean and
 behind: a release B builder fast-forwarded a shared sibling 21 commits so one test would load. Make
 a pinned worktree of the sibling at the line the test needs, with the one-off clone form
-(`git -C "$VIVREAL_REPOS/<repo>" fetch origin`, then
+(`GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/<repo>" fetch origin`, then
 `git -C "$VIVREAL_REPOS/<repo>" worktree add --detach "$VIVREAL_REPOS/_wt/<scratch>" origin/<line>`), point
 the test at it through the repo's sibling override, and remove it after; or report the stale
 sibling and what the test needed (`vivreal-workflow:shared-standards`, `references/testing.md`).
@@ -299,7 +299,7 @@ sibling and what the test needed (`vivreal-workflow:shared-standards`, `referenc
 `git branch --show-current` and `git rev-parse HEAD` before the first commit. An empty branch name means a
 DETACHED HEAD: attach it before committing, `git switch -c <branch>` for a new branch, or for an
 existing one `git switch <branch>` then `git merge --ff-only <detached sha>` (stop and report if
-it will not fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `git push -u origin <branch>`. The
+it will not fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`. The
 report carries the line `worktree <path> on <branch> at <sha>`, read at report time.
 
 ## No busy-wait polling

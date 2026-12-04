@@ -44,13 +44,13 @@ root, the main thread, the one-off clone form and the three fleets below. So eve
 `cd "$VIVREAL_REPOS/_wt/<your worktree>" &&` (or `_ops/<folder>`).
 - **hq paths name a kept hq worktree, never the hq clone.** Reads and hq tools: `${VIVREAL_REPOS}/_wt/hq-main`,
   detached at `origin/main`; a ref read needs no checkout
-  (`git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin && git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:<path>`),
+  (`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin && git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:<path>`),
   and a file read or an hq tool first brings it to `origin/main` when it is clean
   (`cd "$VIVREAL_REPOS/_wt/hq-main" && test -z "$(git status --porcelain)" && git checkout --detach origin/main`);
   a tool that needs packages gets `npm ci` there. Writes (a plan, a release record,
   `docs/projects/<slug>/`, recorded footage) go in the hq worktree your brief names, on its branch,
   written below as `${VIVREAL_REPOS}/_wt/<hq worktree>`. Every hq path in these skills means one of the two.
-- **The one thing a subagent runs in a clone: the one-off form.** `git -C "$VIVREAL_REPOS/<repo>" fetch origin`
+- **The one thing a subagent runs in a clone: the one-off form.** `GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/<repo>" fetch origin`
   <!-- guard-check: skip, a syntax template with placeholders and alternatives; the real one-off form it describes is allowed -->
   and `git -C "$VIVREAL_REPOS/<repo>" worktree add [-b <branch> --no-track | --detach] "$VIVREAL_REPOS/_wt/<name>" <ref>`
   (or a path under `_ops/`). Both touch only the clone's shared `.git`, never the owner's working tree
@@ -166,10 +166,10 @@ agent acts on itself, by ID:
 
 **1. Read the deployed line, not a working tree.** Most checkouts on this machine sit on a
 feature branch, and a stale one will have you describing code no customer has ever run.
-`git fetch origin --prune` first, then quote a ref, both in a worktree of the repo (its kept read
+`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin --prune` first, then quote a ref, both in a worktree of the repo (its kept read
 worktree, `$VIVREAL_REPOS/_wt/<repo>-read`, "Path resolution"), never in the clone. Release-train repos deploy from
 `origin/stable`; merge-to-deploy repos from `origin/main`; **two repos have no `main` at all**
-and answer to `origin/master`. Ask, do not assume: `git ls-remote --symref origin HEAD`.
+and answer to `origin/master`. Ask, do not assume: `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --symref origin HEAD`.
 For the portal in production, read its release JSON endpoint more than once, because one read
 can be served stale from an edge POP.
 

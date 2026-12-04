@@ -81,7 +81,7 @@ others deploy on merge to `main`; at least one deploys from `master`. Before bum
 release-line repository, derive the line that actually deploys:
 
 ```bash
-git ls-remote --heads origin 'release/v*' | sed 's#.*refs/heads/##' | sort -V | tail -1
+GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --heads origin 'release/v*' | sed 's#.*refs/heads/##' | sort -V | tail -1
 ```
 
 The `sed` is load-bearing, without stripping the ref prefix first, `sort -V` sorts on the SHA
@@ -335,14 +335,14 @@ publish stopped on both gates and the owner narrowed them, 2026-11-16).
 
 **Work each consumer in its own worktree on a named branch, and check the branch before every
 first commit.** With the one-off clone form the owner-checkout guard allows (F641):
-`git -C "$VIVREAL_REPOS/<consumer>" fetch origin`, then
+`GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/<consumer>" fetch origin`, then
 `git -C "$VIVREAL_REPOS/<consumer>" worktree add -b <branch> --no-track "$VIVREAL_REPOS/_wt/<name>" origin/main` (a
 bare `git worktree add <path> origin/main` makes a DETACHED tree), or `git -C <path> switch
 <branch>` for an existing PR branch. Print `git branch --show-current` and `git rev-parse HEAD`
 before the first commit in each repository. An empty branch name means a detached HEAD: attach
 it first, `git switch -c <branch>` for a new branch, or `git switch <branch>` then
 `git merge --ff-only <detached sha>` for an existing one (stop and report if it will not
-fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `git push -u origin <branch>`.
+fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`.
 
 ## Verify by what the registry and the lockfile say, not by what a command returned
 

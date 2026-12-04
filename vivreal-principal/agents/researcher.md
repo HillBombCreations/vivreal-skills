@@ -91,9 +91,10 @@ Read CLAUDE.md (mandatory in both modes). Do NOT eager-read the shared-standards
 2. **Form hypotheses**, based on the symptoms, what are the 2-3 most likely causes?
 3. **Gather evidence**, read source code, query Sentry, check MongoDB, inspect CloudFormation. Never skip this.
    **Read a ref, never a working tree.** Local checkouts sit on whatever branch was last used, and a
-   right path on the wrong commit reads exactly like the answer. `git fetch origin` first, prove the
-   tip (`git ls-remote origin refs/heads/<branch>` equals `git rev-parse origin/<branch>`; default
-   branches differ, ask with `git ls-remote --symref origin HEAD`), then read with
+   right path on the wrong commit reads exactly like the answer. In the repo's worktree, fetch first
+   (`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin`), prove the tip
+   (`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/<branch>` equals `git rev-parse origin/<branch>`;
+   default branches differ, ask with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --symref origin HEAD`), then read with
    `git show <ref>:<path>` in the repo's kept read worktree (`$VIVREAL_REPOS/_wt/<repo>-read`, made with the
    one-off clone form in shared-standards "Path resolution"), or from a
    `git -C "$VIVREAL_REPOS/<repo>" worktree add --detach "$VIVREAL_REPOS/_wt/<name>" <ref>` research worktree; never in the clone.

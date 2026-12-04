@@ -580,7 +580,7 @@ const GIT_NETWORK_REFUSE = [
     `cd ${WT} && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C ${CMS} fetch origin`],
   ['GIT_SSH_COMMAND on the one-off form ends it',
     `cd ${WT} && GIT_SSH_COMMAND=evil timeout 300 git -C ${CMS} fetch origin`],
-  ['GIT_SSH_COMMAND on a fetch in the owner checkout itself',
+  ['a fetch in the owner checkout itself is refused whatever its variables (here GIT_SSH_COMMAND)',
     `cd ${OWNER} && GIT_SSH_COMMAND=evil timeout 300 git fetch origin`],
 ];
 for (const [name, command] of GIT_NETWORK_REFUSE) {

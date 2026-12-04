@@ -86,7 +86,7 @@ db.groups.updateOne({ _id: ObjectId('<groupId>'), dbKey: '<old>' },
 # Secure's kept tool worktree at its deployed line: the one-off clone form makes it once
 # (shared-standards, "Path resolution"); everything else runs in the worktree, never the clone.
 W="$VIVREAL_REPOS/_wt/VR_Secure_API-ops"
-git -C "$VIVREAL_REPOS/VR_Secure_API" fetch origin
+GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/VR_Secure_API" fetch origin
 cd "$VIVREAL_REPOS/_wt" && { test -e "$W/.git" || git -C "$VIVREAL_REPOS/VR_Secure_API" worktree add --detach "$W" origin/stable; }
 cd "$W" && test -z "$(git status --porcelain)" && git checkout --detach origin/stable
 cd "$W" && { test -e .env || cp "$VIVREAL_REPOS/VR_Secure_API/.env" .env; } && npm ci
@@ -111,7 +111,7 @@ migration group (`pod_01` `<_id: look up group key vivreal>`, read from the grou
    ```bash
    # Main's kept tool worktree at its deployed line, made the same way as Secure's above
    W="$VIVREAL_REPOS/_wt/VR_Main_API-ops"
-   git -C "$VIVREAL_REPOS/VR_Main_API" fetch origin
+   GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/VR_Main_API" fetch origin
    cd "$VIVREAL_REPOS/_wt" && { test -e "$W/.git" || git -C "$VIVREAL_REPOS/VR_Main_API" worktree add --detach "$W" origin/stable; }
    cd "$W" && test -z "$(git status --porcelain)" && git checkout --detach origin/stable
    cd "$W" && { test -e .env || cp "$VIVREAL_REPOS/VR_Main_API/.env" .env; } && npm ci

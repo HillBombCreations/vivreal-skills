@@ -115,7 +115,7 @@ loop.
 ## Step 3: prove the code that is serving
 
 - **Health SHA.** Secure, CMS, Client, Main, Outreach and the MCP server answer `/health` with the
-  deployed commit in `release`. Compare it with `git ls-remote origin <line>`; read it more than
+  deployed commit in `release`. Compare it with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin <line>` (in a worktree of the repo); read it more than
   once, since an edge can serve a previous answer. The portal's equivalent is `/app/release.json`.
 - **Aliases decide what "the function" means.** Read `AutoPublishAlias` and `DeploymentPreference`
   in the repo's template rather than remembering. Where the gateway invokes a `live` alias, check the

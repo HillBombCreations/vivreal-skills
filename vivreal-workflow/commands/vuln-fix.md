@@ -21,7 +21,7 @@ disable-model-invocation: true
 ## Repo Registry
 
 Every live Vivreal repo, and the line its deployed code comes from. The scan confirms each row
-before trusting it (`git ls-remote --symref origin HEAD`, and the repo's own deploy workflows); a
+before trusting it (`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote --symref origin HEAD` in its read worktree, and the repo's own deploy workflows); a
 row that disagrees with its repo is reported and corrected here, never guessed around. A file a row
 names by path must appear in that repo's manifest list at the deployed SHA (`vuln` scan step 2), or
 the scan STOPs that repo: it is the control that a file kind was not missed.

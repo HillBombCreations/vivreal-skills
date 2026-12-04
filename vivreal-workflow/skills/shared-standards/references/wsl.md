@@ -77,6 +77,7 @@ trap below cost a release step, a false result or a write in an owner's checkout
   1. From Git Bash, bundle the branch into a scratch folder outside every repo:
      `git -C "<the worktree>" bundle create "<scratch>/<name>.bundle" <branch>`.
   2. Clone it on WSL's own disk, one quoted call that changes folder first:
+     <!-- guard-check: skip, a local bundle clone on WSL's own disk, no network -->
      `wsl.exe -e bash -lc 'cd ~ && pwd && git clone -b <branch> "<the bundle as a /mnt/<drive>/... path>" ~/<name>'`.
   3. Prove Linux node there (the call above, with `cd ~/<name>`), then install and test in the
      clone. Edit and commit only in the Windows worktree; after a change, bundle and clone again.

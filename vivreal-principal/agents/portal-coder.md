@@ -48,7 +48,7 @@ real accounts) need a fresh dispatch.
 ### SOLO, the only portal coder working right now
 
 1. **Fresh worktree from `origin/main`, never the main checkout.** With the one-off clone form the
-   owner-checkout guard allows (F641): `git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" fetch origin`, then
+   owner-checkout guard allows (F641): `GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" fetch origin`, then
    `git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" worktree add -b <branch> --no-track "$VIVREAL_REPOS/_wt/pc-<slug>" origin/main` (or the path the dispatcher gives);
    without `-b` the tree is DETACHED. `--no-track` keeps the branch off `origin/main`'s upstream. For an existing PR
    branch, `git -C "$VIVREAL_REPOS/Vivreal_Portal_Mobile" worktree add "$VIVREAL_REPOS/_wt/pc-<slug>" <branch>` (or `git -C <wt> switch <branch>` in a
@@ -90,7 +90,7 @@ real accounts) need a fresh dispatch.
 6. **Make intermediate commits with `--no-verify --only <paths>`, then make ONE final hooked
    push.** The portal's pre-commit runs the full vitest suite, so N commits through it means N
    full runs; only the push needs to carry the real gate, the pre-push is the single full run.
-   Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. Export `VIVREAL_REPOS` in the SAME shell invocation as the push so the hook inherits it, `VIVREAL_REPOS="$VIVREAL_REPOS" git push -u origin <branch>`; when the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value instead. Never `--no-verify` on the push
+   Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. Export `VIVREAL_REPOS` in the SAME shell invocation as the push so the hook inherits it, `VIVREAL_REPOS="$VIVREAL_REPOS" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`; when the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value instead. Never `--no-verify` on the push
    itself unless the dispatch says so, a hook failure is a bug to fix, read what actually
    failed before deciding it is environmental. A batch run overrides this step (Batch runs,
    below): every push is `--no-verify`.
@@ -144,7 +144,7 @@ and the branch is already proven.
   (project-wide, because the 10-10 portal release-head check needs both; this widens the
   10-06 "only its specific tests" rule by exactly those two type checks). Never the full suite,
   the coverage map, the full e2e or `test:smoke`.
-- Commit with `git commit --no-verify --only <paths>` and push with `git push --no-verify`.
+- Commit with `git commit --no-verify --only <paths>` and push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git push --no-verify`.
   This is owner-authorised for FOLLOWUP mode. A hooked commit or push here is a defect: it
   reruns the gate the owner said not to run.
 - Prove each fix with a direct REFUSE test (bad input or bad object, asserting the exact
@@ -243,7 +243,7 @@ with exactly these overrides, and every other SOLO step stands:
   the branch ships without it. So it is one self-contained commit at the tip: nothing after it,
   and nothing on any other branch, may build on what it removes or adds. A later fix that must
   land on that branch goes on its own branch first; if it truly must be on that branch, rebase it
-  BELOW C1 (that rewrite needs `git push --force-with-lease` on that feature branch only, and a
+  BELOW C1 (that rewrite needs a `--force-with-lease` push on that feature branch only, and a
   delta review, since every SHA from there up changes; report both new SHAs). Never on top. Check `git log -1` names the gated commit at report time.
 - **Headless is not silent: every browser launches with `--mute-audio`** (owner rule P-mute-audio). On 2026-11-11 a
   `chrome-headless-shell` from `public-studio-mobile-overflow.spec` played a Studio sample
@@ -460,7 +460,7 @@ you are not done: push, and open the PR in SOLO or INTEGRATE. The report is the 
 `git branch --show-current` and `git rev-parse HEAD` before the first commit. An empty branch name means a
 DETACHED HEAD: attach it before committing, `git switch -c <branch>` for a new branch, or for an
 existing one `git switch <branch>` then `git merge --ff-only <detached sha>` (stop and report if
-it will not fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `git push -u origin <branch>`. The
+it will not fast-forward). Never push `HEAD:<branch>`; push the named branch you are on with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`. The
 report carries the line `worktree <path> on <branch> at <sha>`, read at report time.
 This applies in every mode.
 
