@@ -116,7 +116,7 @@ function worstHeaderFacts(index) {
   block[5] = block[5].slice(0, block[5].length - over);
   assert.equal(block.join('\n').length, 900);
   const live = ['# Live values', '', '<!-- live-values:start -->', ...block, '<!-- live-values:end -->', ''].join('\n');
-  return facts({ repo: 'vivreal-hq', importPresent: false, standardsDiffer: true, fetchAgeHours: null, adviceDir: 'Q:/' + 'p'.repeat(97), live, index });
+  return facts({ repo: 'vivreal-hq', importPresent: false, standardsDiffer: true, fetchAgeHours: null, adviceDir: '/srv/' + 'p'.repeat(95), live, index });
 }
 
 test('ALLOW (RULES-INDEX-PRINT-POST): an index at 8,330 characters prints whole beside the longest header and a full live block', () => {
