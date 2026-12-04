@@ -156,6 +156,26 @@ the portal does: without it Secure refuses the request and files the refusal in 
 issue, so a proof turns into an error report. Never send a deliberately malformed request to
 production; a malformed probe has reopened a resolved issue.
 
+## Before the deploy: every tool the workflow downloads is pinned (release D, L-D-52)
+
+A deploy workflow that downloads "latest" lets a vendor's release stop a deploy. Release D's first
+deploy failed at "Create Sentry release" (exit 127): seven repositories' workflows piped
+`curl -sL https://sentry.io/get-cli/ | bash`, and a new major Sentry CLI release, out ten hours
+before the window, no longer installed `sentry-cli`. Nothing deployed, but every later deploy of that
+release would have failed the same way; the fix forward pinned `SENTRY_CLI_VERSION`.
+- **Every installer a workflow pipes to a shell carries an explicit version**, and so does every
+  action (`uses:` at a version tag or a commit, never a branch) and every package a step installs
+  or runs with `npx` (never `@latest`).
+- **Grep before the first deploy.** For each deploy workflow the release will run, read on the deploy
+  line:
+  `grep -nE 'get-cli|install\.sh|@latest|curl[^|]*\|[[:space:]]*(ba)?sh|uses:[^@]*@(main|master)' .github/workflows/<file>`,
+  and read each hit by hand. One unpinned download is a STOP before the first deploy, fixed forward
+  through its own reviewed PR. The release conductor runs this as its W0 check
+  (`vivreal-workflow:release-conductor`, section 5a).
+- **A rollback runs the rolled-back tree's own workflow.** A pin added after a release is not on the
+  older line, so backport it to every line the release could roll back to before that rollback can
+  run.
+
 ## Before the deploy: a change-set preview that reads true
 
 A preview's rows are only as true as the template it was made from. Build every preview template

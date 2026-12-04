@@ -118,6 +118,14 @@ memory, which dropped a running builder and sent a third agent against a cap of 
 - **Zero running is never a resting state** (L-D-35): a turn that ends with no agent running while
   the release path has a ready step is a slip.
 
+**A STOP lends its slot, and the release engineer comes back in the same turn the STOP clears**
+(release D, L-D-53). While a STOP waits on a fix, its builder and reviewer use the slots. The
+run-record watch (every STOP, NEED, PROVEN and DONE line) and each agent's completion notice are
+what ping the main thread; on that ping it writes CLEAR and dispatches a fresh release engineer in
+the same turn, with no gap between them. Say this plan to the owners at the STOP (who holds the slot
+now, what will ping, and that the release engineer returns in the turn the STOP clears), so a free
+slot never reads as a stalled release.
+
 Read `references/slots.md` before the first dispatch of a session: recounting after a stop, the
 over-cap stop, a slot staying with its piece (and working on it while it waits, L-D-30), the
 five-step slot check (P-release-focus) with the slot held for a walk's fixes, and side work order.
@@ -301,6 +309,14 @@ the first deploy to the last lane's end, no shared lock held across another lane
 dispatches with `HANDOFF` lines, ghost runs listed and watched, an alarm paused only between two
 verifier runs, and no site deleted while its deploy runs.
 
+**W0: every tool a deploy workflow downloads is pinned** (release D, L-D-52). Before D1, grep each
+deploy workflow the run will use, on its deploy line, for an unpinned download (`get-cli`,
+`install.sh`, `@latest`, a `curl` piped to a shell, an action at a branch), with the command in
+`vivreal-infra:vivreal-deploy-proof`, "Before the deploy: every tool the workflow downloads is
+pinned". One hit is a STOP before D1, fixed forward through a reviewed PR. A pin added after a
+release is backported to every line that release could roll back to before that line can roll back,
+because a rollback runs the rolled-back tree's own workflow.
+
 ## 6. Records
 
 - **Every time in a record comes from `date -u` in the same command** (release D, L-D-01, then
@@ -360,6 +376,10 @@ verifier runs, and no site deleted while its deploy runs.
   write after a STOP (a merge, a fix-forward PR, a deploy, a promote) is a FRESH dispatch whose first
   prompt quotes every GO it relies on verbatim (P-go-form), including the GOs of the first
   dispatch; a release engineer declines a write asked for in a resume message, rightly.
+- **A cleared STOP and the fresh release-engineer dispatch are one turn** (release D, L-D-53). When
+  the ping arrives (the run-record watch or a completion notice), the main thread writes CLEAR and
+  makes the fresh dispatch, quoting every GO, in that same turn; section 2 has the slot plan the
+  owners hear at the STOP.
 - **The same holds while it runs** (release B, L-B-24). A GO that widens a RUNNING release
   engineer's timing, scope or proof (a waived gate, a dropped watch) is never sent by message: it
   declines it and stops. Ask it to stop at a safe point (or let it reach one), then make a fresh
