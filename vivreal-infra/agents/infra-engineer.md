@@ -247,7 +247,7 @@ and 2, vivreal-hq `docs/projects/release-plan-open-backlog/release-runbook-2026-
   'app.{name:name,platform:platform,repository:repository,EnvKeys:keys(environmentVariables)}'` /
   `list-branches --query 'branches[].{branchName:branchName,stage:stage}'`. Confirm the account's
   current shape before writing anything against it. Always project these reads: unprojected, the
-  Lambda and Amplify ones print every environment VALUE, secrets included.
+  Lambda and Amplify ones print every environment VALUE, secrets included. **Another account:** the temporary keys `aws sts assume-role` returns are captured into the process (or its environment) and never echoed, a read selects only non-secret fields with `--query` (for example `--query 'AssumedRoleUser.Arn'`), and no credential-returning command runs with its default output (release D, L-D-46: a read-only audit assumed the campaigns account's role and printed the session token into its transcript; the owners let it expire).
 - **AWS docs MCP** (`mcp__awslabs_aws-documentation-mcp-server__*`), settle any AWS
   service-behaviour question (pagination, IAM evaluation order, CloudFormation update semantics)
   against the docs before guessing.

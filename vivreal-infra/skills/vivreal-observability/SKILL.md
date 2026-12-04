@@ -341,6 +341,22 @@ A new Sentry error becomes one staff web push in the admin app (`src/errorPush.j
 ## fleet-ops e2e-local: the guarded local stack
 vivreal-hq `packages/fleet-ops/e2e-local` (`node e2e.js start`) runs the portal, the admin app, Vivreal_Templates, the five APIs and VR-MCP-Server locally from worktrees under `E2E_WT_ROOT` (set it to `$VIVREAL_REPOS/_wt`), each API as `federated-user/local-e2e-<svc>`. Minting those identities needs `sts:GetFederationToken` on your own AWS identity; each scoped policy must fit its 2048-character limit. `run.log` must show the NO-DISPATCH guard holding for every service. Details and ports: that package's `README.md`.
 
+## Release D (read at hq `686415fc` and each repo's approved head)
+
+- **The site cache probe keeps its run history outside CloudWatch** (CW-PROBE-METRICS): each site's points live in ONE
+  DynamoDB item (`vivreal-site-cache-probe-state`, id `history`, `src/history.js`, compare-and-set on `rev`), and
+  CloudWatch gets only the six fleet numbers the alarms read (`Heartbeat`, `Void`, `SitesProbed`, `SitesFailed`,
+  `SitesFailingConsecutively`, `SitesStaleStuckConsecutively`; `FLEET_METRICS` in `src/lambda.js`). No per-site metric.
+- **Absence alarms ship with an actions switch** (F745 in VR_CMS_API, F764 in hq, lesson L-C-27): a
+  `TreatMissingData: breaching` alarm is in ALARM from creation until its first datapoint, so it is created with actions
+  off and flipped after that datapoint; each repo's test fails an unswitched one (`test/unit/f745-absence-alarm-gate.test.js`,
+  `packages/fleet-ops/cloudformation/test/absence-alarm-gate.test.js`). Secure's new first-build alarms start held
+  (`src/alarmVerifier/holdList.js`, F682).
+- **The portal's `stable` branch environment map** (F454, F752): `packages/fleet-ops/portal-branch-map/check.js` reads it
+  before each map write and allows exactly `VIVREAL_SCRIPT_POLICY` (`enforce`), `NEXT_PUBLIC_VIVREAL_APP_TAGS` (F454),
+  `VIVREAL_APP_SCRIPT_POLICY` (F752) and `VIVREAL_APP_SCRIPT_POLICY_HOLD` (only while a named hold stands); exit 0
+  `MAP-CHECK OK`, exit 2 STOP. Read names only, never values.
+
 ## Where the other half of this lives
 
 - **Application errors and traces:** the `vivreal-sentry` plugin. Note in particular that

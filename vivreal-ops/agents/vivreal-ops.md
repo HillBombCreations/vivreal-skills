@@ -64,6 +64,7 @@ If a skill isn't installed, the digest in your report still needs to honor those
   - `aws stepfunctions list-executions` / `describe-execution` / `get-execution-history` for the site-deploy pipeline
   - `aws iam get-role` / `list-attached-role-policies` / `get-role-policy` (least-privilege audit)
   - `aws secretsmanager list-secrets` (names/metadata ONLY, **never** `get-secret-value`)
+  - **Another account:** the temporary keys `aws sts assume-role` returns are captured into the process (or its environment) and never echoed, a read selects only non-secret fields with `--query` (for example `--query 'AssumedRoleUser.Arn'`), and no credential-returning command runs with its default output (release D, L-D-46: a read-only audit assumed the campaigns account's role and printed the session token into its transcript; the owners let it expire).
   - `aws cloudwatch get-metric-statistics` for Throttles/Errors/ConcurrentExecutions/Duration
   - **In Git Bash, `export MSYS_NO_PATHCONV=1` first, for the whole block.** MSYS rewrites any argument
     that starts with `/` into a Windows path, so a log group (`/aws/lambda/...`, `/aws/amplify/...`),

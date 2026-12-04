@@ -53,6 +53,7 @@ in a Lambda environment here, and a single routine read exposed both.
   the key list), and never print `environmentVariables` or `basicAuthCredentials`. The same holds
   for `aws lambda get-function` (`Configuration.Environment.Variables`) and `aws ssm get-parameter
   --with-decryption`.
+- **An assumed role's keys never reach the transcript:** the temporary keys `aws sts assume-role` returns are captured into the process (or its environment) and never echoed, a read selects only non-secret fields with `--query` (for example `--query 'AssumedRoleUser.Arn'`), and no credential-returning command runs with its default output (release D, L-D-46: a read-only audit assumed the campaigns account's role and printed the session token into its transcript; the owners let it expire).
 - **Never widen it "just to see what is in there."** If you genuinely need the key list, ask for the
   keys without the values.
 - **`${VAR:-default}` prints the VALUE when the variable is set**, and leaked a live token exactly

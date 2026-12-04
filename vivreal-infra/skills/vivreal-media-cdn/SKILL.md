@@ -100,6 +100,15 @@ Only through `VR_Secure_API/scripts/purge-closed-group.js` (dry run by default),
   step re-runs the same corpus, so a retry that passes proves nothing about the next run. The fix
   that shipped: vivreal-hq `packages/fleet-ops/front-door-help-redirect/src/corpus.js` (hq #148).
 
+## Video conversion swaps in place (release D, F253; VR_CMS_API at `d56b47eb`)
+
+An uploaded video is converted after the save, not in it: VR_Secure_API writes one job per new video, and VR_CMS_API's
+converter (`src/videoConvert/handler.js`) writes the converted file OVER THE SAME KEY with `PutObject` and `IfMatch` on
+the source ETag, marked `vr-convert-job`, so every saved address stays valid. Then ONE CloudFront invalidation of two
+paths, so the signed media domain stops serving the old bytes. It needs a versioned bucket (no real `VersionId` is
+`not_reversible`, nothing written), and a 403 from S3 is an access fault, never "gone": a role without `s3:ListBucket`
+gets 403 for a missing object too, so a 403 is never read as absence (`src/shared/processMediaFields.js`).
+
 ## Debugging media issues
 
 - **Image 403 on a site** → expired/unsigned URL, or the bucket OAC policy. Check `signCloudFrontUrl` config + the key pair in Secrets Manager.
