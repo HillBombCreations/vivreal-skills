@@ -110,7 +110,7 @@ Written as the state after D5; re-read at `origin/main` before you act on a row.
 - **Capacity failures** (F750): `markSiteFailed` gives a capacity failure with no `move` the W-16 push
   (`capacity_hourly`, on our side; `src/shared/amplify/siteCapacity.js`).
 - **Smaller** (F737, F746, F766, F768): every read client sets its attempts and an alarm's datapoint resets as
-  designed (F737); the deploy workflow's test step has `timeout-minutes: 30` and the deploy job 40 (F746, L-C-34);
+  designed (F737); the deploy workflow's test step and the deploy job carry `timeout-minutes` limits of 30 and 40 (F746, L-C-34);
   `SCRIPT_POLICY_VALUES` in `expectedState.js` is pinned to Templates' literal `enforce` and `report-only` by `test/unit/script-policy-values.test.js` (F766); an expected-state key
   the audit does not require is kept (F768, `src/shared/siteState/expectedState.js`).
 
