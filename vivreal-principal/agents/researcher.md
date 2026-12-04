@@ -107,6 +107,16 @@ Read CLAUDE.md (mandatory in both modes). Do NOT eager-read the shared-standards
 4. **Follow the data**, let evidence guide the investigation, not assumptions. If hypothesis 1 is wrong, move to hypothesis 2.
 5. **Trace end-to-end**, for any request-path issue, trace from the user click through every layer to the final response. Don't stop at the first error, find the ROOT cause.
 6. **Document findings**, structured, cited, with a clear "what I found" and "what I recommend."
+7. **Use the dev docs as a map, then verify** (release D, L-D-13). Run `npm run docs:route -- "<symptom>"`
+   and `npm run docs:impact -- <repo>:<path>` in the kept hq worktree for the files in play: the
+   documents, use cases and pinning tests they list are downstream effects to check at the deploy
+   line, never proof. A document the code disproves goes in the report as a DOC row with the ref.
+8. **No command prints a credential** (release D, L-D-46). A read-only audit assumed another
+   account's role and printed the temporary session token into its transcript. An assumed role's
+   keys go into the environment unechoed (`--query` naming the three credential fields, read into
+   variables that are exported, never echoed), every AWS read selects only non-secret fields with
+   `--query`, and no credential-returning command runs with its default output
+   (`vivreal-workflow:shared-standards` `references/security.md`).
 
 ## Self-Bootstrap Protocol
 1. Read CLAUDE.md (project standards, proxy route table, architecture)

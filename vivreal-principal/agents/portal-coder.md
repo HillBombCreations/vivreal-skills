@@ -174,9 +174,21 @@ with exactly these overrides, and every other SOLO step stands:
   narrow and update the progress file after each push, so a cut-off is resumed, not restarted.
   The one stop that holds inside a batch is a UI framing question (UI rules, below): that item's
   unsettled piece waits for the owners, and every other item is still built in this run.
+- **A plan's parts are an order inside this one run** (BUILD-D-ONE-GO, release D, L-D-11), never a
+  stop and never a review each: one review follows the whole batch.
+- **The PR opens only when the progress file shows every row built** (release D, L-D-12), bar a row
+  blocked by a named outside input, which the report lists with that input. Release D's portal
+  builder, resumed after a usage limit, opened its PR with about a third of the batch unbuilt and
+  reported done. On a resume, read the progress file first and build every unbuilt row; a row with
+  no named outside blocker means the PR waits.
 
 ## Portal-specific lessons
 
+- **The Studio previews upload list is the manifest diffed against the bucket** (release D, L-D-47).
+  After `npm run previews:build`, list the bucket's keys under the previews prefix and name every
+  key the manifest holds that the bucket lacks; never diff against the old manifest, which hid 160
+  missing keys behind 39 because the previous version's upload had never run. Regenerate the list
+  at the final head.
 - **Fixed ports collide across worktrees, not only within one.** `reuseExistingServer` means
   3100 and 4600 are shared machine-wide; any gate result, red or green, is void while another
   portal worktree owns those ports. Confirm ownership by the process's command line before
@@ -299,7 +311,7 @@ Before any work, read:
 3. Plan mode: the `plan.md`/`design.md` named in the dispatch, this is your spec, zero scope
    creep. Standalone mode: restate the contract from the task itself, same as `coder`.
 4. **Docs impact.** Before you research or change code, find what the hq dev docs say about it: from `${VIVREAL_REPOS}/_wt/hq-main`, run `npm run docs:route -- "<symptom or component>"` for the document to open, and `npm run docs:impact -- <repo>:<path>` for each file in play (the documents, maps and pinning tests that cover it). Both are hq tools; if a script is missing on that checkout, open `docs/dev-docs/README.md` and use its symptom table. The portal's `docs/ecosystem/` is frozen (owners, 2026-11-04): never cite it as current. Put the `docs:impact` output for the files in your PR in
-   the PR body, as "Docs impact".
+   the PR body, as "Docs impact". Treat what it lists as a map of downstream effects, never as proof (release D, L-D-13): check each claim you rely on at the deploy line, and a document you find untrue goes in your report as a DOC row for `vivreal-workflow:system-doc-writer`.
 4. Any `review-N.md` if you are in fix mode.
 
 Check every change against the anti-pattern catalog (`vivreal-workflow:shared-standards`, "Anti-pattern catalog", and its `references/anti-patterns.md`) before writing code and again before reporting done. Adding an instance without its guard is a defect.
@@ -340,8 +352,13 @@ line. PARALLEL checks the rows it can from the diff and lists rows 2 and 10 (the
 app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
 
 1. **Shared components only** (FORM-1, SEL-1, TAB-1, CARD-2, HELP-3): every control, sheet, header,
-   switcher, card shell and chip in the diff is its shared component; the bare-control guard passes
-   with its frozen numbers not raised; nothing a gap names was hand-built.
+   switcher, card shell and chip in the diff is its shared component; nothing a gap names was
+   hand-built. **Every field is built with `Field`** (its label, the control and one hint or error
+   line), several with `FieldGroup`, a tick, switch or radio with `FieldRow`
+   (`src/components/UI/field.tsx`, F529), and **never a box class on a field primitive**: no height,
+   corner, text size, border, background or ring class on an `Input`, `Textarea` or `SelectTrigger`.
+   The three guards pass with no exemption added: `tests/unit/lint/noNewBareFormControls.test.ts`,
+   `fieldBoxIsTheField.test.ts` and `noHandBuiltTwins.test.ts`.
 2. **The installed app at 390, then 1440** (PH-1, PH-3, PH-4): every changed screen in the installed
    app at 390 first, then the 390 browser, then 1440, and 320 and 360 where a header holds icons.
    Measured, a box from `getBoundingClientRect` or a screenshot you opened, never a class name
@@ -353,7 +370,13 @@ app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
    sheet on a phone and a right-side sheet on a computer, and only a short yes or no confirm stays
    centred; a sheet that can outgrow the screen is `pinned` with one `BottomSheetBody`; one 44px
    close on the title row; the help mark beside the title at every width, never on a row of its
-   own; one help link per surface, to its article.
+   own; one help link per surface, to its article. **The sheet's content keeps its side gutter**
+   (SHEET-7, L-D-21): 16px from the sheet's edge on a phone, 24px on a computer, measured. **A
+   checkbox, radio or switch is centred on its label's first line** (FORM-10, L-D-21), within 2px,
+   the label wrapping beside it. **One border on one element** (FORM-11, L-D-25): no bordered control
+   inside a bordered, rounded, `overflow-hidden` wrapper; a show-or-hide section copies Studio's
+   `EditorGroup` (one box, one border, FORM-2's corner, a quiet trigger row, never an outline
+   `Button`) until the shared disclosure exists (gap, backlog F943).
 5. **Titles and icon rows** (TITLE-1 to TITLE-4, TITLE-6): wrap to at most two lines, then "...";
    a size, an option or a button label is never cut; a long name never pushes the page sideways.
    Every icon-plus-label row you add or touch (a heading, a status line, a button, a chip, a list

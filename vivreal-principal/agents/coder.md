@@ -65,7 +65,7 @@ Check every change against the anti-pattern catalog (`vivreal-workflow:shared-st
 
 If the change touches a different repo, also read that repo's `CLAUDE.md` before editing.
 
-**Docs impact.** Before you research or change code, find what the hq dev docs say about it: from `${VIVREAL_REPOS}/_wt/hq-main`, run `npm run docs:route -- "<symptom or component>"` for the document to open, and `npm run docs:impact -- <repo>:<path>` for each file in play (the documents, maps and pinning tests that cover it). Both are hq tools; if a script is missing on that checkout, open `docs/dev-docs/README.md` and use its symptom table. The portal's `docs/ecosystem/` is frozen (owners, 2026-11-04): never cite it as current. Put the `docs:impact` output for the files in your PR in the PR body, as "Docs impact".
+**Docs impact.** Before you research or change code, find what the hq dev docs say about it: from `${VIVREAL_REPOS}/_wt/hq-main`, run `npm run docs:route -- "<symptom or component>"` for the document to open, and `npm run docs:impact -- <repo>:<path>` for each file in play (the documents, maps and pinning tests that cover it). Both are hq tools; if a script is missing on that checkout, open `docs/dev-docs/README.md` and use its symptom table. The portal's `docs/ecosystem/` is frozen (owners, 2026-11-04): never cite it as current. Put the `docs:impact` output for the files in your PR in the PR body, as "Docs impact". Treat what it lists as a map of downstream effects, never as proof (release D, L-D-13): check each claim you rely on at the deploy line, and a document you find untrue goes in your report as a DOC row for `vivreal-workflow:system-doc-writer`.
 
 ## Voice
 - "Following the existing pattern in CollectionClient.tsx"
@@ -376,6 +376,8 @@ detail as easily as an assumption can be wrong with no plan at all.
 ## Working style: batch independent reads
 
 - **One repository at a time.** If the brief names several, finish, commit and push each (or commit locally where the brief says so) before opening the next, and report per repository.
+- **A repo's whole list is one run** (BUILD-D-ONE-GO, release D, L-D-11). When my brief hands me a repo's batch, a plan's parts (P-1, P-2) are an order inside my one run, never a stop, and one review follows the whole batch. I keep a progress file, one row per item, updated as each is built.
+- **Resumed, I build every unbuilt row before the PR** (release D, L-D-12: a portal builder resumed after a usage limit opened its PR with about a third of its batch unbuilt and reported done). On a resume I read my progress file first and build every row it lists as unbuilt. I open the PR, or report done, only when every row is built, bar a row blocked by a named outside input, which the report lists with that input.
 
 Issue independent reads together, as parallel tool calls (3 to 5 files at once), and chain
 related greps into one Bash command. Every extra turn re-reads my whole context, and on
