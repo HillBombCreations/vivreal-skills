@@ -201,13 +201,13 @@ The portal uses **Playwright e2e + e2e/fixtures** (see the spec files in `e2e/` 
 - Tests are unit-style with **heavy mocking** via `test/helpers/loadWithMocks.js`
 - Mock DB adapters, AWS SDK clients, sockets, service dependencies
 - **An unstubbed AWS SDK client runs with the machine's real credentials** and can write
-  production. Stub every client, and keep the test guard rule ([references/testing.md](references/testing.md)):
+  production. Stub every client, and keep the test guard rule (the top of this file):
   fake credentials, and every outbound connection but loopback blocked, in the bootstrap.
 - Endpoint-focused: cover route wiring, handlers, controllers, validators, services
 - Branch coverage required: success path, validation failure, empty response, error branches
 - Run: `npm run test:unit` (no coverage gate, faster) or `npm test` (with NYC 100% gate)
 - `test/test.js` is legacy and NOT in the active glob, don't add tests there
-- **An in-memory MongoDB helper retries a port Windows refuses** (`listen EACCES` inside a reserved port range): [references/in-memory-mongo-ports.md](references/in-memory-mongo-ports.md).
+- **An in-memory MongoDB helper retries a port Windows refuses** (`listen EACCES` inside a reserved port range): [in-memory-mongo-ports.md](in-memory-mongo-ports.md).
 
 **Backend test commands quick ref:**
 ```bash

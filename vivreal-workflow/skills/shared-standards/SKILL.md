@@ -198,7 +198,7 @@ three searches returned three different incomplete answers.
 | Lambda env vars, function names, CloudFormation | [references/aws-infra.md](references/aws-infra.md) + dev docs `05-reference/aws-estate.md` |
 | CSP, cookies, CSRF, security headers | [references/security.md](references/security.md) |
 | Any AWS CLI command (its `--profile`), AWS or Amplify reads (`get-app`, `get-function-configuration`, `get-secret-value`, `ssm get-parameter`), an assumed role, env vars, secrets, a harness that logs requests | [references/security.md](references/security.md) |
-| Any test files, e2e, unit, or backend (writing OR editing) | [references/testing.md](references/testing.md), backends its "Backend testing conventions" |
+| Any test files, e2e, unit, or backend (writing OR editing) | [references/testing.md](references/testing.md), backends its "Backend testing conventions"; an in-memory MongoDB refused a port on Windows, [references/in-memory-mongo-ports.md](references/in-memory-mongo-ports.md) |
 | Any change: what else it touches (L-D-13) | "Cross-repo documentation": `npm run docs:impact -- <repo>:<path>` in the kept hq worktree, a map of downstream effects verified at the deploy line |
 | A Windows step, a spawned process, Git Bash path arguments | [references/windows.md](references/windows.md) |
 | Integration manifests (`src/data/manifests/`), portal component patterns, shared sheet/dialog renderers | [references/portal.md](references/portal.md): "Conventions you'll see" + "Default-renderer fallbacks" |

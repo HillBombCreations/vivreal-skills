@@ -4,6 +4,9 @@ The detail behind `release-conductor` section 3. The template every dispatch fil
 `vivreal-workflow/references/dispatch-template.md`; this file holds the rules a brief kept missing.
 Each is a release B, C or D slip; the lesson id names it in that release's `progress.md` Lessons.
 
+Contents, in order: Shape and size; What a brief must say; Plans and their reviews; Packages and
+site checks; Content and help.
+
 ## Shape and size
 
 - **One builder per repo takes the repo's whole list in one dispatch and one run** (BUILD-D-ONE-GO,

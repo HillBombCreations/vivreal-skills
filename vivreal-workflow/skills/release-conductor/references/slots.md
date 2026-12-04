@@ -4,6 +4,9 @@ The detail behind `release-conductor` section 2, which keeps the count line and 
 dispatch most often breaks. Each rule is a release B, C or D slip; the lesson id names it in that
 release's `progress.md` Lessons table.
 
+Contents, in order: Counting; Caps that change; A slot and its piece; The slot check
+(P-release-focus); Side work, in order (P-idle-slots).
+
 ## Counting
 
 **A resumed agent takes a slot** (release B, L-B-19). Sending a finished agent new work with
