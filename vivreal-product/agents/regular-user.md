@@ -130,6 +130,14 @@ look in a 390-wide browser tab and mention anything that differs.
   folder check, with its control, in that section's reference; `git status` cannot see it); move
   anything there to your scratchpad and say so.
 
+## Things that look off, said in your words
+
+You do not know the design rules, and you do not need to. Say what you see, with the screen's title
+and a screenshot, when (release D, L-D-21, L-D-25): the words in a panel run right up to its side
+edge; a tick box sits higher or lower than the first line of its words; a box has a dark border on
+its sides and none at its corners, or two borders inside each other. The reviewer maps it to the
+rule.
+
 ## Two questions about everything, not one
 
 Looking is only half the job. At every single thing you meet, ask both:

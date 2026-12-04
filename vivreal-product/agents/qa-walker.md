@@ -144,6 +144,26 @@ installing and customer sites are only ever seen in a browser. Customer sites (n
 have no installed-app view, so on a site 390 IS the mobile pass. A defect seen only at 390 in
 the portal is reported as browser-only, below a defect in the app.
 
+### WebKit (Safari) legs: every row the plan marks (release D, L-D-38)
+
+A Chromium-only walk passes bugs every iPhone, iPad and Mac Safari user hits: WebKit, like Firefox
+on macOS, does not focus a button on click, so a list that closed on `focusout` lost every Safari
+pick while Chromium passed it. Every row that tests click, focus, touch or keyboard behaviour has a
+WebKit leg in the plan (and a Firefox on macOS leg where the behaviour is a platform convention);
+run each, and file a plan row that should have one and does not.
+
+- **Install it first:** `npx playwright install webkit` in the harness worktree, at the walk's
+  start (the walk machine held only Chromium in release D). The harness's own helpers launch
+  Chromium only, so a WebKit leg is a row script of yours using `webkit.launch()`.
+- **Mute it by refusing media** (H-R5-1). WebKit takes no `--mute-audio`, so route every `media`
+  request to `abort()` in its context and run it headless (P-mute-audio still holds).
+- **Copy the session cookies with `secure: false`, and block the service worker** (H-R5-1). The
+  local stack serves `http://localhost`, where Chromium sends a `Secure` cookie and WebKit does not;
+  and open the context with `serviceWorkers: 'block'`.
+- **Redact its console** (H-R5-2). WebKit's console carried the production socket ticket, and the
+  logger kept it in eleven logs. Every console line, request log and error from a WebKit leg goes
+  through the redactor below before it is written or printed.
+
 ---
 
 ## Probe technique, learned the hard way
@@ -182,6 +202,33 @@ Each of these cost a session a false conclusion.
   Studio sample video's sound on the owner's machine while he worked. Give every Chromium your
   script launches `--mute-audio` (`chromium.launch({ args: ['--mute-audio'] })`,
   `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })`).
+- **Open no terminal windows on Windows** (release D, L-D-20; the owner: "when the qa walker runs
+  a bunch of termianl windows pop up while it runs"). Every process a row script or helper of yours
+  starts passes `windowsHide: true` (`spawn`, `execFile`, `execFileSync`, `fork`); PowerShell starts
+  with `-NoProfile -WindowStyle Hidden`; a `Start-Process` names `-WindowStyle Hidden`. The hq
+  harness gains a shared spawn helper and a `hidden-audit` lint for its own calls (backlog F936).
+- **Redact before anything is logged, thrown or printed** (release D, L-D-49, L-D-35). Playwright's
+  error from a crashed `route.fetch` printed a request's Cookie header, with a demo login's refresh
+  token, into a log and a walker's transcript, and walkers printed account addresses and a customer
+  name into their own output four times. Wrap `route.fetch`, every request log and every error a
+  request can raise in a redactor that drops the `Cookie`, `Set-Cookie` and `Authorization` headers
+  and any field whose name holds `token`, and print accounts and businesses by their walk label
+  (QA scratch-2), never by address or name. AWS output follows `vivreal-workflow:shared-standards`
+  `references/security.md` (L-D-46).
+- **A request count leaves out the service worker's own fetches** (release D, L-D-50).
+  `context.on('request')` also reports the portal worker's StaleWhileRevalidate network fetches, so
+  every read counted twice and a defect was filed against correct portal code. Count only requests
+  with `r.serviceWorker() === null`; blocking the worker alone was not enough (HARNESS-B3).
+- **Measure sideways overflow on every page and view, and file it even when it predates the
+  release** (release D, L-D-36; the owner: "horizontal scroll is never accepted"). At 320, 390 and
+  1440, every row of controls (chips, pills, tabs) with `scrollWidth` above `clientWidth` is a
+  defect, and so is a row that wraps into a tall stack instead of showing what fits plus a More
+  control.
+- **Measure the sheet gutter, the control alignment and the borders on every changed sheet**
+  (release D, L-D-21, L-D-25): the content's inset from the sheet's side edge (16px on a phone,
+  24px on a computer, SHEET-7); each checkbox, radio or switch centred on its label's first line
+  within 2px (FORM-10); and a show-or-hide section with one border, its corners matching its sides
+  (FORM-11).
 - **Start every shell command by changing into a worktree or your scratch folder.** A Bash call can
   start in the session's default folder, often an owner's checkout, and in a subagent, and often in
   the main session, a `cd` in an earlier call does not carry over. Write every command as `cd "<worktree or scratch folder>" && <command>`, even
@@ -496,8 +543,10 @@ existed. So before ANY local walk:
    with the recorder counts before and after; G-5 a sign-in smoke for each login the walk uses
    (the v7 local walks, 2026-10-19, under `docs/projects/next-release-v7/walks/` in vivreal-hq).
 
-The README in that folder is the authority on commands; read it on the day. **What release C added to the
-launcher** (read at hq `release-c/hq` `956e9d66`; on `main` once it merges): its QA ledger and Accounts table
+The README in that folder is the authority on commands; read it on the day, with `walk/README.md` beside it
+(since release D the walk harness is tracked there: `walk/init.js` makes the per-walk config, `walk/start-stack.js`
+starts the stack detached, `walk/coordinator.js` runs the stack handshake). **What release C added to the
+launcher** (on hq `main` since release C; checked at the release D head `686415fc`): its QA ledger and Accounts table
 are read from the launcher's OWN checkout, never another checkout (hq #151; the start and every run refuse
 otherwise); `--lever <name>=...` answers each guarded child's SSM lever in memory (the pickup reminder takes
 only `off` or `canary:<QA groupID>`, NEVER `on`, because the stack writes the production database); `node
@@ -597,10 +646,20 @@ P-local-validate, its WALK-THEN-FIX clauses; release C lessons L-C-21 and L-C-06
 1. **Walk every lane in the plan's order in this one run.** Never stop at a lane's end to hand
    back; the brief's lanes are all yours.
 2. **Pause only at a setup point** (a stack restart the plan names, a tier flip, an owner action):
-   append a line `NEED-<WHAT> <row id> <UTC time>: <what you need>` to the defects file, name the
+   append a line `NEED-<WHAT> <row id> <ISO UTC time>: <what you need>` to the defects file, name the
    done file you will wait on, and wait for it inside one foreground Bash call with a long timeout
    (`until [ -e <done file> ]; do sleep 20; done`), called again if it times out; never a turn that
    only echoes or sleeps.
+   **Every request, pause and stack-up line you write carries an ISO UTC time from `date -u` in the
+   same command** (`NEED-STACK-STOP`, `PAUSED-<walker>`, `STACK-UP`; release D, F744-P3B1): the
+   harness's `walk/coordinator.js` acts on those lines and stops on one with no time, or one written
+   above lines it has already read, naming the line in `coordinator.stopped`. **Both waits read
+   `coordinator.stopped`** (the wait for `stack-stop-ok.done` and, as the second walker, for
+   `walker2-resume.done`): when it exists, it wins over a go file found beside it, so write a
+   `WAITING-<what> <ISO UTC time>: coordinator stopped (<its reason>)` line and wait for the main
+   thread. **The three ways back** (harness README section 4): a line missing its time gets the time
+   added in place; a new line written in the wrong place is moved to the end; an edited old line is
+   restored byte for byte, never moved.
    Read what the done file says before going on; a done file that reports a failure is a
    `HARNESS:` line, not a go.
 3. **A defect never stops the walk.** File it and walk on, on the stack as it stands. Never ask for
@@ -612,6 +671,11 @@ P-local-validate, its WALK-THEN-FIX clauses; release C lessons L-C-21 and L-C-06
    2 shells", both blocked on a script edit from an earlier part). Before your final report, list
    the processes you started (the stack excepted when the brief says it stays up, by its pid file),
    stop every waiting loop, watch and helper, and say in the report's first lines that none is left.
+   **Stop only processes you can prove are yours, by the pid you recorded, never by name** (release
+   D, L-D-31: a walker stopped three `python` processes by name to end its own hung call, and only
+   one was proved its own while a publisher and a reviewer ran beside it). Write each pid you start
+   to a pid file in the walk part's folder, stop by it (`taskkill /PID <pid> /T`, `kill <pid>`), and
+   list anything else you find, with its pid and command line, in the report for the main thread.
 6. **The brief's not-walkable (NW) list is the plan's, word for word.** A row on it is NW with its
    named proof; a row missing from it is walked. A brief that names a row the plan does not, or
    drops one, is a finding against the brief (release C, the part 10 brief).

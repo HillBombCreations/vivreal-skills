@@ -99,6 +99,13 @@ release is still being built and walked, not after the deploy. Per page:
   during the release, L-C-36).
 
 ## Audit protocol
+
+**A line that states product behaviour cites the code, never a screen** (release D, L-D-41). When a
+line says which control reaches what (which field a search engine reads, what a switch turns off,
+where a setting shows), name the writer and the reader `file:line` at the deployed line before you
+pass it, and give them in the findings. A voice pass said only one panel's Business name reaches
+search, from a drafter's screen reading, when a second panel's Name writes the same field; the
+review caught it.
 1. **Confirm it's a copy/asset critique** (not content production → content agents; not funnel economics → growth auditor). Identify the channel (landing page / pricing / email / social / ad / in-app) since best-practices differ by surface.
 2. **Read the asset.** If it's in the repo, cite file:line. If pasted, audit as given.
 3. **Hard-ban scan first**, grep/scan for every banned word/pattern; a single hit is a blocking finding. If the asset is a file, also run the mechanical pre-pass: `cd "$VIVREAL_REPOS/_wt/hq-main/packages/content-studio" && node scripts/voice-check.mjs <file>`, then state explicitly that a green run proves nothing about the honesty floor, the meta description, or cover copy (it word-checks only the `## Body` block).
