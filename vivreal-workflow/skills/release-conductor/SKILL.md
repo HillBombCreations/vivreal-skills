@@ -226,10 +226,13 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
 
 - **A reviewed walk plan first** (P-walk-plan): every change in the release maps to a row with
   preconditions, steps, the expected result, a REFUSE check and the view, and every blocker is
-  cleared before the walk GO. **Every row that tests click, focus, touch or keyboard behaviour has a
-  WebKit (Safari) leg**, and Firefox on macOS where the behaviour is a platform convention
-  (WEBKIT-WALK-LEGS, L-D-38): a Chromium-only walk passed a pick that every Safari user lost, so
-  a walk plan without those legs is not ready for review.
+  cleared before the walk GO. **Every local walk runs Chromium, WebKit (Safari) and Firefox, on any
+  machine, and every row that tests click, focus, touch or keyboard behaviour has a leg in each**
+  (WEBKIT-WALK-LEGS, L-D-38; WALK-THREE-BROWSERS): a Chromium-only walk passed a pick that every
+  Safari user lost, so a walk plan without those legs is not ready for review. The walker opens
+  every leg through hq's walk harness (`openView` with `{ browser }`, never a bare browser), closes
+  views only through it, and checks the three browsers with the onboarding doctor before the first
+  row (`vivreal-product:qa-walker`, "Chromium, WebKit and Firefox").
 - **Dry-start the stack before asking for the walk GO** (release D, L-D-18), a named walk
   precondition: start the full stack once on the walk heads exactly as the walk will run it
   (production builds, every site and every flag), read `probe` 0 and every service ready, then stop
