@@ -125,11 +125,12 @@ the portal's blue status-bar scrim has zero height. It is live (portal `origin/s
 the top of the installed-app view is a DEFECT to report, with the screenshot. Launch with
 `statusBar: 'black-translucent'` only to reproduce an old build.
 
-- Open it from `vivreal-hq`: call `launchPwaDevice({ url, storageStatePath })` from
-  `packages/content-studio/src/pwa-device.ts` in your walk script (default iPhone 390x797,
-  insets 0/34; pass `device: { width, height }` for another size), or run
-  `npm run pwa:open -- --url <url>` for a window to look at. It signs in with the capture
-  fleet's saved session and is headed by necessity (headless never reports standalone).
+- **In a local walk, open it only through the harness:** `openView('pwa', logFile, { profile })`
+  (Chromium only; default iPhone 390x797, insets 0/34; pass `width` and `height` for another size),
+  which arms the write guard on its context. Never call `launchPwaDevice` from
+  `packages/content-studio/src/pwa-device.ts` directly in a walk, and never use `npm run pwa:open`
+  there: neither has a write guard. Those two are for work outside the harness only (a capture, a
+  window to look at). The view is headed by necessity (headless never reports standalone).
 - **Run `assertStandalone()` on the page before every PWA screenshot.** It throws when the
   window fell back to a browser view or is not the requested size and insets. A PWA finding
   with no passing `assertStandalone()` on that page is not a finding. If it cannot pass, say
@@ -170,8 +171,9 @@ worktree is the authority on the day).
   On a FAIL naming missing browsers, run the command it prints, `cd "<that checkout>" && npx
   playwright install <missing>` (the same on Windows and macOS), then the doctor again until the line
   passes. The checkout is a worktree under `${VIVREAL_REPOS}/_wt/`, never an owner's clone. A FAIL
-  saying Playwright does not load is a `HARNESS:` line, fixed by the walk's own install steps (walk
-  README section 2), never by an `npm ci` on Windows.
+  saying Playwright does not load prints an `npm ci` fix: on Windows ignore that fix (the walk README,
+  section 2, runs no `npm ci` on Windows); it is a `HARNESS:` line, fixed by the walk's own install
+  steps in that section.
 - **Open every view through the harness, never a bare browser.** A WebKit or Firefox leg is
   `openView(kind, logFile, { browser: 'webkit' })` or `{ browser: 'firefox' }` beside the Chromium
   view (the default), from the walk folder's `harness.mts`. Each comes from the tools checkout's
@@ -196,8 +198,11 @@ worktree is the authority on the day).
   from any leg goes through the redactor below first.
 - **What differs by browser is not a defect by itself.** Firefox at 390 has touch but no phone
   viewport (Playwright has no `isMobile` for Firefox), so read its 390 layout as a narrow window, not
-  a phone. On `http://localhost` WebKit sends no `Secure` cookie (H-R5-1), so a WebKit view that
-  lands signed out after `signIn` is a `HARNESS:` line, not a product defect. A finding seen in one
+  a phone. On `http://localhost` WebKit sends no `Secure` cookie (H-R5-1). The harness copies no
+  cookies (hq `ae27aeb8`, `walk/`: no `addCookies` or `secure: false` anywhere; each view signs in
+  itself with `signIn`), so release D's fix still applies to you: any cookie you copy into a WebKit
+  view's context (`view.context.addCookies`) is copied with `secure: false`. A WebKit view that lands
+  signed out after `signIn` is a `HARNESS:` line, not a product defect. A finding seen in one
   browser names that browser.
 
 ---
@@ -236,9 +241,9 @@ Each of these cost a session a false conclusion.
   (P-walk-plan), never on the day.
 - **Launch every browser muted.** Headless is not silent: on 2026-11-11 a test browser played a
   Studio sample video's sound on the owner's machine while he worked. A walk's views come muted from
-  `openView` in all three browsers (above); any other Chromium your script launches gets
-  `--mute-audio` (the harness's `launchMuted`, `launchPwaDevice({ ..., extraArgs: ['--mute-audio']
-  })`).
+  `openView` in all three browsers, the installed-app view included (above); any other Chromium
+  your script launches outside a view comes from the harness's `launchMuted`, which adds
+  `--mute-audio`.
 - **Open no terminal windows on Windows** (release D, L-D-20; the owner: "when the qa walker runs
   a bunch of termianl windows pop up while it runs"). Every process a row script or helper of yours
   starts passes `windowsHide: true` (`spawn`, `execFile`, `execFileSync`, `fork`); PowerShell starts

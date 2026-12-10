@@ -34,8 +34,9 @@ whatever the group is a harness backlog row, not yet true.
 
 ## 1. Guard the browser context, not the page
 
-- **Launch every browser with `--mute-audio`**, headed or headless (`chromium.launch({ args:
-  ['--mute-audio'] })`, `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })`). Headless is not
+- **Launch every Chromium with `--mute-audio`**, headed or headless (`chromium.launch({ args:
+  ['--mute-audio'] })`, `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })` outside a QA walk;
+  in a QA walk the harness's `openView` and `launchMuted` add it). Headless is not
   silent: on 2026-11-11 a test browser played a Studio sample video's sound on the owner's machine
   while he worked. Only a take that records sound on purpose leaves it off.
 - **A QA walk runs Chromium, WebKit and Firefox, all through hq's walk harness** (P-walk-plan,
