@@ -34,17 +34,27 @@ whatever the group is a harness backlog row, not yet true.
 
 ## 1. Guard the browser context, not the page
 
-- **Launch every browser with `--mute-audio`**, headed or headless (`chromium.launch({ args:
-  ['--mute-audio'] })`, `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })`). Headless is not
+- **Launch every Chromium with `--mute-audio`**, headed or headless (`chromium.launch({ args:
+  ['--mute-audio'] })`, `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })` outside a QA walk;
+  in a QA walk the harness's `openView` and `launchMuted` add it). Headless is not
   silent: on 2026-11-11 a test browser played a Studio sample video's sound on the owner's machine
   while he worked. Only a take that records sound on purpose leaves it off.
-- **WebKit (Safari) legs** (release D, L-D-38; a walk plan gives one to every row that tests click,
-  focus, touch or keyboard behaviour). Install it with `npx playwright install webkit`. WebKit takes
-  no `--mute-audio`: route every `media` request to `abort()` and run it headless (H-R5-1). Copy the
-  session cookies into its context with `secure: false` (the local stack serves `http://localhost`,
-  where WebKit, unlike Chromium, sends no `Secure` cookie), and open the context with
-  `serviceWorkers: 'block'` (H-R5-1). Its console carried a production socket ticket, so every
-  console line goes through the redactor below before it is written (H-R5-2).
+- **A QA walk runs Chromium, WebKit and Firefox, all through hq's walk harness** (P-walk-plan,
+  WALK-THREE-BROWSERS; release D, L-D-38): every row that tests click, focus, touch or keyboard
+  behaviour has a leg in each. Open each view with `openView(kind, logFile, { browser })` (`'webkit'`,
+  `'firefox'`, default Chromium; the installed-app view is Chromium only), which arms this section's
+  guard on the context before the row gets a page, blocks service workers in WebKit and Firefox, and
+  mutes each browser its own way. Never launch a walk browser by hand: it has no guard. Check the
+  three on the walk machine first with the hq onboarding doctor's `walk browsers` line, run in the
+  checkout the walk loads its tools from; it prints the `npx playwright install <missing>` command to
+  run there and installs nothing (`vivreal-product:qa-walker`, "Chromium, WebKit and Firefox").
+  WebKit's console carried a production socket ticket, so every console line goes through the
+  redactor below before it is written (H-R5-2).
+- **Close a walk view only with `view.close()`**: it takes the context offline before closing it,
+  because closing fires the page's `pagehide` handlers and the portal sends real deletes from them
+  with `keepalive`, past the guard. Never `page.close()`, `context.close()` or `browser.close()` a walk
+  view, and open no second page in it: one page closed inside a guarded context sends those writes
+  in all three browsers, and a navigation away does in Chromium (both known, on the backlog).
 - **Redact before anything is logged or thrown** (release D, L-D-49). A crashed `route.fetch` let
   Playwright's error print a request's Cookie header, with a demo login's refresh token, into a log
   and a transcript; the owners signed every session of that login out. Wrap `route.fetch`, request

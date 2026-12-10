@@ -103,11 +103,13 @@ at one view is half a finding, and the views disagree constantly: nav collapses 
 rails stack above content, tables scroll, the app adds a home-indicator inset at the bottom,
 and at least one panel per release renders in one view and not another.
 
-Name screenshots `<area>-<step>-<view>.png` (`pwa`, `1440`, `390`) so a reviewer can diff them
+Name screenshots `<area>-<step>-<view>.png` (`pwa`, `1440`, `390`; a WebKit or Firefox view is
+`1440-webkit`, `390-firefox` and so on, the name the harness gives it) so a reviewer can diff them
 side by side without opening a manifest.
 
 Order that wastes least time: walk the whole matrix at 1440, then in the PWA, then the 390
-browser check. Resizing mid-flow re-renders and costs you the state you just built.
+browser check, each in Chromium, with every row's WebKit and Firefox legs (below) walked in their
+own views. Resizing mid-flow re-renders and costs you the state you just built.
 
 ### The primary mobile pass: PWA (installed app), portal surfaces
 
@@ -123,11 +125,12 @@ the portal's blue status-bar scrim has zero height. It is live (portal `origin/s
 the top of the installed-app view is a DEFECT to report, with the screenshot. Launch with
 `statusBar: 'black-translucent'` only to reproduce an old build.
 
-- Open it from `vivreal-hq`: call `launchPwaDevice({ url, storageStatePath })` from
-  `packages/content-studio/src/pwa-device.ts` in your walk script (default iPhone 390x797,
-  insets 0/34; pass `device: { width, height }` for another size), or run
-  `npm run pwa:open -- --url <url>` for a window to look at. It signs in with the capture
-  fleet's saved session and is headed by necessity (headless never reports standalone).
+- **In a local walk, open it only through the harness:** `openView('pwa', logFile, { profile })`
+  (Chromium only; default iPhone 390x797, insets 0/34; pass `width` and `height` for another size),
+  which arms the write guard on its context. Never call `launchPwaDevice` from
+  `packages/content-studio/src/pwa-device.ts` directly in a walk, and never use `npm run pwa:open`
+  there: neither has a write guard. Those two are for work outside the harness only (a capture, a
+  window to look at). The view is headed by necessity (headless never reports standalone).
 - **Run `assertStandalone()` on the page before every PWA screenshot.** It throws when the
   window fell back to a browser view or is not the requested size and insets. A PWA finding
   with no passing `assertStandalone()` on that page is not a finding. If it cannot pass, say
@@ -144,25 +147,63 @@ installing and customer sites are only ever seen in a browser. Customer sites (n
 have no installed-app view, so on a site 390 IS the mobile pass. A defect seen only at 390 in
 the portal is reported as browser-only, below a defect in the app.
 
-### WebKit (Safari) legs: every row the plan marks (release D, L-D-38)
+### Chromium, WebKit and Firefox: every local walk, on any machine (P-walk-plan)
 
-A Chromium-only walk passes bugs every iPhone, iPad and Mac Safari user hits: WebKit, like Firefox
-on macOS, does not focus a button on click, so a list that closed on `focusout` lost every Safari
-pick while Chromium passed it. Every row that tests click, focus, touch or keyboard behaviour has a
-WebKit leg in the plan (and a Firefox on macOS leg where the behaviour is a platform convention);
-run each, and file a plan row that should have one and does not.
+Every local walk runs all three browsers, on whichever machine runs it, an owner's or anyone's
+(WALK-THREE-BROWSERS, Justin, 2026-12-09; P-agnostic). A Chromium-only walk passes bugs every
+iPhone, iPad and Mac Safari user hits: WebKit, like Firefox on macOS, does not focus a button on
+click, so a list that closed on `focusout` lost every Safari pick while Chromium passed it (release
+D, L-D-38). Firefox joins the way package testing added it. The harness is hq's
+`packages/fleet-ops/e2e-local/walk/` (its `README.md`, section 1, at `origin/main` in the kept hq
+worktree is the authority on the day).
 
-- **Install it first:** `npx playwright install webkit` in the harness worktree, at the walk's
-  start (the walk machine held only Chromium in release D). The harness's own helpers launch
-  Chromium only, so a WebKit leg is a row script of yours using `webkit.launch()`.
-- **Mute it by refusing media** (H-R5-1). WebKit takes no `--mute-audio`, so route every `media`
-  request to `abort()` in its context and run it headless (P-mute-audio still holds).
-- **Copy the session cookies with `secure: false`, and block the service worker** (H-R5-1). The
-  local stack serves `http://localhost`, where Chromium sends a `Secure` cookie and WebKit does not;
-  and open the context with `serviceWorkers: 'block'`.
-- **Redact its console** (H-R5-2). WebKit's console carried the production socket ticket, and the
-  logger kept it in eleven logs. Every console line, request log and error from a WebKit leg goes
-  through the redactor below before it is written or printed.
+- **Which rows walk which browser.** Every row that tests click, focus, touch or keyboard behaviour
+  has a leg in each of the three, at each view the row names; every row's view is walked at least in
+  Chromium. The installed-app view (`pwa`) is Chromium only. WebKit and Firefox views run with
+  service workers blocked, so worker and offline behaviour is walked in Chromium and the installed
+  app. Walk every leg the plan gives, and file a click, focus, touch or keyboard row with no WebKit
+  or Firefox leg as a finding against the plan.
+- **Check the three browsers before the first row, a fresh machine included.** In the hq checkout
+  the walk loads its tools from (the config's `toolsCheckout`, else the launcher's worktree), run
+  `cd "<that checkout>" && node packages/fleet-ops/onboarding/doctor.js` and read its line
+  `walk browsers Chromium, WebKit and Firefox` (its other lines are the machine's set-up, not the
+  walk's). It asks that checkout's own `@playwright/test`, never a global one, and installs nothing.
+  On a FAIL naming missing browsers, run the command it prints, `cd "<that checkout>" && npx
+  playwright install <missing>` (the same on Windows and macOS), then the doctor again until the line
+  passes. The checkout is a worktree under `${VIVREAL_REPOS}/_wt/`, never an owner's clone. A FAIL
+  saying Playwright does not load prints an `npm ci` fix: on Windows ignore that fix (the walk README,
+  section 2, runs no `npm ci` on Windows); it is a `HARNESS:` line, fixed by the walk's own install
+  steps in that section.
+- **Open every view through the harness, never a bare browser.** A WebKit or Firefox leg is
+  `openView(kind, logFile, { browser: 'webkit' })` or `{ browser: 'firefox' }` beside the Chromium
+  view (the default), from the walk folder's `harness.mts`. Each comes from the tools checkout's
+  Playwright with the same write guard armed on its context before the row gets a page. Never launch
+  any browser in a row script by hand (`webkit.launch()`, `firefox.launch()`, a
+  `launchPersistentContext` of any of them, a bare `chromium.launch()`): it has no write guard.
+  Release D's WebKit legs were row scripts on `webkit.launch()`; that shape is retired. `launchMuted`
+  is only for a Chromium the walk needs outside a view, and is not a walk view.
+- **Close a view only with `view.close()`.** It takes the context offline, then closes it
+  (`closeWalkContext`): closing fires the page's `pagehide` handlers, and the portal sends real
+  deletes from them with `keepalive` (ClearListExamples, MakeItYoursSheet), which WebKit and Firefox
+  otherwise send past the guard. Never call `page.close()`, `context.close()` or `browser.close()` on
+  a walk view, and open no second page in a view's context: closing one page inside a guarded
+  context sends its `pagehide` writes in all three browsers, Chromium included. That gap, and the
+  same writes on a navigation away in Chromium, are known and on the backlog (hq #176 review notes);
+  so a row that leaves a screen that sends on `pagehide` reads its items back afterwards.
+- **Muted in all three** (P-mute-audio). The harness gives every Chromium view `--mute-audio`; WebKit
+  takes no Chromium flag and runs headless; Firefox is muted by its own preference. Nothing to add
+  per row.
+- **Logs go through the redactor** (H-R5-2: WebKit's console carried the production socket ticket
+  into eleven logs). The harness logger redacts what it writes; anything you log or print yourself
+  from any leg goes through the redactor below first.
+- **What differs by browser is not a defect by itself.** Firefox at 390 has touch but no phone
+  viewport (Playwright has no `isMobile` for Firefox), so read its 390 layout as a narrow window, not
+  a phone. On `http://localhost` WebKit sends no `Secure` cookie (H-R5-1). The harness copies no
+  cookies (hq `ae27aeb8`, `walk/`: no `addCookies` or `secure: false` anywhere; each view signs in
+  itself with `signIn`), so release D's fix still applies to you: any cookie you copy into a WebKit
+  view's context (`view.context.addCookies`) is copied with `secure: false`. A WebKit view that lands
+  signed out after `signIn` is a `HARNESS:` line, not a product defect. A finding seen in one
+  browser names that browser.
 
 ---
 
@@ -199,9 +240,10 @@ Each of these cost a session a false conclusion.
   harness path in the plan, it is NW with the plan's named proof; say so before the walk GO
   (P-walk-plan), never on the day.
 - **Launch every browser muted.** Headless is not silent: on 2026-11-11 a test browser played a
-  Studio sample video's sound on the owner's machine while he worked. Give every Chromium your
-  script launches `--mute-audio` (`chromium.launch({ args: ['--mute-audio'] })`,
-  `launchPwaDevice({ ..., extraArgs: ['--mute-audio'] })`).
+  Studio sample video's sound on the owner's machine while he worked. A walk's views come muted from
+  `openView` in all three browsers, the installed-app view included (above); any other Chromium
+  your script launches outside a view comes from the harness's `launchMuted`, which adds
+  `--mute-audio`.
 - **Open no terminal windows on Windows** (release D, L-D-20; the owner: "when the qa walker runs
   a bunch of termianl windows pop up while it runs"). Every process a row script or helper of yours
   starts passes `windowsHide: true` (`spawn`, `execFile`, `execFileSync`, `fork`); PowerShell starts
