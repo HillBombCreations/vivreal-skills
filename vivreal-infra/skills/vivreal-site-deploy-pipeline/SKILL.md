@@ -54,7 +54,7 @@ SeedCollections → CreateGithubBranch → CreateAmplifyApp → StartAmplifyDepl
 
 So: renderer change → publish renderer package → bump the exact pin on Templates `main` → merge → **dispatch promote-stable** (dry run first) → the live tier builds → live. (The renderer publishes via its own CI on push to its `master`.)
 
-- **Per-site emergency hold:** keep the app's auto-build off and leave it out of the fan-out (its tier), then use an explicit `start-job` to release it later.
+- **No per-site hold from release E's Templates step (R5) on.** Every customer site is then served by one shared site server, not one Amplify app per site, so a release is `promote-stable.yml`'s four dispatches (`build-idle`, `release-frontdoors`, the classified full-fleet diff an owner reads, `flip`; roll back with `flip-back`, no build). **Never start a job on a site app**: the old apps sit idle with autobuild off until the 48-hour cleanup deletes them, and `stable` holds code they cannot run (vivreal-hq `docs/projects/scalable-site-hosting/design.md` 8.4). Before R5 the hold was the app's auto-build off and the app left out of the fan-out.
 - The old "Sync main to site branches" workflow, per-site branches, `/sync-templates`, and the `templateSyncWebhook`/`POST /createBranch` endpoints in VR_Secure_API are all **deleted**. VR_Secure_API resolves a site's branch via `resolveSiteBranch(site, group, templateTypeOverride?)`, persisted `deployment.branchName` first, legacy `${group.key}-${site.key}-${templateType}` naming as fallback (no un-migrated sites remain).
 
 ## Debugging a stuck / wrong site
