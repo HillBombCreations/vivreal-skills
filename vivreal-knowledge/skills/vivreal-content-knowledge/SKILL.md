@@ -1,6 +1,6 @@
 ---
 name: vivreal-content-knowledge
-description: 'Use when planning, writing, or producing Vivreal organic/social content, help-centre pages, guides, tutorials or carousels, or working in vivreal-hq''s content half (merged from vivreal-content on 2026-08-03). Covers where everything lives (brand/voice.md, knowledge/, content/, packages/content-studio), the video pipeline (footage library, Remotion, portal capture, EditDNA, the tutorial harness), the content agents, the channel set, and posting safety rules. Triggers on: vivreal-content, vivreal-hq content, content studio, content-studio, content calendar, posting playbook, content plan, earned media, content briefs, EditDNA, footage library, record footage, tutorial-maker, carousel, blog draft, help-page-producer, LinkedIn post, voice-check, filming hygiene, W42 drafts. Source of truth: `vivreal-hq` `CLAUDE.md` (and the docs it links) at `origin/main`.'
+description: 'Use when planning, writing or producing Vivreal organic or social content, help-centre pages, guides, tutorials or carousels, or working in vivreal-hq''s content half: where everything lives, the video pipeline, the content agents, the channel set and posting safety. Triggers on: vivreal-content, vivreal-hq content, content studio, content-studio, content calendar, posting playbook, content plan, earned media, content briefs, EditDNA, footage library, record footage, tutorial-maker, carousel, blog draft, help-page-producer, LinkedIn post, voice-check, filming hygiene, W42 drafts.'
 ---
 
 # Vivreal content (vivreal-hq): knowledge digest

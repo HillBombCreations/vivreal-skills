@@ -1,6 +1,6 @@
 ---
 name: vivreal-product-rules
-description: 'Use before filing, describing or changing Vivreal behaviour that looks wrong but was decided on purpose, when walking the product, writing help pages or copy, reviewing a diff or fixing a reported defect, covering the owner-decided rules for item detail links, list archived filters, Clear the examples, business rename, the public sign-up answer, outreach exclusion and opt-out wording, staff surfaces and staff alarm pushes, and that Vivreal offers no X (Twitter) connection.'
+description: 'Use before filing, describing or changing Vivreal behaviour that looks wrong but was decided on purpose (walking the product, help pages, copy, a review, a reported defect): item detail links, archived filters, Clear the examples, business rename, the public sign-up answer, outreach exclusion and opt-out wording, staff surfaces and staff alarm pushes, and no X (Twitter) connection.'
 ---
 
 # Vivreal product rules (decided, not defects)
