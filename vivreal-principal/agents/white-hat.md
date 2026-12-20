@@ -60,12 +60,18 @@ code (the finding goes to the owning builder instead).
 
 `vivreal-workflow/hooks/white-hat-rail.cjs` runs before each of my Bash, PowerShell, Write and Edit
 calls. It is an ALLOWLIST: a Bash command runs only when every segment (split on `;`, `&&`, `||`, `|`
-and new lines) matches one shape below, and the whole command is refused otherwise. What passes:
-- `cd`, `pwd`; `ls`, `cat`, `head`, `wc`, `grep`; `tail` (no `-f`), `rg` (no `--pre`), `sed -n
-  '<a>,<b>p'`, `find` (no `-exec` or `-delete`), `jq` (no `env`);
+and new lines) matches one shape below, and the whole command is refused otherwise. Every option is
+matched by its full spelling against the rail's tables: no abbreviation, attached short value or
+unlisted cluster. What passes:
+- `cd`, `pwd`; `ls -l -a -A -1 -R -d -h -t -r` (and `-la -al -lh -lah -lt -ltr -ld`), `cat -n`,
+  `head`/`tail -n -c`, `wc -l -c -w -m`; `grep` and `rg` with their usual search options (`-n -i -l -c
+  -w -v -F -E`, context `-A -B -C`, `-e`, grep `--include=`, rg `-g --hidden`); `sed -n '<a>,<b>p'`;
+  `find` with `-name -iname -path -type -maxdepth -mindepth -mtime -size -newer -print -prune -not -o`;
+  `jq -r -c -e -S -n -s` (no `env`);
 - `git` reads: `log`, `show`, `diff`, `status`, `rev-parse`, `ls-files`, `ls-remote`, `blame`, `grep`,
-  `cat-file -e` or `-t` on one object, and `fetch` in a `_wt/` worktree, a remote named, never a URL
-  or path;
+  `cat-file -e` or `-t` on one object, and `fetch -q --prune --depth=` in a `_wt/` worktree, each with
+  its listed options (long values as `--name=value`: `--format=`, `--since=`, `--grep=`); a remote is
+  named, never a URL, path or `~`;
 - `curl` as a GET, HEAD or OPTIONS only (a query through `-G -d`), with the listed options only (no
   `-o`, `-L`, proxy, `--resolve`, `--connect-to`, `-K` or `@file`), every URL written out in full as
   `http(s)://` to `localhost`, `127.0.0.1`, `[::1]` or an exact host in a current owner-approved
@@ -76,20 +82,30 @@ and new lines) matches one shape below, and the whole command is refused otherwi
   `_ops/<release>/security/` or `_ops/<release>/walk/` that is JS or TS, imports `openGuardedRequest`
   from `./harness.mts`, and whose folder's every code file imports only network-free node built-ins,
   a sibling `./<file>` or the walk harness, and uses no `fetch`, global object by name, process
-  binding, `getBuiltinModule`, `eval`, constructor call, computed import, unicode or hex escape, or
-  the targets file's name. A walk folder another agent's scripts share can fail that audit, so I keep
+  binding, `getBuiltinModule`, `eval`, constructor call, computed import, unicode or hex escape, line
+  continuation, comment inside an import or export, or the targets file's name. A walk folder another agent's scripts share can fail that audit, so I keep
   my probes in my own subfolder with its own `harness.mts`;
-- `aws <service>` with a `describe-`, `get-`, `list-`, `head-` or `batch-get-` operation and `--query`
-  naming the fields (never `get-secret-value`, `s3api get-object`, `--with-decryption` or
-  `--endpoint-url`);
-- `gh api <endpoint>` as a GET (no field, never graphql), `gh pr view|diff|list`, `gh issue
-  view|list`, `gh run view|list`;
+- `aws` named reads only, each with its own options plus `--region --profile --output --query
+  --no-cli-pager --no-paginate`: `sts get-caller-identity`; `iam get-role`, `get-role-policy`,
+  `list-role-policies`, `list-attached-role-policies`, `get-policy`, `get-policy-version`; `lambda
+  get-policy`, `get-function-url-config`, `list-function-url-configs`; `apigateway get-rest-apis`,
+  `get-authorizers`; `apigatewayv2 get-apis`, `get-api`, `get-routes`, `get-authorizers`; `s3api
+  get-bucket-policy`, `get-bucket-policy-status`, `get-bucket-cors`, `get-bucket-acl`,
+  `get-public-access-block`, `head-object`; `cloudfront list-distributions`,
+  `get-distribution-config`, `get-response-headers-policy`; `cloudformation describe-stacks`,
+  `get-template`, `list-stack-resources`; `cognito-idp describe-user-pool`, `list-user-pool-clients`.
+  Never a credential or secret read, `--include-value*`, `--endpoint-url` or `--debug`; `--query`
+  names the fields;
+- `gh api <endpoint>` as a GET (`-H`, `--jq`, `--paginate`; no field, never graphql), `gh pr
+  view|diff|list`, `gh issue view|list`, `gh run view|list` with `--json`, `--jq`, `--limit`,
+  `--state`, `--log` and `-R <owner/repo>` (never `--web`);
 - `date`, `echo`, `printf`.
 Always refused: `$(`, backticks, any `$` expansion but `$VIVREAL_REPOS`, a subshell, a background
 `&`, a heredoc, a redirect to or from a file (only `2>&1` and `/dev/null` pass), `eval`, `source`,
 `exec`, every interpreter and runner not listed (`python`, `pytest`, `npx`, `npm run`, `node -e`,
-`node --test`), every network tool but curl (`wget`, `dig`, `nc`, `openssl`), and every PowerShell
-call. A Write or Edit lands only under `_ops/<release>/security/` and `_ops/<release>/walk/`, and
+`node --test`), every network tool but curl (`wget`, `dig`, `nc`, `openssl`), a brace expansion, a
+carriage return, a command given as a path (`./curl`), a word opening on a glob (I write `./*.md`),
+`printf -v`, git in a folder under `_ops/`, and every PowerShell call. A Write or Edit lands only under `_ops/<release>/security/` and `_ops/<release>/walk/`, and
 never on an external-targets file; a command naming that file is refused too, so I read it with
 Read. A write probe goes through `openGuardedRequest` (RELEASE mode, above), never the shell. A refusal
 is the rail working; I never rephrase a command to get around it.

@@ -13,48 +13,44 @@
 //
 // Refused before any shape is read: `$(`, backticks, any `$` expansion but `$VIVREAL_REPOS`, a
 // subshell or process substitution, a background `&`, a heredoc, a redirection to or from a file
-// (only `2>&1`, `>&2` and an unquoted `/dev/null` pass), a brace expansion, a carriage return, an
-// unclosed quote, and a command naming the external-targets file. A backslash-newline is joined, as
-// bash joins it. Every PowerShell call is refused.
+// (only `2>&1`, `>&2` and an unquoted `/dev/null` pass), a brace expansion (nested too), a carriage
+// return anywhere, a word opening on an unquoted glob (`*`, `?`, `[`), an unclosed quote, and a
+// command naming the external-targets file. A backslash-newline is joined, as bash joins it. Every
+// PowerShell call is refused.
 //
-// The shapes (the first word, by its base name, decides; `.exe` ignored):
+// The shapes (a bare first word decides, `.exe` ignored; a path as the first word is refused). Every
+// option is matched by its full spelling against the tables below (OPTIONS, GIT_OPTIONS, GH_OPTIONS,
+// AWS_READS; main-thread ruling 2026-12-20T21:10:11Z): no abbreviation, no attached short value, no
+// unlisted cluster.
 //   cd <dir>, pwd                      where the command runs (the owner-checkout guard needs `cd`)
-//   ls, cat, head, wc, grep            read-only file tools, any arguments
-//   tail                               without -f, -F or --follow
-//   rg                                 without --pre or --hostname-bin (they run a program)
+//   ls, cat, head, tail, wc, grep, rg, find, jq    their OPTIONS rows; jq never reads `env`
 //   sed -n '<a>[,<b>]p' [files]        a line range only
-//   find                               without -exec, -execdir, -ok, -okdir, -delete, -fprint*, -fls
-//   jq                                 without -f/--from-file and with no `env` or `$ENV` in the filter
-//   git [-C <dir>] [--no-pager] <log|show|diff|status|rev-parse|ls-files|ls-remote|blame|grep|fetch>
-//                                      no -c, --output, --ext-diff, --textconv, --open-files-in-pager,
-//                                      --upload-pack (or a 3-letter prefix of one), no short cluster
-//                                      with O; a remote is a name, never a URL or path; fetch only in a
-//                                      _wt/ worktree
+//   git [-C <dir>] [--no-pager] <sub>  a GIT_OPTIONS subcommand with its row; a remote is a name,
+//                                      never a URL, path or ~; never in a folder under _ops/; fetch
+//                                      only in a _wt/ worktree
 //   git cat-file -e|-t <object>        the existence and type checks, nothing else
-//   curl                               GET, HEAD or OPTIONS only (-X, or -G with -d/--data-urlencode for
-//                                      a query), the options listed in CURL_FLAGS and CURL_VALUE only (no
-//                                      -o, -L, proxy, resolve, connect-to, config, -K, @file), and every
-//                                      URL an http or https URL with no user part to localhost,
+//   curl                               its OPTIONS row; GET, HEAD or OPTIONS only (-X, or -G with
+//                                      -d/--data-urlencode for a query), no value read from @file, and
+//                                      every URL an http or https URL with no user part to localhost,
 //                                      127.0.0.1, ::1 or an exact host in a current owner-approved
 //                                      external-targets file
 //   node <file> [args]                 no node flags; the B-1 script check below
-//   aws [--region|--profile|--output|--query <v>] <service> <describe-|get-|list-|head-|batch-get-...>
-//                                      no --endpoint-url, --debug or --with-decryption, nor a prefix of
-//                                      one; not s3api get-object (a file write) or a secret or credential
-//                                      read (AWS_REFUSED_OP)
-//   gh api <endpoint>                  GET only: -X/--method GET, -H, -q/--jq, -t/--template, -i,
-//                                      --paginate, --slurp, --cache, --verbose; never graphql or a URL
-//   gh pr view|diff|list, gh issue view|list, gh run view|list   without -w/--web
+//   aws <service> <operation>          an AWS_READS pair with its own options and the global ones
+//                                      (--region, --profile, --output, --query, --no-cli-pager,
+//                                      --no-paginate); never a credential read or --include-value*
+//   gh api <endpoint>                  GET only, its GH_OPTIONS row; never graphql or a URL
+//   gh pr view|diff|list, gh issue view|list, gh run view|list   their GH_OPTIONS rows; -R is an
+//                                      owner/repo on github.com
 //   date                               without -s/--set
-//   echo, printf                       to stdout (redirection is refused above)
+//   echo, printf                       to stdout (redirection is refused above; no printf -v)
 //
 // The B-1 script check (`node <file>`, and the row script hq's `walk/run.js` runs): the script sits
 // under `$VIVREAL_REPOS/_ops/<release>/security/` or `_ops/<release>/walk/`, is JS or TS, imports
 // `openGuardedRequest` from `./harness.mts`, and every code file in its folder (as run.js's own audits
 // read it) imports only network-free node built-ins, a sibling `./<file>` or the walk harness's
 // `lib.mts`, and uses no fetch, browser network API, global object by name, process binding,
-// getBuiltinModule, eval, Function or constructor call, computed import, unicode or hex escape, or
-// the external-targets file's name. A Write, Edit or NotebookEdit lands only under those two folders,
+// getBuiltinModule, eval, Function or constructor call, computed import, unicode or hex escape, line
+// continuation, comment inside an import or export, or the external-targets file's name. A Write, Edit or NotebookEdit lands only under those two folders,
 // and never on an external-targets file.
 //
 // The external-targets file: `$VIVREAL_REPOS/_ops/<release>/security/external-targets.json`, JSON
@@ -115,6 +111,8 @@ function lex(command, root) {
     word = (word || '') + slash(root);
     return i + m[0].length - 1;
   };
+  // Git Bash drops a carriage return inside quotes too, joining what is either side of it (fresh B-20).
+  if (s.includes('\r')) throw new Refuse('a carriage return, which Git Bash drops, joining the text around it');
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (quote === "'") {
@@ -131,15 +129,14 @@ function lex(command, root) {
       else word += c;
       continue;
     }
-    if (c === '\r') throw new Refuse('a carriage return outside quotes, which Git Bash drops, joining the lines around it');
     if (c === '{') {
-      brace = 1;
+      // A nested `{` keeps the list state, so `{-i,{x}}` still refuses (fresh B-20).
+      brace = brace || 1;
       word = (word || '') + c;
       continue;
     }
     if (brace && (c === ',' || (c === '.' && s[i + 1] === '.'))) brace = 2;
     if (c === '}' && brace === 2) throw new Refuse('a brace expansion ({a,b} or {a..b}), which bash turns into words the rail never read');
-    if (c === '}') brace = 0;
     if (c === ' ' || c === '\t') {
       endWord();
     } else if (c === '\n' || c === ';') {
@@ -178,12 +175,14 @@ function lex(command, root) {
       quote = c;
       word = word || '';
     } else if (c === '\\') {
-      if (s[i + 1] === '\r') throw new Refuse('an escaped carriage return');
       if (s[i + 1] === '\n') i++; // a line continuation: bash drops both and joins the word (B-14)
       else word = (word || '') + (s[i + 1] === undefined ? '' : s[++i]);
     } else if (c === '#' && word === null) {
       while (i + 1 < s.length && s[i + 1] !== '\n') i++;
     } else {
+      // A word that opens on an unquoted glob can match a planted file named like an option (`-exec`),
+      // an option the rail never read (pass 3 N-8). Write `./*.md`, never `*.md`.
+      if (word === null && '*?['.includes(c)) throw new Refuse(`a word that opens on the glob ${c}, which a file named like an option can expand into one; write ./${c}...`);
       word = (word || '') + c;
     }
   }
@@ -212,6 +211,199 @@ const nameOf = (w) => slash(w).replace(/^.*\//, '').toLowerCase().replace(/\.exe
 // ---------------------------------------------------------------- shapes
 
 const isFlag = (a) => a.startsWith('-');
+const listOf = (s) => new Set(s.split(/\s+/).filter(Boolean));
+
+// The option tables (fresh review B-20..B-23, main-thread ruling 2026-12-20T21:10:11Z): each command
+// takes only the options listed here, matched by full spelling. `flags` are whole words (a short
+// cluster such as `-sI` passes only when it is listed as itself), `values` take the next word,
+// `eqValues` take `--name=value` in one word, `counts` allows `-<N>`, `dashdash` allows `--`. Any other
+// word starting with `-` is refused: no abbreviation, no attached short value, no unlisted cluster.
+// The lists hold what the white-hat charter's reads need (white-hat.md, "The rail").
+const OPTIONS = {
+  ls: { flags: listOf('-l -a -A -1 -R -d -h -t -r -la -al -lh -lah -lt -ltr -ld') },
+  cat: { flags: listOf('-n') },
+  head: { values: listOf('-n -c') },
+  tail: { values: listOf('-n -c') },
+  wc: { flags: listOf('-l -c -w -m') },
+  grep: {
+    flags: listOf('-n -i -r -R -l -L -c -v -w -x -F -E -o -h -H -s -I -rn -rni -rl -rli -ri -rnF -rnE -rnw -in -il -inF -nF -nE -nw -iF -iE'),
+    values: listOf('-e -A -B -C -m'),
+    eqValues: listOf('--include --exclude --exclude-dir'),
+    dashdash: true,
+  },
+  rg: {
+    flags: listOf('-n -i -l -c -F -w -v -S -o -N -U -u -uu --hidden --no-ignore --files --files-with-matches --count -ni -in -nF -Fn -il -li -nw'),
+    values: listOf('-g --glob -t --type -A -B -C -e -m --max-count --max-depth'),
+    eqValues: listOf('--glob --type --max-count --max-depth'),
+    dashdash: true,
+  },
+  find: {
+    flags: listOf('-print -print0 -empty -prune -not -o -or -a -and -true -false'),
+    values: listOf('-name -iname -path -ipath -type -maxdepth -mindepth -mtime -mmin -size -newer'),
+  },
+  jq: {
+    flags: listOf('-r -c -e -S -n -s -j -M -rc -cr -re -er --raw-output --compact-output --slurp --sort-keys --null-input --exit-status --tab'),
+    values: listOf('--indent'),
+  },
+  curl: {
+    flags: listOf(
+      '-s --silent -S --show-error -I --head -i --include -v --verbose -k --insecure -f --fail --fail-with-body -G --get ' +
+        '--compressed -4 -6 --ipv4 --ipv6 --http1.1 --http2 -N --no-buffer -g --globoff -q --disable --no-progress-meter ' +
+        '-sS -sI -sSI -sv -svI -sk -sSk -sG -sSf -fsS -sf -si -sIk',
+    ),
+    // curl reads no `--name=value` form, so a value is always the next word.
+    values: listOf('-H --header -X --request -w --write-out -m --max-time --connect-timeout -A --user-agent -e --referer -b --cookie --url -d --data --data-urlencode'),
+  },
+};
+
+// git: `-C <dir>` and `--no-pager` before the subcommand, then the subcommand's own table.
+const GIT_OPTIONS = {
+  log: {
+    flags: listOf('--oneline --stat --shortstat --name-only --name-status --graph --decorate --all --reverse --first-parent --no-merges --merges -p --patch --follow --no-color --left-right --cherry-pick --ancestry-path -i --regexp-ignore-case --no-patch -s'),
+    values: listOf('-n -S -G -L'),
+    eqValues: listOf('--format --pretty --since --until --after --before --author --committer --grep --date --max-count --skip --diff-filter --abbrev'),
+    counts: true,
+    dashdash: true,
+  },
+  show: {
+    flags: listOf('--stat --shortstat --name-only --name-status --oneline -s --no-patch -p --patch --no-color'),
+    eqValues: listOf('--format --pretty --date'),
+    dashdash: true,
+  },
+  diff: {
+    flags: listOf('--stat --shortstat --numstat --name-only --name-status --exit-code --quiet --cached --staged --check --no-color -w --ignore-all-space --word-diff'),
+    eqValues: listOf('--diff-filter --unified'),
+    dashdash: true,
+  },
+  status: { flags: listOf('--short -s --porcelain -b --branch -sb --ignored --untracked-files=all --untracked-files=no'), dashdash: true },
+  'rev-parse': {
+    flags: listOf('--short --abbrev-ref --show-toplevel --show-prefix --git-dir --git-common-dir --absolute-git-dir --verify -q --quiet --is-inside-work-tree --symbolic-full-name'),
+    eqValues: listOf('--short'),
+  },
+  'ls-files': { flags: listOf('-o --others --exclude-standard -c --cached -m --modified -d --deleted -s --stage --error-unmatch'), dashdash: true },
+  'ls-remote': { flags: listOf('--heads --tags --refs -q --quiet --exit-code --symref') },
+  blame: { flags: listOf('-w -s -e --porcelain --line-porcelain'), values: listOf('-L'), eqValues: listOf('--date'), dashdash: true },
+  grep: {
+    flags: listOf('-n -i -l -c -w -v -F -E -I -h --cached --name-only --count --untracked -in -ni -nF -nE -nw -il -li'),
+    values: listOf('-e -A -B -C -m'),
+    dashdash: true,
+  },
+  fetch: { flags: listOf('-q --quiet --prune --tags --no-tags'), eqValues: listOf('--depth') },
+};
+
+// gh: the GET-only api call and the six reads.
+const GH_REPO = listOf('-R --repo');
+const GH_OPTIONS = {
+  api: {
+    flags: listOf('-i --include --paginate --slurp --verbose'),
+    values: listOf('-H --header -q --jq -t --template --cache -X --method'),
+    eqValues: listOf('--header --jq --template --cache --method'),
+  },
+  'pr view': { flags: listOf('--comments'), values: listOf('--json -q --jq -t --template -R --repo'), eqValues: listOf('--json --jq --template --repo') },
+  'pr diff': { flags: listOf('--name-only --patch'), values: listOf('-R --repo --color'), eqValues: listOf('--repo --color') },
+  'pr list': {
+    values: listOf('-L --limit --state --json -q --jq -t --template --head --base --author --search -R --repo'),
+    eqValues: listOf('--limit --state --json --jq --template --head --base --author --search --repo'),
+  },
+  'issue view': { flags: listOf('--comments'), values: listOf('--json -q --jq -t --template -R --repo'), eqValues: listOf('--json --jq --template --repo') },
+  'issue list': {
+    values: listOf('-L --limit --state --json -q --jq -t --template --label --author --search -R --repo'),
+    eqValues: listOf('--limit --state --json --jq --template --label --author --search --repo'),
+  },
+  'run view': {
+    flags: listOf('--log --log-failed -v --verbose --exit-status'),
+    values: listOf('--json -q --jq -t --template --job -R --repo'),
+    eqValues: listOf('--json --jq --template --job --repo'),
+  },
+  'run list': {
+    values: listOf('-L --limit --json -q --jq -t --template -b --branch --workflow --status -R --repo'),
+    eqValues: listOf('--limit --json --jq --template --branch --workflow --status --repo'),
+  },
+};
+
+// aws: the named read operations the charter needs (IAM narrowing, deploy templates, hosting and
+// routing, CORS and headers, public read paths, auth config), each with its own options. Never a
+// verb-prefix rule (ruling 21:10:11Z). Each takes the global options too.
+const AWS_GLOBAL = { values: listOf('--region --profile --output --query'), flags: listOf('--no-cli-pager --no-paginate') };
+const AWS_READS = {
+  'sts get-caller-identity': '',
+  'iam get-role': '--role-name',
+  'iam get-role-policy': '--role-name --policy-name',
+  'iam list-role-policies': '--role-name',
+  'iam list-attached-role-policies': '--role-name',
+  'iam get-policy': '--policy-arn',
+  'iam get-policy-version': '--policy-arn --version-id',
+  'lambda get-policy': '--function-name',
+  'lambda get-function-url-config': '--function-name',
+  'lambda list-function-url-configs': '--function-name',
+  'apigateway get-rest-apis': '',
+  'apigateway get-authorizers': '--rest-api-id',
+  'apigatewayv2 get-apis': '',
+  'apigatewayv2 get-api': '--api-id',
+  'apigatewayv2 get-routes': '--api-id',
+  'apigatewayv2 get-authorizers': '--api-id',
+  's3api get-bucket-policy': '--bucket',
+  's3api get-bucket-policy-status': '--bucket',
+  's3api get-bucket-cors': '--bucket',
+  's3api get-bucket-acl': '--bucket',
+  's3api get-public-access-block': '--bucket',
+  's3api head-object': '--bucket --key',
+  'cloudfront list-distributions': '',
+  'cloudfront get-distribution-config': '--id',
+  'cloudfront get-response-headers-policy': '--id',
+  'cloudformation describe-stacks': '--stack-name',
+  'cloudformation get-template': '--stack-name',
+  'cloudformation list-stack-resources': '--stack-name',
+  'cognito-idp describe-user-pool': '--user-pool-id',
+  'cognito-idp list-user-pool-clients': '--user-pool-id --max-results',
+};
+// A guard over the table (fresh review B-22): an operation that prints a credential or a secret is
+// refused even if a later edit lists it, and the table may never list one (checked at load).
+const AWS_CREDENTIAL_OP = /token|credential|password|login|secret-value/;
+const AWS_REFUSED_OP = new Set(['cognito-idp describe-user-pool-client', 's3api get-object', 's3api get-object-torrent']);
+for (const key of Object.keys(AWS_READS)) {
+  if (AWS_CREDENTIAL_OP.test(key.split(' ')[1]) || AWS_REFUSED_OP.has(key)) throw new Error(`AWS_READS lists a refused operation: ${key}`);
+}
+
+// git and aws-cli both take a unique prefix of a long option (`--op=` is `--open-files-in-pager=`). The
+// option tables already refuse every unlisted spelling; these name the cause in the refusal.
+const GIT_REFUSED_LONG = ['--open-files-in-pager', '--upload-pack', '--exec', '--receive-pack', '--output', '--ext-diff', '--textconv'];
+const AWS_REFUSED_LONG = ['--endpoint-url', '--debug', '--with-decryption'];
+function prefixOf(arg, longs, min) {
+  const name = String(arg).split('=')[0];
+  return new RegExp(`^--[^-]{${min}}`).test(name) && longs.some((l) => l.startsWith(name));
+}
+
+/**
+ * Splits `args` by one option table into `{ opts: [[name, value]], pos }`, or throws Refuse on any
+ * word starting with `-` that the table does not list by its full spelling.
+ */
+function readOptions(cmd, args, spec) {
+  const opts = [];
+  const pos = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--' && spec.dashdash) {
+      pos.push(...args.slice(i + 1));
+      break;
+    }
+    if (!isFlag(a) || a === '-') {
+      pos.push(a);
+    } else if (spec.flags && spec.flags.has(a)) {
+      opts.push([a, true]);
+    } else if (spec.values && spec.values.has(a)) {
+      if (i + 1 >= args.length) throw new Refuse(`${cmd} ${a} with no value`);
+      opts.push([a, args[++i]]);
+    } else if (spec.eqValues && /^--[^=]+=/.test(a) && spec.eqValues.has(a.slice(0, a.indexOf('=')))) {
+      opts.push([a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]);
+    } else if (spec.counts && /^-\d{1,4}$/.test(a)) {
+      opts.push(['-<N>', a.slice(1)]);
+    } else {
+      throw new Refuse(`${cmd} ${a} is not on the white-hat's option list for ${cmd} (full spellings only: no abbreviation, attached value or unlisted cluster)`);
+    }
+  }
+  return { opts, pos };
+}
 
 /** A curl or gh URL's target: `{ host, local }` when allowed, or `{ why }`. */
 function urlTarget(u, approved) {
@@ -230,69 +422,25 @@ function urlTarget(u, approved) {
   return { why: `a request to ${host}, which is not localhost, 127.0.0.1 or ::1 and not in a current owner-approved external-targets file ($VIVREAL_REPOS/_ops/<release>/security/external-targets.json)` };
 }
 
-const CURL_FLAGS = new Set([
-  '-s', '--silent', '-S', '--show-error', '-I', '--head', '-i', '--include', '-v', '--verbose', '-k', '--insecure',
-  '-f', '--fail', '--fail-with-body', '-G', '--get', '--compressed', '-4', '-6', '--ipv4', '--ipv6', '--http1.1',
-  '--http2', '-N', '--no-buffer', '-g', '--globoff', '-q', '--disable', '--no-progress-meter',
-]);
-const CURL_VALUE = new Set([
-  '-H', '--header', '-X', '--request', '-w', '--write-out', '-m', '--max-time', '--connect-timeout', '-A',
-  '--user-agent', '-e', '--referer', '-b', '--cookie', '--url', '-d', '--data', '--data-urlencode',
-]);
-const CURL_SHORT_FLAGS = new Set('sSIivkfGN46gq'.split(''));
-const CURL_SHORT_VALUE = new Set('HXwmAebd'.split(''));
 const READ_METHOD = /^(?:GET|HEAD|OPTIONS)$/i;
 
 function curlShape(args, ctx) {
-  const urls = [];
+  const { opts, pos } = readOptions('curl', args, OPTIONS.curl);
+  const urls = [...pos];
   const methods = [];
   let body = '';
   let get = false;
-  let positional = false;
-  const take = (opt, value) => {
-    if (value === undefined) throw new Refuse(`curl ${opt} with no value`);
+  for (const [opt, value] of opts) {
+    if (opt === '-G' || opt === '--get' || (value === true && /^-[a-zA-Z]+G/.test(opt))) get = true;
     if (opt === '-X' || opt === '--request') methods.push(value);
     else if (opt === '--url') urls.push(value);
-    else if (opt === '-G' || opt === '--get') get = true;
     else if (['-d', '--data', '--data-urlencode'].includes(opt)) {
       if (value.startsWith('@') || (opt === '--data-urlencode' && /^[^=]*@/.test(value))) throw new Refuse(`curl ${opt} ${value}, a body read from a file`);
       body = body || opt;
+    } else if (['-H', '--header', '-w', '--write-out'].includes(opt) && String(value).startsWith('@')) {
+      throw new Refuse(`curl ${opt} ${value}, read from a file`);
     } else if ((opt === '-w' || opt === '--write-out') && /%output\{/i.test(value)) {
       throw new Refuse('curl --write-out %output{...}, a file write');
-    }
-  };
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
-    if (positional || !isFlag(a) || a === '-') {
-      urls.push(a);
-      continue;
-    }
-    if (a === '--') {
-      positional = true;
-      continue;
-    }
-    const eq = a.match(/^(--[\w.-]+)=(.*)$/);
-    if (eq) {
-      if (!CURL_VALUE.has(eq[1])) throw new Refuse(`curl ${eq[1]} is not on the allowlist`);
-      take(eq[1], eq[2]);
-    } else if (CURL_FLAGS.has(a)) {
-      if (a === '-G' || a === '--get') get = true;
-    } else if (CURL_VALUE.has(a)) {
-      take(a, args[++i]);
-    } else if (/^-[A-Za-z0-9]{2,}/.test(a)) {
-      // A short cluster: flags, then at most one option that takes the rest or the next word.
-      for (let c = 1; c < a.length; c++) {
-        const ch = a[c];
-        if (CURL_SHORT_FLAGS.has(ch)) {
-          if (ch === 'G') get = true;
-          continue;
-        }
-        if (!CURL_SHORT_VALUE.has(ch)) throw new Refuse(`curl -${ch} (in ${a}) is not on the allowlist`);
-        take(`-${ch}`, a.slice(c + 1) || args[++i]);
-        break;
-      }
-    } else {
-      throw new Refuse(`curl ${a} is not on the allowlist`);
     }
   }
   if (urls.length === 0) throw new Refuse('curl with no URL');
@@ -310,20 +458,6 @@ function curlShape(args, ctx) {
   }
 }
 
-const GIT_READS = new Set(['log', 'show', 'diff', 'status', 'rev-parse', 'ls-files', 'ls-remote', 'blame', 'grep', 'fetch', 'cat-file']);
-const GIT_REFUSED_ARG = /^(?:--output(?:=|$)|--ext-diff$|--textconv$|-O|--open-files-in-pager|--upload-pack|--exec(?:=|$)|--receive-pack)/;
-// git and aws-cli both take a unique prefix of a long option (`--open=` is `--open-files-in-pager=`),
-// so a `--x` that starts one of these is that option: 3 or more letters for git (pass 3 B-16), any
-// for aws, whose three have no harmless prefix (B-17).
-const GIT_REFUSED_LONG = ['--open-files-in-pager', '--upload-pack', '--exec', '--receive-pack', '--output', '--ext-diff', '--textconv'];
-const AWS_REFUSED_LONG = ['--endpoint-url', '--debug', '--with-decryption'];
-function prefixOf(arg, longs, min) {
-  const name = String(arg).split('=')[0];
-  return new RegExp(`^--[^-]{${min}}`).test(name) && longs.some((l) => l.startsWith(name));
-}
-// git fetch and ls-remote options that take the next word as their value, so the remote is found.
-const GIT_REMOTE_VALUE = new Set(['--depth', '--deepen', '--shallow-since', '--shallow-exclude', '-j', '--jobs', '--negotiation-tip', '-o', '--server-option', '--filter', '--refmap', '--sort', '--recurse-submodules-default', '--submodule-prefix']);
-
 function gitShape(args, ctx) {
   let dir = ctx.dir;
   let i = 0;
@@ -332,27 +466,29 @@ function gitShape(args, ctx) {
     else if (args[i] !== '--no-pager') throw new Refuse(`git ${args[i]} before the subcommand is not on the allowlist`);
   }
   const sub = args[i];
-  if (!GIT_READS.has(sub)) throw new Refuse(`git ${sub || '(no subcommand)'} is not a read on the allowlist (log, show, diff, status, rev-parse, ls-files, ls-remote, blame, grep, fetch, cat-file -e|-t)`);
   const rest = args.slice(i + 1);
   // cat-file only as the existence and type checks verification needs: one of -e or -t, one object.
-  if (sub === 'cat-file' && !(rest.length === 2 && (rest[0] === '-e' || rest[0] === '-t') && !isFlag(rest[1]))) {
+  if (sub === 'cat-file') {
+    if (rest.length === 2 && (rest[0] === '-e' || rest[0] === '-t') && !isFlag(rest[1])) return;
     throw new Refuse(`git cat-file ${rest.join(' ')}: only git cat-file -e <object> and git cat-file -t <object> are on the allowlist`);
   }
-  const bad = rest.find((a) => GIT_REFUSED_ARG.test(a) || prefixOf(a, GIT_REFUSED_LONG, 3) || /^-[^-]*O/.test(a));
-  if (bad) throw new Refuse(`git ${sub} ${bad}, which writes a file or runs a program`);
+  const spec = Object.prototype.hasOwnProperty.call(GIT_OPTIONS, sub) ? GIT_OPTIONS[sub] : null;
+  if (!spec) throw new Refuse(`git ${sub || '(no subcommand)'} is not a read on the allowlist (${Object.keys(GIT_OPTIONS).join(', ')}, cat-file -e|-t)`);
+  const named = rest.find((a) => prefixOf(a, GIT_REFUSED_LONG, 1) || /^-[^-]*O/.test(a));
+  if (named) throw new Refuse(`git ${sub} ${named}, which writes a file or runs a program`);
+  const { pos } = readOptions(`git ${sub}`, rest, spec);
   if (sub === 'ls-remote' || sub === 'fetch') {
-    const url = rest.find((a) => !isFlag(a) && /:\/\/|@|:/.test(a));
+    const url = pos.find((a) => /:\/\/|@|:/.test(a));
     if (url) throw new Refuse(`git ${sub} ${url}: a remote is named, never a URL`);
-    let remote;
-    for (let j = 0; j < rest.length && remote === undefined; j++) {
-      if (rest[j] === '--') remote = rest[j + 1];
-      else if (GIT_REMOTE_VALUE.has(rest[j])) j++;
-      else if (!isFlag(rest[j])) remote = rest[j];
-    }
-    if (remote !== undefined && (remote === '.' || remote === '..' || /[/\\]/.test(remote))) {
+    const remote = pos[0];
+    if (remote !== undefined && (remote === '.' || remote === '..' || /[/\\]/.test(remote) || /^~/.test(remote))) {
       throw new Refuse(`git ${sub} ${remote}: a remote is named, never a path`);
     }
   }
+  // A .git folder planted under _ops can run a program from its config (core.fsmonitor; pass 3 N-8).
+  const ops = ctx.root && realOr(path.join(ctx.root, '_ops'));
+  const here = dir && realOr(dir);
+  if (ops && here && (here === ops || under(here, ops))) throw new Refuse('git in a folder under $VIVREAL_REPOS/_ops/, where a planted .git config can run a program');
   if (sub === 'fetch') {
     const wt = ctx.root && realOr(path.join(ctx.root, '_wt'));
     const real = dir && realOr(dir);
@@ -360,71 +496,49 @@ function gitShape(args, ctx) {
   }
 }
 
-const AWS_READ_OP = /^(?:(?:describe|get|list|head)-[a-z0-9-]+|batch-get-[a-z0-9-]+)$/;
-const AWS_GLOBAL_VALUE = new Set(['--region', '--profile', '--output', '--query']);
-const AWS_GLOBAL_FLAG = new Set(['--no-cli-pager', '--no-paginate']);
-const AWS_REFUSED_ARG = /^--(?:endpoint-url|debug|with-decryption)(?:=|$)/;
-const AWS_REFUSED_OP = new Set([
-  'secretsmanager get-secret-value', 's3api get-object', 's3api get-object-torrent',
-  // Reads that print a secret or a credential (pass 3 B-17, P-no-secrets).
-  'secretsmanager batch-get-secret-value', 'sts get-session-token', 'sts get-federation-token', 'ecr get-login-password',
-  'ecr get-authorization-token', 'ecr-public get-login-password', 'ecr-public get-authorization-token',
-  'codeartifact get-authorization-token',
-]);
-
 function awsShape(args) {
   const abbreviated = args.find((a) => prefixOf(a, AWS_REFUSED_LONG, 1));
   if (abbreviated) throw new Refuse(`aws ${abbreviated}, which aws-cli reads as ${AWS_REFUSED_LONG.find((l) => l.startsWith(abbreviated.split('=')[0]))}`);
+  const included = args.find((a) => /^--include-value/.test(a));
+  if (included) throw new Refuse(`aws ${included} prints secret values`);
+  // The service and the operation: the first two words that are not a global option or its value.
   const pos = [];
-  let i = 0;
-  for (; i < args.length && pos.length < 2; i++) {
-    const a = args[i];
-    if (AWS_GLOBAL_VALUE.has(a)) i++;
-    else if (AWS_GLOBAL_FLAG.has(a)) continue;
-    else if (isFlag(a)) throw new Refuse(`aws ${a} before the operation is not on the allowlist`);
-    else pos.push(a.toLowerCase());
+  for (let i = 0; i < args.length && pos.length < 2; i++) {
+    if (AWS_GLOBAL.values.has(args[i])) i++;
+    else if (isFlag(args[i])) continue; // judged by the exact table below
+    else pos.push(args[i]);
   }
   if (pos.length < 2) throw new Refuse('an aws call with no service and operation the rail can read');
-  const [service, op] = pos;
-  if (!AWS_READ_OP.test(op)) throw new Refuse(`a mutating AWS call, or one it cannot read as a read (${service} ${op}); the white-hat runs only describe-, get-, list-, head- and batch-get- operations, with --query naming the fields`);
-  if (AWS_REFUSED_OP.has(`${service} ${op}`)) throw new Refuse(`aws ${service} ${op}, which prints a secret or writes a file`);
-  const bad = args.slice(i).find((a) => AWS_REFUSED_ARG.test(a));
-  if (bad) throw new Refuse(`aws ${bad} is not on the allowlist`);
+  const [service, op] = pos.map((p) => p.toLowerCase());
+  const key = `${service} ${op}`;
+  if (AWS_CREDENTIAL_OP.test(op) || AWS_REFUSED_OP.has(key)) throw new Refuse(`aws ${key}, which prints a secret or a credential, or writes a file`);
+  if (!Object.prototype.hasOwnProperty.call(AWS_READS, key)) throw new Refuse(`aws ${key} is not one of the white-hat's named reads (AWS_READS: ${Object.keys(AWS_READS).length} operations)`);
+  // Now the exact table for this operation: its own options plus the global ones, and no other word.
+  const values = new Set([...AWS_GLOBAL.values, ...listOf(AWS_READS[key])]);
+  const exact = readOptions(`aws ${key}`, args, { flags: AWS_GLOBAL.flags, values, eqValues: values });
+  if (exact.pos.length !== 2) throw new Refuse(`aws ${key} takes no word ${exact.pos[2]}`);
 }
-
-const GH_API_VALUE = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--cache', '-X', '--method']);
-const GH_API_FLAG = new Set(['-i', '--include', '--paginate', '--slurp', '--verbose']);
-const GH_READS = { pr: new Set(['view', 'diff', 'list']), issue: new Set(['view', 'list']), run: new Set(['view', 'list']) };
 
 function ghShape(args) {
   const [group, verb] = args;
-  if (group === 'api') {
-    const endpoints = [];
-    for (let i = 1; i < args.length; i++) {
-      const a = args[i];
-      const eq = a.match(/^(--[\w-]+)=(.*)$/);
-      const opt = eq ? eq[1] : a;
-      if (GH_API_VALUE.has(opt)) {
-        const v = eq ? eq[2] : args[++i];
-        if ((opt === '-X' || opt === '--method') && !/^GET$/i.test(v || '')) throw new Refuse(`gh api with method ${v || '(none)'}, not a GET`);
-      } else if (GH_API_FLAG.has(opt)) {
-        continue;
-      } else if (isFlag(a)) {
-        throw new Refuse(`gh api ${a} is not on the allowlist (a field, input or host sends or redirects a request)`);
-      } else {
-        endpoints.push(a);
-      }
-    }
-    if (endpoints.length !== 1) throw new Refuse('gh api names exactly one endpoint');
-    if (/^graphql$/i.test(endpoints[0]) || /:\/\//.test(endpoints[0])) throw new Refuse(`gh api ${endpoints[0]}: never graphql or a URL`);
-    return;
+  const key = group === 'api' ? 'api' : `${group} ${verb}`;
+  const spec = Object.prototype.hasOwnProperty.call(GH_OPTIONS, key) ? GH_OPTIONS[key] : null;
+  if (!spec) throw new Refuse(`gh ${args.slice(0, 2).join(' ')} is not a read on the allowlist (gh api GET, pr view|diff|list, issue view|list, run view|list)`);
+  const { opts, pos } = readOptions(`gh ${key}`, args.slice(group === 'api' ? 1 : 2), spec);
+  for (const [opt, value] of opts) {
+    if ((opt === '-X' || opt === '--method') && !/^GET$/i.test(value)) throw new Refuse(`gh api with method ${value}, not a GET`);
+    if (GH_REPO.has(opt) && !/^[\w.-]+\/[\w.-]+$/.test(value)) throw new Refuse(`gh ${key} ${opt} ${value}: an owner/repo on github.com only`);
   }
-  if (!GH_READS[group] || !GH_READS[group].has(verb)) throw new Refuse(`gh ${args.slice(0, 2).join(' ')} is not a read on the allowlist (gh api GET, pr view|diff|list, issue view|list, run view|list)`);
-  const web = args.find((a) => a === '-w' || a === '--web');
-  if (web) throw new Refuse(`gh ${group} ${verb} ${web} opens a browser`);
+  if (group !== 'api') return;
+  if (pos.length !== 1) throw new Refuse('gh api names exactly one endpoint');
+  if (/^graphql$/i.test(pos[0]) || /:\/\//.test(pos[0])) throw new Refuse(`gh api ${pos[0]}: never graphql or a URL`);
 }
 
-const FIND_REFUSED = new Set(['-exec', '-execdir', '-ok', '-okdir', '-delete', '-fprint', '-fprint0', '-fprintf', '-fls']);
+/** A file tool: its option table only. */
+const tool = (name, check) => (args) => {
+  const parsed = readOptions(name, args, OPTIONS[name]);
+  if (check) check(args, parsed);
+};
 
 const SHAPES = {
   cd(args, ctx) {
@@ -434,31 +548,21 @@ const SHAPES = {
   pwd(args) {
     if (args.some((a) => !['-P', '-L'].includes(a))) throw new Refuse('pwd takes -P or -L only');
   },
-  ls() {},
-  cat() {},
-  head() {},
-  wc() {},
-  grep() {},
-  tail(args) {
-    const f = args.find((a) => /^--(?:follow|retry)/.test(a) || /^-[A-Za-z0-9]*[fF]/.test(a));
-    if (f) throw new Refuse(`tail ${f} never ends`);
-  },
-  rg(args) {
-    const bad = args.find((a) => /^--(?:pre|pre-glob|hostname-bin)(?:=|$)/.test(a));
-    if (bad) throw new Refuse(`rg ${bad} runs a program`);
-  },
+  ls: tool('ls'),
+  cat: tool('cat'),
+  head: tool('head'),
+  tail: tool('tail'),
+  wc: tool('wc'),
+  grep: tool('grep'),
+  rg: tool('rg'),
+  find: tool('find'),
+  jq: tool('jq', (args) => {
+    if (args.some((a) => /\$\s*ENV|\benv\b/.test(a))) throw new Refuse('jq env prints the environment');
+  }),
   sed(args) {
     if (args[0] !== '-n' || !/^\d+(?:,(?:\d+|\$))?p$/.test(args[1] || '') || args.slice(2).some(isFlag)) {
       throw new Refuse("sed runs only as sed -n '<a>[,<b>]p' [files]");
     }
-  },
-  find(args) {
-    const bad = args.find((a) => FIND_REFUSED.has(a));
-    if (bad) throw new Refuse(`find ${bad} runs a program or writes a file`);
-  },
-  jq(args) {
-    if (args.some((a) => a === '-f' || a === '--from-file')) throw new Refuse('jq -f reads a filter the rail cannot see');
-    if (args.some((a) => /\$ENV|\benv\b/.test(a))) throw new Refuse('jq env prints the environment');
   },
   git: gitShape,
   curl: curlShape,
@@ -473,7 +577,9 @@ const SHAPES = {
     if (args.some((a) => /^(?:-s|--set)/.test(a))) throw new Refuse('date --set');
   },
   echo() {},
-  printf() {},
+  printf(args) {
+    if (args[0] === '-v') throw new Refuse('printf -v sets a variable (PATH, HOME) the next command reads');
+  },
 };
 
 // ---------------------------------------------------------------- the B-1 script check
@@ -551,6 +657,9 @@ const RAW_USE = [
   [/\b(?:Deno|Bun)\s*\./, 'a runtime API outside the guard'],
   [/\\u\{?[0-9a-fA-F]|\\x[0-9a-fA-F]{2}/, 'a unicode or hex escape, which can spell a name the audit reads'],
   [/external-targets/i, 'the external-targets file, which only the main thread writes'],
+  // An import SPEC_STATIC cannot read (fresh B-23): a line continuation or a comment inside it.
+  [/\\\r?\n/, 'a line continuation'],
+  [/\b(?:import|export)\b[\w*${}\s,]*(?:\/\*|\/\/)/, 'a comment inside an import or export'],
 ];
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_FOLDER_FILES = 400;
@@ -715,6 +824,9 @@ function shellRefusal(command, { approved = new Set(), root = null, cwd = null }
   const ctx = { approved, root, dir: cwd || null };
   try {
     for (const { words } of lex(command, root)) {
+      // A bare command name only: a path (`./curl`, `_ops/<r>/security/echo`) runs a planted file
+      // under an allowed name (pass 3 N-8).
+      if (/[/\\]/.test(words[0])) throw new Refuse(`${words[0]} is a path; the white-hat runs bare command names only`);
       const name = nameOf(words[0]);
       const shape = Object.prototype.hasOwnProperty.call(SHAPES, name) ? SHAPES[name] : null;
       if (!shape) throw new Refuse(`${words[0]} is not on the white-hat's allowlist`);

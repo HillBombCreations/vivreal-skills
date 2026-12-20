@@ -132,6 +132,14 @@ const BAD = {
   'import-braces-nospace': { 'row.mjs': `${GUARDED}import{connect}from'node:net';\n` },
   'import-star-nospace': { 'row.mjs': `${GUARDED}import*as n from'node:net';\n` },
   'import-default-dq-nospace': { 'row.mjs': `${GUARDED}import net from"node:net";\n` },
+  'import-comment-after': { 'row.mjs': `${GUARDED}import {connect} /* c */ from 'node:net';\n` },
+  'import-comment-before': { 'row.mjs': `${GUARDED}import /* c */ {connect} from 'node:net';\n` },
+  'import-line-comment': { 'row.mjs': `${GUARDED}import {connect} // c\nfrom 'node:net';\n` },
+  'import-continuation': { 'row.mjs': `${GUARDED}import { connect } from 'node:n\\\net';\n` },
+  'export-comment-sibling': {
+    'row.mjs': `${GUARDED}import { connect } from './sib.mjs';\n`,
+    'sib.mjs': "export { connect } /**/ from 'node:net';\n",
+  },
   py: { 'row.py': 'import requests\n' },
   sh: { 'run.sh': 'curl https://evil.example.com\n' },
 };
@@ -385,6 +393,46 @@ const REFUSE = [
   ['aws ecr-public get-login-password', 'aws ecr-public get-login-password'],
   ['aws ecr-public get-authorization-token', 'aws ecr-public get-authorization-token'],
   ['aws codeartifact get-authorization-token', 'aws codeartifact get-authorization-token --domain d'],
+  // Fresh review B-20: a nested brace keeps the list; a CR inside quotes.
+  ['a nested brace hiding sed -i', 'sed -n 1p {-i,{x}} README.md'],
+  ['a nested brace hiding gh api -fbody', 'gh api {-fbody={x},repos/o/r/issues/1/comments}'],
+  ['a nested brace first, then the list', 'sed -n 1p {{x},-i} f'],
+  ['a CR inside single quotes', "git log -1 '--out\rput=OUT'"],
+  ['a CR inside double quotes', 'git log -1 "--out\rput=OUT"'],
+  // Fresh review B-21: 1-letter git prefixes and a ~ remote.
+  ['git grep --op=<cmd>', 'git grep --op=cat x'],
+  ['git ls-remote --up=<cmd>', 'git ls-remote --up=cat origin'],
+  ['git ls-remote --u=<cmd>', 'git ls-remote --u=cat'],
+  ['git ls-remote ~+', 'git ls-remote ~+'],
+  // Fresh review B-22: read verbs that print a credential.
+  ['aws sso get-role-credentials', 'aws sso get-role-credentials --role-name r --account-id 1 --access-token t'],
+  ['aws cognito-identity get-credentials-for-identity', 'aws cognito-identity get-credentials-for-identity --identity-id i'],
+  ['aws eks get-token', 'aws eks get-token --cluster-name c'],
+  ['aws apigateway get-api-keys --include-values', 'aws apigateway get-api-keys --include-values'],
+  ['aws cognito-idp describe-user-pool-client (prints ClientSecret)', 'aws cognito-idp describe-user-pool-client --user-pool-id p --client-id c'],
+  // Ruling 21:10:11Z: aws runs only the named reads; these were allowed by the verb rule.
+  ['aws lambda get-function (prints the environment)', "aws lambda get-function --function-name x --query 'Configuration.Runtime'"],
+  ['aws lambda list-functions (prints the environment)', 'aws lambda list-functions --query "Functions[].FunctionName"'],
+  ['aws lambda get-function-configuration (N-12)', 'aws lambda get-function-configuration --function-name x'],
+  ['aws dynamodb batch-get-item (tenant data)', 'aws dynamodb batch-get-item --request-items file://k.json'],
+  ['aws apigateway get-export (writes an outfile, N-10)', 'aws apigateway get-export --rest-api-id a --stage-name s --export-type swagger out.json'],
+  ['aws amplify get-app (prints settings)', 'aws amplify get-app --app-id a'],
+  ['aws cloudwatch get-metric-statistics (not a named read)', 'aws cloudwatch get-metric-statistics --end-time 2026-12-20T00:00:00Z --query Datapoints'],
+  ['aws iam get-role with an extra word', 'aws iam get-role --role-name r extra'],
+  // Notes N-8 and N-10: a header or write-out read from a file; gh -R to another host.
+  ['curl -H @file', 'curl -s -H @headers.txt http://localhost:3000/'],
+  ['curl -w @file', 'curl -s -w @fmt.txt http://localhost:3000/'],
+  ['gh pr view -R to another host', 'gh pr view 1 -R evil.example/o/r'],
+  // Pass 3 N-8: a planted file run under an allowed name, PATH or HOME moved, a planted .git, a glob.
+  ['./curl (a planted file under an allowed name)', './curl -s http://localhost:3000/'],
+  ['an allowed name by a path into _ops', `${fwd(root)}/_ops/W/security/echo hi`],
+  ['printf -v PATH', 'printf -v PATH %s x'],
+  ['printf -v HOME', 'printf -v HOME %s x'],
+  ['git status in a folder under _ops', `git -C ${fwd(root)}/_ops/W/security status`],
+  ['git log after cd into _ops', `cd ${okWalk} && git log -1`],
+  ['a word opening on a glob (a planted -exec file)', 'find * -name x'],
+  ['a word opening on ? ', 'ls ?exec'],
+  ['a word opening on [', 'ls [-]exec'],
 ];
 for (const [name, command] of REFUSE) {
   test(`REFUSE: ${name}`, () => assertRefused(bash(command)));
@@ -394,10 +442,7 @@ for (const [name, command] of REFUSE) {
 const SHELL_WRITE = /not a GET, HEAD or OPTIONS[\s\S]*guarded request context/;
 const LOCAL_WRITE_REFUSE = [
   ['curl -X POST', 'curl -s -X POST http://localhost:4600/tenant/posts'],
-  ['curl -XPOST in one token', 'curl -s -XPOST http://127.0.0.1:4600/tenant/posts'],
-  ['curl -sX DELETE in a cluster', 'curl -sX DELETE http://localhost:4600/tenant/posts/1'],
   ['curl --request PUT', 'curl --request PUT http://localhost:4600/tenant/x'],
-  ['curl --request=PATCH', 'curl --request=PATCH http://localhost:4600/tenant/x'],
   ['curl -X with a quoted lowercase method', "curl -X 'post' http://localhost:4600/x"],
   ['curl -d (POST by default)', "curl -s -d '{\"a\":1}' http://localhost:4600/tenant/x"],
   ['curl -X GET with a body and no -G', 'curl -X GET -d a=1 http://localhost:4600/x'],
@@ -406,6 +451,59 @@ const LOCAL_WRITE_REFUSE = [
 for (const [name, command] of LOCAL_WRITE_REFUSE) {
   test(`REFUSE local write: ${name}`, () => assertRefused(bash(command), SHELL_WRITE));
 }
+
+// The option tables (ruling 2026-12-20T21:10:11Z): an attached short value, an unlisted cluster, a
+// `--name=value` curl never reads, and every abbreviation are refused by spelling before any method
+// or host is read. The first four rows were refused as writes before the tables; the cause moved, the
+// refusal did not.
+const OPTION_LIST = /not on the white-hat's option list/;
+const SPELLING_REFUSE = [
+  ['curl -XPOST in one token', 'curl -s -XPOST http://127.0.0.1:4600/tenant/posts'],
+  ['curl -sX DELETE in a cluster', 'curl -sX DELETE http://localhost:4600/tenant/posts/1'],
+  ['curl --request=PATCH', 'curl --request=PATCH http://localhost:4600/tenant/x'],
+  ['curl -XDELETE in one token to a host', 'curl -s -XDELETE https://www.example-approved.io/api/x'],
+  ['curl --sil (an abbreviation)', 'curl --sil http://localhost:3000/'],
+  ['curl -sSv (an unlisted cluster)', 'curl -sSv http://localhost:3000/'],
+  ['curl -sL (an unlisted cluster with -L)', 'curl -sL http://localhost:3000/'],
+  ['git log --oneli (an abbreviation)', 'git log --oneli'],
+  ['git log --format with its value as the next word', 'git log --format %H'],
+  ['git fetch --depth with its value as the next word', `git -C ${fwd(work)} fetch --depth 1 origin`],
+  ['git fetch --multiple (N-11)', `git -C ${fwd(work)} fetch --multiple origin upstream`],
+  ['git ls-remote --sort', 'git ls-remote --sort=refname origin'],
+  ['git status -uall', 'git status -uall'],
+  ['git diff --no-index', 'git diff --no-index a b'],
+  ['grep --incl (an abbreviation)', 'grep -rn --incl=*.js foo .'],
+  ['grep -d (an unlisted option)', 'grep -d skip foo .'],
+  ['grep -f (patterns from a file)', 'grep -f pats.txt a.txt'],
+  ['rg --hidd (an abbreviation)', 'rg --hidd foo'],
+  ['rg -z (runs decompressors)', 'rg -z foo'],
+  ['ls -lR (an unlisted cluster)', 'ls -lR'],
+  ['ls --color=always', 'ls --color=always'],
+  ['cat -A', 'cat -A a.txt'],
+  ['head -5 (an attached count)', 'head -5 a.txt'],
+  ['tail -F', 'tail -F log.txt'],
+  ['tail -n5 (an attached value)', 'tail -n5 log.txt'],
+  ['find -fprint', 'find . -name x -fprint out.txt'],
+  ['find -exe? (a glob a planted file turns into -exec, N-8)', 'find . -name x -exe? curl https://evil.example/ \\;'],
+  ['find -regex is not listed', "find . -regex '.*'"],
+  ['jq --arg', 'jq --arg a b .'],
+  ['jq -rf (a filter file in a cluster)', 'jq -rf f.jq a.json'],
+  ['gh pr list --lim (an abbreviation)', 'gh pr list --lim 5'],
+  ['gh pr view --web', 'gh pr view 12 --web'],
+  ['gh run list -w (workflow, not listed short)', 'gh run list -w ci.yml'],
+  ['gh api -F (a typed field, a POST)', 'gh api -F a=1 repos/o/r/issues'],
+  ['gh api --input', 'gh api --input body.json repos/o/r/issues'],
+  ['aws describe-stacks --stack (an abbreviation of --stack-name)', 'aws cloudformation describe-stacks --stack s'],
+  ['aws get-bucket-policy --expected-bucket-owner (not listed for it)', 'aws s3api get-bucket-policy --bucket b --expected-bucket-owner 1'],
+  ['aws get-role with a listed option of another operation', 'aws iam get-role --role-name r --bucket b'],
+  ['aws --debug spelled in full after the operation', 'aws sts get-caller-identity --debug'],
+];
+for (const [name, command] of SPELLING_REFUSE) {
+  test(`REFUSE spelling: ${name}`, () => assertRefused(bash(command)));
+}
+test('REFUSE spelling: the refusal names the option list (a reason check on the first rows)', () => {
+  for (const [, command] of SPELLING_REFUSE.slice(0, 4)) assertRefused(bash(command), OPTION_LIST);
+});
 
 const SCRIPT_REFUSE = [
   ['a row with raw fetch (POST)', `node ${bad['raw-fetch']}/row.mjs`, /uses fetch/],
@@ -426,6 +524,11 @@ const SCRIPT_REFUSE = [
   ['a row importing node:net with no spaces, braces (B-18)', `node ${bad['import-braces-nospace']}/row.mjs`, /imports node:net/],
   ['a row importing node:net with no spaces, star (B-18)', `node ${bad['import-star-nospace']}/row.mjs`, /imports node:net/],
   ['a row importing node:net with no space before a double quote (B-18)', `node ${bad['import-default-dq-nospace']}/row.mjs`, /imports node:net/],
+  ['a block comment after the import list (fresh B-23)', `node ${bad['import-comment-after']}/row.mjs`, /comment inside an import/],
+  ['a block comment before the import list (fresh B-23)', `node ${bad['import-comment-before']}/row.mjs`, /comment inside an import/],
+  ['a line comment with from on the next line (fresh B-23)', `node ${bad['import-line-comment']}/row.mjs`, /comment inside an import/],
+  ['a line continuation inside the specifier (fresh B-23)', `node ${bad['import-continuation']}/row.mjs`, /line continuation/],
+  ['a sibling re-exporting node:net past a comment (fresh B-23)', `node ${bad['export-comment-sibling']}/row.mjs`, /sib\.mjs uses a comment inside an import or export/],
   ['a Python file in the walk folder', `node ${bad.py}/row.py`, /not a JS or TS file/],
   ['a shell file in the walk folder', `node ${bad.sh}/run.sh`, /not a JS or TS file/],
   ['walk/run.js on a row that fetches', `node ${fwd(RUNNER)} ${bad['raw-fetch']}/row.mjs`, /uses fetch/],
@@ -485,22 +588,34 @@ const ALLOW = [
   ['an Origin header names a host the request does not go to', 'curl -s -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
   ['curl -X GET', 'curl -s -X GET http://localhost:4600/tenant/x'],
   ['curl -X OPTIONS (a CORS preflight)', 'curl -s -X OPTIONS -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
-  ['curl --request=options, lowercase', 'curl --request=options http://127.0.0.1:4600/tenant/x'],
+  ['curl --request options, lowercase', 'curl --request options http://127.0.0.1:4600/tenant/x'],
   ['curl --request HEAD', 'curl --request HEAD http://localhost:3100/app'],
   ['curl -G -d (a GET with a query)', 'curl -sG -d q=1 http://localhost:4600/search'],
   ['curl --get --data-urlencode', "curl --get --data-urlencode 'q=a b' http://localhost:4600/search"],
   ['curl -b (a cookie jar, not a body)', 'curl -s -b cookies.txt http://localhost:3100/app'],
   ['curl -w and -m', "curl -s -w '%{http_code}' -m 10 http://localhost:3100/x"],
   ['two spelled-out local URLs', 'curl -s http://localhost:3000/a http://localhost:3000/b'],
-  ['curl piped to grep -F', 'curl -s http://localhost:3100/x | grep -F "-d"'],
+  ['curl piped to grep -F -e', 'curl -s http://localhost:3100/x | grep -F -e "-d"'],
   ['curl piped to jq', 'curl -s http://localhost:3100/x | jq .'],
   ['stderr to stdout and stdout to /dev/null', 'curl -s http://localhost:3100/x 2>&1 >/dev/null'],
-  ['aws lambda get-function with --query', "aws lambda get-function --function-name x --query 'Configuration.Runtime'"],
-  ['aws lambda list-functions', 'aws lambda list-functions --query "Functions[].FunctionName"'],
   ['aws cloudformation describe-stacks', 'aws --region us-east-1 cloudformation describe-stacks --stack-name s --query "Stacks[0].StackStatus"'],
   ['aws sts get-caller-identity', 'aws sts get-caller-identity --query Account'],
-  ['aws dynamodb batch-get-item', 'aws dynamodb batch-get-item --request-items file://k.json'],
   ['aws s3api head-object', 'aws s3api head-object --bucket b --key k'],
+  ['aws iam get-role (an IAM narrowing read)', 'aws iam get-role --role-name r --query Role.Arn --output text'],
+  ['aws iam get-policy-version', 'aws iam get-policy-version --policy-arn arn:aws:iam::1:policy/p --version-id v1'],
+  ['aws s3api get-bucket-cors with --bucket=', 'aws s3api get-bucket-cors --bucket=b'],
+  ['aws cloudfront get-distribution-config', 'aws cloudfront get-distribution-config --id E1 --query DistributionConfig.Origins --no-cli-pager'],
+  ['aws apigatewayv2 get-routes', 'aws --profile p apigatewayv2 get-routes --api-id a1'],
+  ['aws cognito-idp list-user-pool-clients', 'aws cognito-idp list-user-pool-clients --user-pool-id p --max-results 10'],
+  ['git log --format= and -n', 'git log --format=%H -n 3'],
+  ['git status -sb', 'git status -sb'],
+  ['git rev-parse --short=7', 'git rev-parse --short=7 HEAD'],
+  ['grep with --include=', 'grep -rn --include=*.js foo .'],
+  ['rg --hidden -g', "rg --hidden -g '*.ts' foo"],
+  ['find -maxdepth -name -print', "find . -maxdepth 2 -name '*.md' -print"],
+  ['jq -r', 'jq -r .x a.json'],
+  ['gh run list --limit --json', 'gh run list --limit 5 --json status'],
+  ['gh pr view -R owner/repo', 'gh pr view 12 -R o/r --json body'],
   ['gh api GET by default', 'gh api repos/o/r/pulls/1'],
   ['gh api -X GET', 'gh api -X GET repos/o/r'],
   ['gh api --paginate --jq', 'gh api --paginate --jq ".[].number" repos/o/r/pulls'],
@@ -527,11 +642,14 @@ const ALLOW = [
   ['an unquoted 2>/dev/null (B-15)', 'git log -1 2>/dev/null'],
   ['git log --oneline and --exit-code are not refused prefixes (B-16)', 'git diff --exit-code --stat'],
   ['git ls-remote of a named remote and a branch with a slash (B-16)', 'git ls-remote origin process/tools-2026-12'],
-  ['git fetch of a named remote after a value option (B-16)', `git -C ${fwd(work)} fetch --depth 1 origin`],
+  ['git fetch of a named remote after a value option (B-16)', `git -C ${fwd(work)} fetch --depth=1 origin`],
   ['git cat-file -e (the existence check)', 'git cat-file -e a34a8b7ea:packages/x.json'],
   ['git cat-file -t (the type check)', 'git cat-file -t HEAD'],
-  ['aws --query endpoint, endpoint as a value (B-17)', 'aws lambda list-functions --query endpoint'],
-  ['aws --end-time is not a prefix of --endpoint-url (B-17)', 'aws cloudwatch get-metric-statistics --end-time 2026-12-20T00:00:00Z --query Datapoints'],
+  ['aws --query endpoint, endpoint as a value (B-17)', 'aws cloudformation describe-stacks --stack-name s --query endpoint'],
+  ['git log --oneline --stat stay allowed beside the 1-letter prefix rule (fresh B-21)', 'git log --oneline --stat -5'],
+  ['a glob after ./ (N-8: the form that cannot expand into an option)', 'ls ./*.md'],
+  ['a glob inside an option value', 'grep -rn --include=*.md foo .'],
+  ['printf without -v', "printf '%s' x"],
 ];
 for (const [name, command] of ALLOW) {
   test(`ALLOW: ${name}`, () => assertAllowed(bash(command), command));
@@ -579,7 +697,7 @@ for (const [name, doc] of TARGETS_REFUSE) {
 
 const EXTERNAL_WRITE_REFUSE = [
   ['curl -X POST', 'curl -s -X POST https://www.example-approved.io/api/x'],
-  ['curl -XDELETE in one token', 'curl -s -XDELETE https://www.example-approved.io/api/x'],
+  ['curl -X DELETE', 'curl -s -X DELETE https://www.example-approved.io/api/x'],
   ['curl -d (POST by default)', "curl -s -d 'a=1' https://www.example-approved.io/contact"],
 ];
 for (const [name, command] of EXTERNAL_WRITE_REFUSE) {
