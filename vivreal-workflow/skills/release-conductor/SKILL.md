@@ -170,6 +170,18 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   no command that prints a credential (L-D-46); a named demo business checked absent from the live
   data, for a mockup (L-D-08); the owners' UI rules, for a screen (L-B-46); every WSL step changing
   into the worktree first.
+- **A review brief carries `Decide:` lines and the receipt** (L-E-26). Before each review dispatch,
+  copy every open question and every parked, not-built or backlog item from the builder's report
+  into the brief as a numbered `Decide:` line, with the builder's receipt path
+  (`$VIVREAL_REPOS/_ops/receipts/<repo>/<headSha>.json`). The reviewer answers each (keep, build
+  now, or owner), re-testing old parking against the rules in force; before relaying the verdict,
+  check every line has an answer, and never tell an owner an agent will decide something its brief
+  does not ask.
+- **Pass 3** (P-three-passes as amended; THREE-PASS-FIX-FRESH-REVIEW, L-E-25): a blocker still open
+  after the third pass gets the builder's narrow fix for that blocker and a fresh reviewer, with no
+  earlier context, on that change only, in the same turn; never an owner question, never
+  unreviewed, never a rework cycle. A release-blocking find (P-ship-first's list) still goes to an
+  owner.
 - **A plan goes to review only when complete** (PLAN-DONE-BEFORE-REVIEW, L-D-29): designs drawn,
   reviewed and owner-approved, then folded, then ONE review; a fold brief asks for every passed
   line kept verbatim and a size report per changed section (L-D-44).
