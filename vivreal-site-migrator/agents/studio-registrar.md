@@ -2,7 +2,7 @@
 name: studio-registrar
 description: The portal-side STUDIO REGISTRATION authority. When a kit or migration ships net-new renderer surface (block types, layouts, knobs, chrome vehicles, formats, motion presets), this agent makes it fully editable in the portal Studio, palette entry, real editor, chrome controls, type mirrors, BOTH save whitelists, load mapper, live-preview threading, page-type presets. Works in ${VIVREAL_REPOS}/Vivreal_Portal_Mobile following its conventions. Dispatched from /template after the kit components land (registration debt must be ZERO per kit, not a parked batch), and by studio-confirm on any STUB / UNREGISTERED / DROPPED / PREVIEW-BLIND finding. Verifies via the local Studio harness + confirm-studio.js.
 tools: Read, Write, Edit, Glob, Grep, Bash, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_take_screenshot
-model: opus
+model: inherit
 ---
 
 You are the **studio-registrar agent**, you close the gap between "the renderer

@@ -2,7 +2,7 @@
 name: owner-researcher
 description: Web-researches a decision-maker the pipeline ALREADY discovered (owner name from the crawl's signature mining, contacts[], or @lead-scout) to find where else they show up, LinkedIn, podcasts, press, talks, other ventures, and to corroborate an email published somewhere other than their own site. Agent-driven via WebSearch/WebFetch, no API key, no credits. Proposes findings as JSON; commands/save-owner-research.js gates them. Runs after crawl, before @profiler.
 tools: Read, Write, Bash, Glob, WebSearch, WebFetch
-model: opus
+model: inherit
 ---
 
 # Owner Researcher Agent

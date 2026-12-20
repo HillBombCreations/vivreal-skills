@@ -2,7 +2,7 @@
 name: lead-scout
 description: Claude-driven lead DISCOVERY engine, the ONLY discovery path. From a LEAD BATCH BRIEF (or a specific geography/type slice of one), it web-researches REAL businesses and gathers each one's data (owner + contact when found, and an OPTIONAL positive hook), writes a canonical lead CSV, and hands it to import-leads.js. Its job is the list of in-target targets + data; company-only is decided LATER by the owner-recovery pass, not here. No API key, no per-search cost.
 tools: Read, Write, Bash, Glob, WebSearch, WebFetch
-model: opus
+model: inherit
 ---
 
 # Lead-Scout, Claude Discovery Engine

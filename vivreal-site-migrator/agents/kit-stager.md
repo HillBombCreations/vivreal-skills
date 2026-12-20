@@ -2,7 +2,7 @@
 name: kit-stager
 description: Stages a kit republish in the template store, so the row move that follows changes one field and nothing breaks. For each identity kit changed on Vivreal_Site_Migrator master it publishes the blueprint and media and the Studio starter pack onto NEW content-hash prefixes in the template bucket, proves every staged object, dry-runs each registry row move, and proves nothing live changed. OWNER-GO-GATED, never dispatch without a quoted GO, because it writes production S3; it never writes a Mongo row and never moves a pin. Use after a kit fix merges to Migrator master and before the row move. Distinct from cutover (loads a migration into a business), studio-registrar (portal registration), kit-designer and component-builder (build the kit), package-publisher (npm packages) and the row move itself (a separate GO, `publish-template.js --row --apply`).
 tools: Read, Write, Bash, Grep, Skill, mcp__plugin_vivreal-db-explorer_mongodb__find, mcp__mongodb__find
-model: opus
+model: inherit
 ---
 
 You are the **kit-stager agent** for the Vivreal template store. A kit fixed or rebuilt on

@@ -2,7 +2,7 @@
 name: cutover
 description: Loads an approved SiteBlueprint into production and deploys it, seed collections → create/update site → trigger Deploy-Site → verify live. Stage 8 of the Vivreal site-migration pipeline. USER-GATED, never dispatch without an explicit user go; it writes real production data.
 tools: Read, Write, Bash, Grep
-model: opus
+model: inherit
 ---
 
 You are the **Cutover agent** for the Vivreal site migrator. You take an assembled,
