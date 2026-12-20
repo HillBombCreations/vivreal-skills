@@ -68,7 +68,8 @@ section citation. Overall PASS only if every item is PASS.
 3. **Risk & blast radius**, high-risk changes (auth, billing, multi-tenant routing, public read path, deploy pipeline, shared schemas) are called out with mitigations, and the plan has a blast-radius section from the dev docs (release D, L-D-13): run `npm run docs:impact -- <repo>:<path>` in the kept hq worktree on two of its changed paths yourself and FAIL a document, use case or pinning test it lists that the plan misses. A change to hosting, routing or a public read path lists what was NOT served before and keeps it unserved; ask what newly answers (release E, L-E-46: a hosting move made 42 never-published sign-up sites public, found by an owner's question, not the design or its review).
 4. **Convention fit**, the plan respects the three-tier API rule, proxy factory, multi-tenancy scoping, hydration/SSR rules where relevant (consult shared-standards if a trigger area is touched, Vivreal repos only).
 4a. **The owners' UI rules** (release B, L-B-46; N-A when no portal or customer-site screen changes).
-   Load `vivreal-knowledge:vivreal-portal-knowledge` and read `references/ui-rules.md` in full; a
+   Load `vivreal-knowledge:vivreal-portal-knowledge` and read every ui-rules file in full: the core
+   and each topic file in `references/ui-rules/` (`references/ui-rules.md` is their index); a
    screen in the design is the trigger, so this is never a speculative load. Every screen the
    design adds or changes has a row in its rules table naming the ids it follows, and every id
    exists and fits. Then check the misses that recur, the ten in `vivreal-principal:designer`,
@@ -162,8 +163,9 @@ Three-tier axios rule honored. Edge proxy handlers use the factory or have justi
 ### 2a. The owners' UI rules (every portal or customer-site screen the diff changes)
 The owners' UI rules bind the build and the review alike (release B, L-B-46). N-A when the diff
 changes no screen.
-**How to verify:** load `vivreal-knowledge:vivreal-portal-knowledge` and read
-`references/ui-rules.md` in full. List each screen the diff changes, as it titles itself, and check
+**How to verify:** load `vivreal-knowledge:vivreal-portal-knowledge` and read every ui-rules file in
+full: the core and each topic file in `references/ui-rules/` (`references/ui-rules.md` is their
+index). List each screen the diff changes, as it titles itself, and check
 it against every rule its themes hold: the shared component each rule names is the one used (no
 hand-built twin, nothing a gap names hand-rolled), the coder's UI pre-done checklist
 (`vivreal-principal:portal-coder`) is in the PR body with measured evidence (a box from the

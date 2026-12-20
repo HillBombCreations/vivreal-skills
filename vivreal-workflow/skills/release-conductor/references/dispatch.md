@@ -65,7 +65,8 @@ site checks; Content and help.
   known to be there), and every mockup review searches the files for live business and site names.
 - **Briefs for a screen name the owners' UI rules** (release B, L-B-46). A design, review or walk
   brief that touches a portal or customer-site screen names `vivreal-knowledge:vivreal-portal-knowledge`
-  `references/ui-rules.md` and what each agent owes against it: `vivreal-principal:designer` reads it
+  `references/ui-rules.md` (the index of the core and its topic files), the topic files its rows
+  need, and what each agent owes against them: `vivreal-principal:designer` reads every ui-rules file
   in full, cites the rule ids per screen and checks its recurring misses; `vivreal-principal:reviewer`
   runs its UI-rules row (artifact rubric 4a for a design, workflow item 2a for a diff);
   `vivreal-product:qa-walker` gives every changed screen a rules row in the walk plan. A

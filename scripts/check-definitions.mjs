@@ -61,6 +61,8 @@
  *  16. A path into the owner's own hq checkout through the clone root variable, in any file and any
  *      spelling (`owner-checkout`, F641). Hq paths name a kept worktree under `_wt/` instead.
  *  17. An agent with no `model:` line, or an empty one (`agent-model`, P-model).
+ *  18. An owners' UI rule of the pre-split `ui-rules.md` that no file under the portal knowledge's
+ *      `references/ui-rules/` defines, or a ui rule defined in two places there (`ui-rules-split`).
  *
  * Rule 6 accepts an agent as a reference target (a dispatch names one), but fails a line
  * that LOADS an agent as a skill, since an agent has no skill entry to load.
@@ -986,6 +988,75 @@ function ruleOwnerCheckoutPaths(files) {
   }
 }
 
+// ------------------------------------------ rule 18: the ui-rules split keeps every rule
+// The owners' UI rules were one 41 KB file that agents re-read whole (186 reads in 35 days); the
+// process tune-up (design section 4, review-1 B-12) split it into a core and one topic file per
+// kind of screen under UI_RULES_DIR, with `ui-rules.md` left as an index that defines no rule. A
+// split loses a rule silently, so every rule of the file as it stood at vivreal-skills `8aaee03`
+// (UI_RULE_KEYS, read from its bullets: the id, a gap's id, or a named rule's bold words) must be
+// defined in exactly one file under that directory. A rule added later is checked for duplicates
+// too, but is not required here until someone adds its key.
+const UI_RULES_DIR = 'vivreal-knowledge/skills/vivreal-portal-knowledge/references/ui-rules';
+const UI_RULE_KEYS = [
+  ...[
+    ['CARD', 7], ['SHEET', 7], ['HELP', 5], ['TITLE', 6], ['FORM', 11], ['SEL', 5], ['TAB', 5], ['PAGE', 9],
+    ['PERF', 4], ['SOC', 6], ['PH', 5], ['COPY', 4], ['ST', 6], ['PROC', 5],
+  ].flatMap(([p, n]) => Array.from({ length: n }, (_, i) => `${p}-${i + 1}`)),
+  ...Array.from({ length: 8 }, (_, i) => `UI-F${i + 1}`),
+  'G2', 'G3', 'G4', 'G5', 'G6', 'G9',
+  'One header per view in a Studio panel',
+  'Two short selects that belong together',
+  'Make a copy, one rule at every door',
+  "Release D's Studio sizes",
+  "One component for the task window's two shapes",
+  'A capped, centred width for forms and settings',
+];
+
+/** The rule a `- **` bullet defines, '' when the line is no such bullet, null when it cannot be read. */
+function uiRuleKey(line) {
+  if (!line.startsWith('- **')) return '';
+  const m =
+    line.match(/^- \*\*([A-Z]+-[A-Z]?\d+)\./) || line.match(/^- \*\*(G\d+),/) || line.match(/^- \*\*([^*]+?)\*\*/);
+  return m ? m[1].trim() : null;
+}
+
+/** The pure decision, driven directly by the self-test. `docs` is `[{ name, text }]`. */
+function uiRulesSplitFindings(docs, expected) {
+  const out = [];
+  const where = new Map();
+  for (const { name, text } of docs) {
+    text.split(/\r?\n/).forEach((line, i) => {
+      const key = uiRuleKey(line);
+      if (key === '') return;
+      if (key === null) {
+        out.push({ where: `${name}:${i + 1}`, msg: 'is a rule bullet whose id or name the ui-rules-split check cannot read.' });
+        return;
+      }
+      if (!where.has(key)) where.set(key, []);
+      where.get(key).push(`${name}:${i + 1}`);
+    });
+  }
+  for (const [key, at] of where) {
+    if (at.length > 1) out.push({ where: at[0], msg: `defines ui rule "${key}", which is defined in ${at.length} places (${at.join(', ')}); keep it in one file.` });
+  }
+  if (docs.length === 0) {
+    out.push({ where: UI_RULES_DIR, msg: 'holds no ui-rules file, so every owners\' UI rule is missing.' });
+    return out;
+  }
+  for (const key of expected) {
+    if (!where.has(key)) out.push({ where: UI_RULES_DIR, msg: `defines no ui rule "${key}", which the file held before the split (8aaee03); a split never drops a rule.` });
+  }
+  return out;
+}
+
+function ruleUiRulesSplit(files) {
+  const docs = files
+    .map((abs) => ({ abs, rel: norm(relative(ROOT, abs)) }))
+    .filter(({ rel }) => rel.startsWith(UI_RULES_DIR + '/') && rel.endsWith('.md'))
+    .map(({ abs, rel }) => ({ name: rel, text: readFileSync(abs, 'utf8') }));
+  for (const f of uiRulesSplitFindings(docs, UI_RULE_KEYS)) fail('ui-rules-split', f.where, f.msg);
+}
+
 // --------------------------------------------------- rule 12: version bump (R12)
 // An unbumped plugin does not reinstall, so a merged change never reaches a machine. Every
 // plugin directory changed since the merge base must carry a plugin.json version above the
@@ -1442,6 +1513,7 @@ function runAll(files) {
   ruleSkillSources(files);
   rulePublicLeaks(files);
   ruleOwnerCheckoutPaths(files);
+  ruleUiRulesSplit(files);
 }
 
 /**
@@ -2369,6 +2441,47 @@ function selfTest() {
     ];
     for (const c of sourceCases) {
       const got = skillSourcesFindings(new Set(c.skills), c.doc).length;
+      const correct = got === c.want;
+      console.log(
+        `  ${got ? 'RED   ' : 'GREEN '} ${c.label.padEnd(34)} ` +
+          (correct ? '(correct)' : c.want ? '(THIS CHECK CANNOT FAIL)' : '(THIS CHECK REFUSES A VALID FILE)'),
+      );
+      if (!correct) allCanFail = false;
+    }
+
+    // R18 reads one fixed directory, so its control drives the pure decision directly too.
+    const uiKeys = ['CARD-1', 'G2', 'Two short selects that belong together'];
+    const uiDoc = (name, ...lines) => ({ name, text: lines.join('\n') + '\n' });
+    const uiCases = [
+      {
+        label: 'ui-rules-split: every rule in one file',
+        want: 0,
+        docs: [uiDoc('core.md', '- **CARD-1. A rule.**', '- **G2, a gap** (x).'), uiDoc('forms.md', '- **Two short selects that belong together** (y)')],
+      },
+      {
+        label: 'ui-rules-split: a dropped rule id',
+        want: 1,
+        docs: [uiDoc('core.md', '- **G2, a gap** (x).'), uiDoc('forms.md', '- **Two short selects that belong together** (y)')],
+      },
+      {
+        label: 'ui-rules-split: a rule id in two files',
+        want: 1,
+        docs: [uiDoc('core.md', '- **CARD-1. A rule.**', '- **G2, a gap** (x).'), uiDoc('forms.md', '- **CARD-1. A rule.**', '- **Two short selects that belong together** (y)')],
+      },
+      {
+        label: 'ui-rules-split: a named rule dropped',
+        want: 1,
+        docs: [uiDoc('core.md', '- **CARD-1. A rule.**', '- **G2, a gap** (x).')],
+      },
+      {
+        label: 'ui-rules-split: an unreadable rule bullet',
+        want: 1,
+        docs: [uiDoc('core.md', '- **CARD-1. A rule.**', '- **G2, a gap** (x).', '- **Two short selects that belong together** (y)', '- **SHEET 9 wraps onto', '  its next line.**')],
+      },
+      { label: 'ui-rules-split: no ui-rules files at all', want: 1, docs: [] },
+    ];
+    for (const c of uiCases) {
+      const got = uiRulesSplitFindings(c.docs, uiKeys).length;
       const correct = got === c.want;
       console.log(
         `  ${got ? 'RED   ' : 'GREEN '} ${c.label.padEnd(34)} ` +

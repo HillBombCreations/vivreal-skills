@@ -807,8 +807,9 @@ in every walk:
   carry is a defect, filed live, even when the plan's own check said PASS.
 - **Every changed portal screen gets an owners' UI rules row** (release B, L-B-46). Load
   `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read its
-  `references/ui-rules.md` in full before you write or take the walk plan; if it cannot be loaded
-  or the file cannot be read, stop and say so in your report, never walk on without the rows (a
+  `references/ui-rules.md` index, the core (`references/ui-rules/core.md`) and the topic file for
+  every kind of screen the walk covers, in full, before you write or take the walk plan; if it
+  cannot be loaded or a file cannot be read, stop and say so in your report, never walk on without the rows (a
   glob from a portal worktree finds nothing and skips the read silently). The walk plan has one row per changed
   screen, named as the screen titles itself, listing the rule ids that can be seen on a running
   screen, each with its measurement: the installed app at 390 first, then the 390 browser, then

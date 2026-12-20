@@ -17,8 +17,10 @@ A **Next.js 16 web app** (App Router, React 19, TS strict, Tailwind 4 + Radix), 
 
 ## Portal UI rules: the owners' corrections (read before any UI work)
 
-**Read [references/ui-rules.md](references/ui-rules.md) in full before any change an owner will
-see** (a screen, a sheet, a card, a form, a page top, a word). It holds 85 rules in 14 themes
+**Read the core, [references/ui-rules/core.md](references/ui-rules/core.md), and the topic file for
+every kind of screen a change touches, in full, before any change an owner will see** (a screen, a
+sheet, a card, a form, a page top, a word); [references/ui-rules.md](references/ui-rules.md) is the
+index that says which topic holds which. Together they hold 85 rules in 14 themes
 (and a 15th section, the UI floor every customer site clears, UI-F1 to UI-F8, release D),
 written from the owners' UI feedback record (vivreal-hq `docs/standards/portal-ui-feedback.md`),
 their framing answers of 2026-11-19 and one later correction, each with the shared component to use (paths read at

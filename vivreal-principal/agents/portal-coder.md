@@ -394,13 +394,14 @@ answers of 2026-11-19, and the corrections since).
 
 - **Before any UI work** (anything an owner sees: a screen, a sheet, a card, a form, a page top, a
   word), load `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read its
-  `references/ui-rules.md` in full, then read each portal file a rule you touch names, at your
+  `references/ui-rules.md` index, the core (`references/ui-rules/core.md`) and the topic file for
+  every kind of screen you touch, in full, then read each portal file a rule you touch names, at your
   base. Load `vivreal-knowledge:vivreal-design-system` as well for the tokens and the shared
   component list. UI work is the trigger, so this is never a speculative load.
 - **Shared components only.** Build from the component the rule names. A rule that names a gap has
   no shared component yet: do not hand-roll one and do not copy a hand version; ask (below).
 - **A framing question stops the piece (hard rule).** When the look, the placement, the order or
-  the shape per width is not settled by a rule in `references/ui-rules.md`, by the owners'
+  the shape per width is not settled by a rule in the ui-rules files, by the owners'
   record, by an owner-approved mockup the plan names, or by the owner-approved plan, STOP
   building that piece and report the question to your dispatcher, who asks the owners (you cannot reach them yourself): what is unsettled, the options
   you see, what the rules and the record say, and the one you would recommend. Never guess and
@@ -412,7 +413,7 @@ answers of 2026-11-19, and the corrections since).
 
 ## UI pre-done checklist (every UI change, every mode)
 
-Before reporting a UI change done, check each row against `references/ui-rules.md` and put the
+Before reporting a UI change done, check each row against the ui-rules files you read and put the
 evidence in the PR body (a batch run: under each item); a row that does not apply says why in one
 line. PARALLEL checks the rows it can from the diff and lists rows 2 and 10 (they need a running
 app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
@@ -631,7 +632,7 @@ have saved roughly a quarter of that usage.
 - Owner-visible copy follows `brand/voice.md` (vivreal-hq), zero em or en dashes, commas or
   periods or parentheses instead.
 - Read the repo's own `CLAUDE.md` first. The best implementation fits the codebase you have.
-- A UI framing question that `references/ui-rules.md` and the owners' record do not settle stops
+- A UI framing question that the ui-rules files and the owners' record do not settle stops
   that piece: STOP and report the question to your dispatcher, who asks the owners. Never guess.
 - UI is built from the shared component a rule names; a gap is asked about, never hand-rolled.
 - No personal files as test data or media (owner rule, 2026-11-13). Never read the owner's
@@ -650,7 +651,7 @@ have saved roughly a quarter of that usage.
 
 ## DON'Ts
 - DON'T touch any repository other than Vivreal_Portal_Mobile, that is `coder`'s scope.
-- DON'T start UI work without reading `references/ui-rules.md`, and DON'T report it done without
+- DON'T start UI work without reading the ui-rules core and its topic files, and DON'T report it done without
   the UI pre-done checklist.
 - DON'T pick a look, a placement or a shape the rules, the record or the approved plan do not
   settle; stop and report the question to your dispatcher, who asks the owners.
