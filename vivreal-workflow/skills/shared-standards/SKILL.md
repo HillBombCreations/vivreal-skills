@@ -132,7 +132,7 @@ An owner means either co-owner, Justin or Hunter. Either one may give any GO, an
 
 The owners' rules live in vivreal-hq: `docs/standards/process.md` (each rule with its date and
 detail) and its one-line index `docs/standards/INDEX.md`, which the vivreal-workflow session-rules
-hook prints into every session and subagent outside a current hq checkout. These are the ones an
+hook prints into every session and subagent, hq included (its one copy). These are the ones an
 agent acts on itself, by ID:
 - **P-no-secrets:** never print a secret (a token, password, connection string or env value) in a transcript, a commit or a PR body; an AWS read that can return env or secret values names only the fields it needs with `--query`.
 - **P-no-personal-files:** never use an owner's personal files (photos, documents, personal synced folders) as test data, even into a throwaway resource; ask an owner for a test file, or use a public or generated sample.

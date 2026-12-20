@@ -17,11 +17,15 @@ const HOOK = path.join(__dirname, 'session-rules.cjs');
 const lib = () => require('./session-rules.cjs');
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
-const FIRST = `Vivreal shared rules from hq origin/main@${SHA.slice(0, 7)}, printed by the vivreal-workflow plugin's session-rules hook:`;
-const STALE_NO_IMPORT =
-  "This checkout cannot load the current rules (no @docs/standards/INDEX.md import in CLAUDE.md); the index below is hq origin/main's and wins.";
-const STALE_DIFFERS =
-  "This checkout cannot load the current rules (docs/standards differs from origin/main); the index below is hq origin/main's and wins.";
+const FIRST = `Vivreal rules, hq origin/main@${SHA.slice(0, 7)} (vivreal-workflow session-rules hook):`;
+const NOTE_DIFFERS = 'This checkout: docs/standards differs from origin/main; this copy wins.';
+const NOTE_IMPORTS = 'This checkout: CLAUDE.md still imports the rules; this copy wins.';
+const NOTE_BOTH = 'This checkout: docs/standards differs from origin/main; CLAUDE.md still imports the rules; this copy wins.';
+const CONDUCTOR_LINE = 'Load vivreal-workflow:release-conductor before dispatching.';
+// Every hq note, and the stale line the hook printed before it became the one copy (design 10.4).
+const ANY_NOTE = /^This checkout:|cannot load the current rules/m;
+// The index is printed once: one `- P-cap:` line, never a second copy.
+const countIndex = (text) => (text.match(/^- P-cap:/gm) || []).length;
 
 // Fixtures in the shapes the plan fixes (live-values markers, `- <key>: <value> | <source>` lines,
 // an INDEX with a title, an HTML comment and `- P-<id>:` lines). The values are made up.
@@ -50,6 +54,7 @@ const INDEX = [
   'spans two lines. -->',
   '',
   'The live values load just above.',
+  'Load `vivreal-workflow:release-conductor` before dispatching agents, a walk or release step.',
   '',
   '## Concurrency',
   '- P-cap: at most the live agent-cap background agents per machine.',
@@ -92,7 +97,7 @@ test('ALLOW: another Vivreal repo prints the provenance line, the live lines and
   for (const l of LIVE_LINES) assert.ok(out.includes(l + '\n'), `missing live line ${l}`);
   assert.match(out, /^- P-cap: at most the live agent-cap/m);
   assert.match(out, /^- P-review-every-change:/m);
-  assert.match(out, /^Load vivreal-workflow:release-conductor before the first dispatch\.$/m);
+  assert.equal((out.match(/vivreal-workflow:release-conductor/g) || []).length, 1, 'the conductor instruction is not printed exactly once');
 });
 
 test('REFUSE: an index that would pass the 9,800 budget prints live lines and a pointer, no index', () => {
@@ -105,10 +110,11 @@ test('REFUSE: an index that would pass the 9,800 budget prints live lines and a 
   assert.match(out, /show origin\/main:docs\/standards\/INDEX\.md/);
 });
 
-// RULES-INDEX-PRINT-POST: the longest header the hook prints around the index (both stale reasons,
-// the fetch note at an unknown time with a 100-character path, the release-conductor line) beside
-// a live block at hq's 900-character cap.
-function worstHeaderFacts(index) {
+// RULES-INDEX-PRINT-POST: the longest header the hook prints around an origin/main index (the hq
+// note line with both notes, the fetch note at an unknown time with a 100-character path) beside a
+// live block at hq's 900-character cap. The index carries the release-conductor instruction, as
+// hq's does, so the hook adds no line of its own for it.
+function worstHeaderFacts(index, extra = {}) {
   const pad = (l) => l + ' ' + 'x'.repeat(84);
   const block = LIVE_LINES.map(pad);
   const over = block.join('\n').length - 900;
@@ -116,53 +122,99 @@ function worstHeaderFacts(index) {
   block[5] = block[5].slice(0, block[5].length - over);
   assert.equal(block.join('\n').length, 900);
   const live = ['# Live values', '', '<!-- live-values:start -->', ...block, '<!-- live-values:end -->', ''].join('\n');
-  return facts({ repo: 'vivreal-hq', importPresent: false, standardsDiffer: true, fetchAgeHours: null, adviceDir: '/srv/' + 'p'.repeat(95), live, index });
+  return facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: true, fetchAgeHours: null, adviceDir: '/srv/' + 'p'.repeat(95), live, index, ...extra });
 }
 
-test('ALLOW (RULES-INDEX-PRINT-POST): an index at 8,330 characters prints whole beside the longest header and a full live block', () => {
-  const index = '- P-fill: ' + 'x'.repeat(8330 - 10);
+const CONDUCTOR_INDEX_LINE = 'Load `vivreal-workflow:release-conductor` before dispatching agents.';
+
+test('ALLOW (RULES-INDEX-PRINT-POST): an index at 8,557 characters prints whole beside the longest header and a full live block', () => {
+  assert.equal(lib().INDEX_PRINT_BUDGET, 8557);
+  const index = CONDUCTOR_INDEX_LINE + '\n- P-fill: ' + 'x'.repeat(8557 - CONDUCTOR_INDEX_LINE.length - 11);
+  assert.equal(index.length, 8557);
   const out = lib().buildOutput(worstHeaderFacts(index));
   assert.ok(out.includes(index), 'the index was not printed');
   assert.ok(out.length <= 9800, `printed ${out.length} characters`);
   assert.doesNotMatch(out, /too long to print here/);
 });
 
-test('REFUSE (RULES-INDEX-PRINT-POST): the header the hook adds never outgrows its 570-character reserve', () => {
-  const index = '- P-a: x';
-  const out = lib().buildOutput(worstHeaderFacts(index)).replace(/\n$/, '');
+// HOOK-HEADER-FREED (process tune-up run 1): the header was 570 and is pinned at 343 (the trailing newline included), so hq's
+// standards-lint INDEX_BUDGET rises by the 227 characters freed. A longer header fails here first.
+test('REFUSE (RULES-INDEX-PRINT-POST): the header the hook adds is exactly its 343-character reserve', () => {
+  const index = CONDUCTOR_INDEX_LINE + '\n- P-a: x';
+  const out = lib().buildOutput(worstHeaderFacts(index));
+  assert.ok(out.includes(NOTE_BOTH), 'control: both notes are in the header');
+  assert.match(out, /^hq fetch time unknown; run git -C "\/srv\/p{95}" fetch origin first$/m, 'control: the fetch note names a 100-character path');
   const header = out.length - index.length - 900;
-  assert.ok(header <= 570, `the hook now adds ${header} characters around the live block and the index; lower the index print budget and tell hq`);
+  assert.equal(lib().HEADER_RESERVE, 343);
+  assert.equal(header, 343, `the hook now adds ${header} characters around the live block and the index; move HEADER_RESERVE and tell hq its lint budget`);
+  assert.equal(lib().INDEX_PRINT_BUDGET, 9800 - 900 - 343);
+});
+
+test('REFUSE: an index without the release-conductor instruction gets the hook\'s own line, once', () => {
+  const out = lib().buildOutput(facts({ index: '- P-a: x' }));
+  assert.equal(out.split('\n').filter((l) => l === CONDUCTOR_LINE).length, 1);
+  const tooLong = lib().buildOutput(facts({ index: CONDUCTOR_INDEX_LINE + '\n' + 'x'.repeat(9800) }));
+  assert.ok(tooLong.split('\n').includes(CONDUCTOR_LINE), 'an index too long to print must not take the instruction with it');
+  const unread = lib().buildOutput(facts({ index: null }));
+  assert.ok(unread.split('\n').includes(CONDUCTOR_LINE), 'an unread index must not take the instruction with it');
+  const sub = contextOf(lib().buildOutput(facts({ event: 'SubagentStart', agentType: 'x', index: '- P-a: x' })));
+  assert.ok(!sub.includes(CONDUCTOR_LINE), 'a subagent does not dispatch');
 });
 
 test('REFUSE (RULES-INDEX-PRINT-POST): an index too long to print names the number hq standards-lint must keep it within', () => {
   const big = INDEX + Array.from({ length: 200 }, (_, i) => `- P-filler-${i}: ${'x'.repeat(60)}`).join('\n');
   const out = lib().buildOutput(facts({ index: big }));
-  assert.match(out, /hq standards-lint must keep INDEX\.md within 8330\)/);
+  assert.match(out, /hq standards-lint must keep INDEX\.md within 8557\)/);
   assert.doesNotMatch(out, /^- P-/m);
 });
 
-test('ALLOW: a current hq checkout prints the live lines and no index body', () => {
-  const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: false }));
-  assert.equal(firstLineOf(out), FIRST);
-  for (const l of LIVE_LINES) assert.ok(out.includes(l), `missing live line ${l}`);
-  assert.doesNotMatch(out, /^- P-/m);
-  assert.doesNotMatch(out, /cannot load the current rules/);
-});
-
-test('REFUSE of the skip: hq with no import line prints the stale line and the index', () => {
+// Design 10.4 (N-1): the hook is the one copy of the rules, hq included.
+test('ALLOW (10.4): an hq checkout without the import prints the live lines and the index once, and no note', () => {
   const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: false, standardsDiffer: false }));
   const lines = out.split('\n');
   assert.equal(lines[0], FIRST);
-  assert.equal(lines[1], STALE_NO_IMPORT);
-  assert.match(out, /^- P-cap:/m);
+  assert.equal(lines[1], LIVE_LINES[0], 'a line came between the provenance line and the live values');
+  for (const l of LIVE_LINES) assert.ok(out.includes(l), `missing live line ${l}`);
+  assert.equal(countIndex(out), 1, 'the index was not printed exactly once');
+  assert.doesNotMatch(out, ANY_NOTE);
 });
 
-test('REFUSE of the skip: hq whose docs/standards differs prints the stale line and the index', () => {
-  const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: true }));
+test('ALLOW (10.4): another Vivreal repo is unchanged, and the hq notes never print there', () => {
+  // importPresent and standardsDiffer are hq-only facts; set here, they must change nothing.
+  const plain = lib().buildOutput(facts());
+  assert.equal(lib().buildOutput(facts({ importPresent: true, standardsDiffer: true })), plain);
+  assert.equal(countIndex(plain), 1);
+  assert.doesNotMatch(plain, ANY_NOTE);
+});
+
+test('REFUSE (10.4): an hq checkout whose docs/standards differs prints the differs note, then the index once', () => {
+  const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: false, standardsDiffer: true }));
   const lines = out.split('\n');
   assert.equal(lines[0], FIRST);
-  assert.equal(lines[1], STALE_DIFFERS);
-  assert.match(out, /^- P-cap:/m);
+  assert.equal(lines[1], NOTE_DIFFERS);
+  assert.doesNotMatch(out, /still imports|cannot load the current rules/);
+  assert.equal(countIndex(out), 1);
+});
+
+test('REFUSE (10.4): an hq checkout that still has the import prints the still-imports line, then the index once', () => {
+  const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: false }));
+  const lines = out.split('\n');
+  assert.equal(lines[0], FIRST);
+  assert.equal(lines[1], NOTE_IMPORTS);
+  assert.doesNotMatch(out, /docs\/standards differs|cannot load the current rules/);
+  assert.equal(countIndex(out), 1, 'the import no longer suppresses the index');
+});
+
+test('REFUSE (10.4): both notes print on one line before the live values', () => {
+  const lines = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: true })).split('\n');
+  assert.deepEqual(lines.slice(0, 3), [FIRST, NOTE_BOTH, LIVE_LINES[0]]);
+});
+
+test('a working-tree source is named on the first line, and the note asks for a fetch', () => {
+  const out = lib().buildOutput(facts({ repo: 'vivreal-hq', importPresent: true, standardsDiffer: true, source: 'worktree' }));
+  const [first, note] = out.split('\n');
+  assert.match(first, /^Vivreal rules, hq working tree \(origin\/main@0123456 has no copy\) /);
+  assert.equal(note, 'This checkout: docs/standards differs from origin/main; CLAUDE.md still imports the rules; this copy wins; fetch hq origin.');
 });
 
 test('REFUSE: live values with no markers print one unreadable line, never a guessed value', () => {
@@ -174,14 +226,15 @@ test('REFUSE: live values with no markers print one unreadable line, never a gue
   assert.match(out, /^- P-cap:/m, 'the index still prints');
 });
 
-test('ALLOW: a fetch 23 hours old prints no fetch note', () => {
-  assert.doesNotMatch(lib().buildOutput(facts({ fetchAgeHours: 23 })), /last fetched/);
+test('ALLOW (10.4): a fetch 5 hours old prints no fetch note', () => {
+  assert.doesNotMatch(lib().buildOutput(facts({ fetchAgeHours: 5 })), /^hq fetch/m);
+  assert.doesNotMatch(lib().buildOutput(facts({ fetchAgeHours: 5.99 })), /^hq fetch/m);
 });
 
-test('REFUSE: a fetch 25 hours old prints a fetch note', () => {
-  const out = lib().buildOutput(facts({ fetchAgeHours: 25 }));
-  assert.match(out, /hq origin\/main was last fetched 25 hours ago/);
-  assert.match(out, /fetch origin/);
+test('REFUSE (10.4): a fetch 6 hours old prints a fetch note', () => {
+  const out = lib().buildOutput(facts({ fetchAgeHours: 6 }));
+  assert.match(out, /^hq fetched 6 h ago; run git -C "[^"]+" fetch origin first$/m);
+  assert.match(lib().buildOutput(facts({ fetchAgeHours: 25 })), /^hq fetched 25 h ago;/m);
 });
 
 test('a non-Vivreal folder prints nothing on either event', () => {
@@ -208,8 +261,8 @@ test('REFUSE: the first line is the provenance line on both events, never a bare
 
 test('a working-tree fallback names its source on the first line', () => {
   const out = lib().buildOutput(facts({ source: 'worktree' }));
-  assert.match(firstLineOf(out), /^Vivreal shared rules from the hq working tree /);
-  assert.match(firstLineOf(out), /printed by the vivreal-workflow plugin's session-rules hook:$/);
+  assert.match(firstLineOf(out), /^Vivreal rules, hq working tree /);
+  assert.match(firstLineOf(out), / \(vivreal-workflow session-rules hook\):$/);
 });
 
 test('no hq clone prints one line that says so', () => {
@@ -224,7 +277,7 @@ test('no hq clone prints one line that says so', () => {
 // printed "the index below is hq origin/main's and wins" and then no index.
 // The kept hq worktree a fetch line names (F641): never the hq clone itself.
 const NO_INDEX_DIR = '/clones/_wt/hq-main';
-const NO_INDEX_START = "Vivreal shared rules, printed by the vivreal-workflow plugin's session-rules hook: no rules index could be read";
+const NO_INDEX_START = 'Vivreal shared rules (vivreal-workflow session-rules hook): no rules index could be read';
 
 // F467 (2) narrowed the fetch line to an index that is truly absent at origin/main, or live values
 // that are unreadable too, so each case below states which of those two facts makes it absent.
@@ -294,7 +347,7 @@ test('REFUSE (F467): an index read that failed keeps the live values it read and
     'another repo, index unread': facts({ index: null }),
     'another repo, index blank': facts({ index: ' \n' }),
     'a subagent in another repo': facts({ event: 'SubagentStart', agentType: 'vivreal-principal:coder', index: null }),
-    'a stale hq checkout': facts({ repo: 'vivreal-hq', importPresent: false, index: null }),
+    'a stale hq checkout': facts({ repo: 'vivreal-hq', standardsDiffer: true, index: null }),
     'a plugin subagent in a current hq': facts({
       event: 'SubagentStart',
       agentType: 'vivreal-principal:coder',
@@ -316,8 +369,8 @@ test('REFUSE (F467): an index read that failed keeps the live values it read and
     assert.doesNotMatch(text, /^- P-/m, `${name}: printed an index line`);
   }
   const staleLine = lib().buildOutput(cases['a stale hq checkout']).split('\n')[1];
-  assert.match(staleLine, /^This checkout cannot load the current rules \(no @docs\/standards\/INDEX\.md import in CLAUDE\.md\);/);
-  assert.match(staleLine, /could not be read here/);
+  assert.match(staleLine, /^This checkout: docs\/standards differs from origin\/main;/);
+  assert.match(staleLine, /read its index with the command below/);
 });
 
 test('ALLOW (F467): the fetch line still replaces everything when the live values are unreadable too, or origin/main lacks the index', () => {
@@ -353,36 +406,24 @@ test('REFUSE: SubagentStart never prints plain text (Claude Code ignores plain s
   assert.equal(raw.trim().split('\n').length, 1, 'more than one line of output');
 });
 
-test('ALLOW: SubagentStart in a current hq checkout adds nothing for a custom or plugin agent', () => {
-  for (const agentType of ['vivreal-principal:coder', 'my-agent', 'general-purpose']) {
-    assert.equal(
-      lib().buildOutput(facts({ event: 'SubagentStart', agentType, repo: 'vivreal-hq', importPresent: true })),
-      '',
-      `${agentType} got a duplicate of the import`,
-    );
+test('ALLOW (10.4): SubagentStart in an hq checkout gives every agent type the rules once, with no note', () => {
+  for (const agentType of ['vivreal-principal:coder', 'my-agent', 'general-purpose', 'Explore', 'Plan']) {
+    const ctx = contextOf(lib().buildOutput(facts({ event: 'SubagentStart', agentType, repo: 'vivreal-hq' })));
+    assert.equal(firstLineOf(ctx), FIRST, agentType);
+    for (const l of LIVE_LINES) assert.ok(ctx.includes(l), `${agentType}: missing live line ${l}`);
+    assert.equal(countIndex(ctx), 1, `${agentType}: the index was not given exactly once`);
+    assert.doesNotMatch(ctx, ANY_NOTE, agentType);
   }
 });
 
-test('SubagentStart in a current hq checkout gives Explore and Plan the index (they skip CLAUDE.md)', () => {
-  for (const agentType of ['Explore', 'Plan']) {
-    const ctx = contextOf(
-      lib().buildOutput(facts({ event: 'SubagentStart', agentType, repo: 'vivreal-hq', importPresent: true })),
-    );
-    assert.equal(firstLineOf(ctx), FIRST);
-    assert.doesNotMatch(ctx, /cannot load the current rules/);
-    assert.match(ctx, /^- P-cap:/m);
-    for (const l of LIVE_LINES) assert.ok(ctx.includes(l));
-  }
-});
-
-test('SubagentStart in a stale hq checkout returns the stale line and the index', () => {
+test('REFUSE (10.4): SubagentStart in an hq checkout that still imports gives the still-imports line and the index', () => {
   const ctx = contextOf(
     lib().buildOutput(
-      facts({ event: 'SubagentStart', agentType: 'vivreal-principal:coder', repo: 'vivreal-hq', importPresent: false }),
+      facts({ event: 'SubagentStart', agentType: 'vivreal-principal:coder', repo: 'vivreal-hq', importPresent: true }),
     ),
   );
-  assert.equal(ctx.split('\n')[1], STALE_NO_IMPORT);
-  assert.match(ctx, /^- P-cap:/m);
+  assert.equal(ctx.split('\n')[1], NOTE_IMPORTS);
+  assert.equal(countIndex(ctx), 1);
 });
 
 test('REFUSE: the 9,800 budget applies to additionalContext', () => {
@@ -395,7 +436,7 @@ test('REFUSE: the 9,800 budget applies to additionalContext', () => {
 
 test('no Load release-conductor line for a subagent (it does not dispatch)', () => {
   const ctx = contextOf(lib().buildOutput(facts({ event: 'SubagentStart', agentType: 'Explore' })));
-  assert.doesNotMatch(ctx, /release-conductor before the first dispatch/);
+  assert.doesNotMatch(ctx, /release-conductor before dispatching/);
 });
 
 // ---------------------------------------------------------------- the import line
@@ -693,6 +734,7 @@ const seed = path.join(root, '_seed');
 const bare = path.join(root, '_origin-hq.git');
 const hq = path.join(root, 'vivreal-hq');
 const stale = path.join(root, '_wt', 'hq-stale');
+const importing = path.join(root, '_wt', 'hq-importing');
 const other = path.join(root, 'VR_Client_Auth');
 const nowhere = fs.mkdtempSync(path.join(os.tmpdir(), 'not-vivreal-'));
 const noHqRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vr-no-hq-'));
@@ -721,12 +763,18 @@ fs.writeFileSync(path.join(seed, 'docs', 'standards', 'live-values.md'), LIVE);
 fs.writeFileSync(path.join(seed, 'docs', 'standards', 'INDEX.md'), INDEX);
 git(seed, 'add', '-A');
 git(seed, 'commit', '-q', '-m', 'rules');
+// An hq clone from before N-1: same rules, and its CLAUDE.md still imports them.
+const importSha = git(seed, 'rev-parse', 'HEAD');
+fs.writeFileSync(path.join(seed, 'CLAUDE.md'), '# hq\n\n## Rules every session follows\n\nPrinted by the vivreal-workflow session-rules hook.\n');
+git(seed, 'add', '-A');
+git(seed, 'commit', '-q', '-m', 'drop the imports (N-1)');
 const currentSha = git(seed, 'rev-parse', 'HEAD');
 git(root, 'clone', '-q', '--bare', seed, bare);
 git(root, 'clone', '-q', bare, hq);
 // The hook knows hq by its origin URL; it never fetches, so the URL is never contacted.
 git(hq, 'remote', 'set-url', 'origin', 'https://github.com/HillBombCreations/vivreal-hq.git');
 git(hq, 'worktree', 'add', '-q', '--detach', stale, staleSha);
+git(hq, 'worktree', 'add', '-q', '--detach', importing, importSha);
 fs.mkdirSync(other, { recursive: true });
 git(other, 'init', '-q');
 git(other, 'remote', 'add', 'origin', 'https://github.com/HillBombCreations/VR_Client_Auth.git');
@@ -752,7 +800,7 @@ fs.mkdirSync(otherHalf, { recursive: true });
 git(otherHalf, 'init', '-q');
 git(otherHalf, 'remote', 'add', 'origin', 'https://github.com/HillBombCreations/VR_Client_Auth.git');
 
-const REAL_FIRST = `Vivreal shared rules from hq origin/main@${currentSha.slice(0, 7)}, printed by the vivreal-workflow plugin's session-rules hook:`;
+const REAL_FIRST = `Vivreal rules, hq origin/main@${currentSha.slice(0, 7)} (vivreal-workflow session-rules hook):`;
 
 function runHook(payload, reposRoot = root) {
   const res = spawnSync(process.execPath, [HOOK], {
@@ -771,30 +819,41 @@ test('real hook, another repo: provenance line with the real origin/main sha, li
   assert.match(out, /^- P-cap:/m);
 });
 
-test('real hook, current hq: live lines, no index body, no stale line', () => {
+test('ALLOW (10.4), real hook: an hq clone without the import prints the index once and no note', () => {
   const out = runHook({ hook_event_name: 'SessionStart', cwd: hq });
   assert.equal(firstLineOf(out), REAL_FIRST);
-  assert.doesNotMatch(out, /^- P-/m);
-  assert.doesNotMatch(out, /cannot load/);
+  assert.equal(countIndex(out), 1);
+  assert.doesNotMatch(out, ANY_NOTE);
 });
 
-test('real hook, stale hq worktree: the stale line names the missing import, then the index', () => {
+test('REFUSE (10.4), real hook: an old hq worktree whose docs/standards differs prints the differs note, then the index', () => {
   const out = runHook({ hook_event_name: 'SessionStart', cwd: stale });
   const lines = out.split('\n');
   assert.equal(lines[0], REAL_FIRST);
-  assert.match(lines[1], /^This checkout cannot load the current rules \(no @docs\/standards\/INDEX\.md import in CLAUDE\.md; docs\/standards differs from origin\/main\);/);
-  assert.match(out, /^- P-cap:/m);
+  assert.equal(lines[1], NOTE_DIFFERS);
+  assert.doesNotMatch(out, /still imports/, 'control: that worktree has no import');
+  assert.equal(countIndex(out), 1);
 });
 
-test('real hook, SubagentStart: nothing for a plugin agent in current hq, JSON for Explore and elsewhere', () => {
-  assert.equal(runHook({ hook_event_name: 'SubagentStart', cwd: hq, agent_type: 'vivreal-principal:researcher' }), '');
-  const explore = contextOf(runHook({ hook_event_name: 'SubagentStart', cwd: hq, agent_type: 'Explore' }));
-  assert.equal(firstLineOf(explore), REAL_FIRST);
-  assert.match(explore, /^- P-cap:/m);
+test('REFUSE (10.4), real hook: an hq worktree that still imports prints the still-imports line, then the index', () => {
+  const out = runHook({ hook_event_name: 'SessionStart', cwd: importing });
+  const lines = out.split('\n');
+  assert.equal(lines[0], REAL_FIRST);
+  assert.equal(lines[1], NOTE_IMPORTS);
+  assert.doesNotMatch(out, /docs\/standards differs/, 'control: its docs/standards equal origin/main');
+  assert.equal(countIndex(out), 1);
+});
+
+test('real hook, SubagentStart: JSON with the rules for every agent type, in hq and elsewhere', () => {
+  for (const agent_type of ['vivreal-principal:researcher', 'Explore']) {
+    const ctx = contextOf(runHook({ hook_event_name: 'SubagentStart', cwd: hq, agent_type }));
+    assert.equal(firstLineOf(ctx), REAL_FIRST);
+    assert.equal(countIndex(ctx), 1, agent_type);
+  }
   const elsewhere = contextOf(runHook({ hook_event_name: 'SubagentStart', cwd: other, agent_type: 'vivreal-principal:coder' }));
   assert.equal(firstLineOf(elsewhere), REAL_FIRST);
   const staleCtx = contextOf(runHook({ hook_event_name: 'SubagentStart', cwd: stale, agent_type: 'vivreal-principal:coder' }));
-  assert.match(staleCtx.split('\n')[1], /^This checkout cannot load the current rules/);
+  assert.equal(staleCtx.split('\n')[1], NOTE_DIFFERS);
 });
 
 test('real hook, a folder that is not a Vivreal clone: nothing on either event', () => {
@@ -819,7 +878,7 @@ test('REFUSE of a write: a stat-dirty checkout is read as current and its .git/i
   const before = fs.readFileSync(indexFile);
   const out = runHook({ hook_event_name: 'SessionStart', cwd: hq });
   assert.equal(firstLineOf(out), REAL_FIRST);
-  assert.doesNotMatch(out, /cannot load/, 'a stat-only change was read as a content difference');
+  assert.doesNotMatch(out, ANY_NOTE, 'a stat-only change was read as a content difference');
   assert.ok(fs.readFileSync(indexFile).equals(before), 'the hook rewrote .git/index');
   assert.ok(!fs.existsSync(indexFile + '.lock'));
   // Positive control: the checkout really was stat-dirty, so a refreshing command does rewrite it.
@@ -887,9 +946,9 @@ test('REFUSE (F443), real hook: a fetch made in a linked worktree counts, though
   fs.utimesSync(shared, old, old);
   try {
     // Control: the main checkout reads the old shared FETCH_HEAD, so the note can print.
-    assert.match(runHook({ hook_event_name: 'SessionStart', cwd: hq }), /hq origin\/main was last fetched 48 hours ago/);
+    assert.match(runHook({ hook_event_name: 'SessionStart', cwd: hq }), /^hq fetched 48 h ago;/m);
     const out = runHook({ hook_event_name: 'SessionStart', cwd: stale });
-    assert.doesNotMatch(out, /last fetched/, "the worktree's own fresh fetch was ignored");
+    assert.doesNotMatch(out, /^hq fetch/m, "the worktree's own fresh fetch was ignored");
   } finally {
     fs.utimesSync(shared, kept.atime, kept.mtime);
   }
@@ -907,14 +966,14 @@ test('REFUSE (F641), real hook: another repo reads hq through the kept hq worktr
     // output says the kept worktree is missing.
     const before = runHook({ hook_event_name: 'SessionStart', cwd: other });
     assert.match(before, /There is no kept hq worktree at /);
-    assert.match(before, /hq origin\/main was last fetched 48 hours ago; run git -C "[^"]*_wt\/hq-main" fetch origin/);
+    assert.match(before, /^hq fetched 48 h ago; run git -C "[^"]*_wt\/hq-main" fetch origin first$/m);
     git(hq, 'worktree', 'add', '-q', '--detach', kept, currentSha);
     git(kept, 'fetch', '-q', bare);
     const after = runHook({ hook_event_name: 'SessionStart', cwd: other });
     assert.equal(firstLineOf(after), REAL_FIRST);
     assert.doesNotMatch(after, /There is no kept hq worktree/);
     // Only the kept worktree's own FETCH_HEAD is fresh, so no note means the hook read through it.
-    assert.doesNotMatch(after, /last fetched/, 'the hook did not read through the kept worktree');
+    assert.doesNotMatch(after, /^hq fetch/m, 'the hook did not read through the kept worktree');
     assert.match(after, /^- P-cap:/m);
   } finally {
     fs.utimesSync(shared, was.atime, was.mtime);

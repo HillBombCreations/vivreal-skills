@@ -16,23 +16,34 @@ delivery-orchestrator run. An agent that dispatches nothing does not need it.
 
 ## 1. Before the first dispatch
 
-1. **Read the live values.** The vivreal-workflow session-rules hook prints them at session start,
-   under a first line `Vivreal shared rules from hq origin/main@<sha7>, printed by the
-   vivreal-workflow plugin's session-rules hook:`. If that block is missing, or it carries a
-   "last fetched" note, fetch and read them yourself:
+1. **Fetch the kept hq worktree, then read the live values.** The vivreal-workflow session-rules
+   hook is the one copy of the owner rules (hq CLAUDE.md imports none, N-1): at session start and
+   at every subagent start, in every repo, hq included, it prints hq `origin/main`'s live values and
+   rules index under a first line `Vivreal rules, hq origin/main@<sha7> (vivreal-workflow
+   session-rules hook):`. It never fetches, so that copy is as old as the kept worktree's last fetch
+   (a `hq fetched ... ago` note says so from 6 hours). So at session start fetch it, and,
+   with no agent running (agents read hq through it), move it to the fetched line:
    ```bash
    export MSYS_NO_PATHCONV=1
    GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/_wt/hq-main" fetch origin
+   git -C "$VIVREAL_REPOS/_wt/hq-main" checkout --detach origin/main
+   ```
+   If the printed sha is older than the `origin/main` just fetched, or the block is missing, read
+   them yourself:
+   ```bash
    git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:docs/standards/live-values.md
    git -C "$VIVREAL_REPOS/_wt/hq-main" show origin/main:docs/standards/INDEX.md
    ```
-   A line `This checkout cannot load the current rules (...)` means the hq checkout the session
-   started in is stale: the `origin/main` index printed under it is the one that holds. A single
-   line saying `no rules index could be read` means that hq clone's `origin/main` predates the
-   shared rules and no rule was printed: run the fetch it names, then the two `show` commands above.
-   They run in the kept hq worktree (shared-standards, "Path resolution"; F641), the main thread's
-   reads too: a fetch there moves the refs every hq worktree shares, and nothing runs in the hq
-   clone itself, which is an owner's checkout with their uncommitted work.
+   A note `This checkout: docs/standards differs from origin/main` means the hq checkout the
+   session started in holds other rules: the `origin/main` copy printed under it is the one that
+   holds. A note `This checkout: ... CLAUDE.md still imports the rules` means an hq checkout from
+   before the imports were dropped, so the session also loaded that checkout's own, maybe older,
+   copy: the printed one wins, and the checkout drops the imports when its owner pulls. A single line saying
+   `no rules index could be read` means that hq clone's `origin/main` predates the shared rules and
+   no rule was printed: run the fetch it names, then the two `show` commands above. They run in the
+   kept hq worktree (shared-standards, "Path resolution"; F641), the main thread's reads too: a
+   fetch there moves the refs every hq worktree shares, and nothing runs in the hq clone itself,
+   which is an owner's checkout with their uncommitted work.
 2. **Read the release state** on the branch the live value `release-state` names, never on `main`:
    fetch, then read `docs/projects/next-release-<X>/progress.md` at `origin/<that branch>`.
 3. **Open the sheet** (section 6, `references/sheet.md`) and see what is claimed in Assigned to.
