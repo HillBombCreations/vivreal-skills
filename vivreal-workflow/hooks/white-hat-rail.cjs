@@ -17,26 +17,29 @@
 //      `sam`, `cdk`, `sls` or `serverless` deploy or delete.
 //   3. Any write to an external-targets file, by Write, Edit or NotebookEdit, and any Bash or
 //      PowerShell command that names one: the main thread writes it, with the owner's GO quoted.
-//   4. A request to `localhost` or `127.0.0.1` that is not a plain GET or HEAD (main-thread ruling
-//      for run 5, 2026-12-20T17:38:40Z, on review-1 B-6): the local stack writes the production
-//      database (P-local-stack-real-posts), and a shell request skips the walk guard. Refused: a
-//      curl method other than GET or HEAD (`-X`, `--request`) or a body (`-d`, `--data*`, `--json`,
-//      `-F`, `--form*`, `-T`, `--upload-file`) without `-G`; wget `--method`, `--post-*`, `--body-*`;
-//      PowerShell `-Method` other than GET or HEAD, `-Body`, `-InFile`; an inline node or python
-//      request with a method other than GET or HEAD, a `.post/.put/.patch/.delete(` call or a body;
-//      and a raw socket tool (nc, ncat, netcat, telnet, socat, s_client), whose bytes it cannot read.
-//      A method it cannot see (`-X "$M"`) is refused. Writes go through the guarded request context
-//      (`openGuardedRequest`, hq `packages/fleet-ops/e2e-local/walk/request-guard.js`).
+//   4. A shell request to `localhost`, `127.0.0.1` or an approved external host that is not a GET,
+//      HEAD or OPTIONS (main-thread rulings for runs 5 and 6, 2026-12-20T17:38:40Z and 17:51:26Z, on
+//      review-1 B-6 and O-1c): the local stack writes the production database
+//      (P-local-stack-real-posts), production checks are read only, and a shell request skips the
+//      guard. Refused: a curl method other than GET, HEAD or OPTIONS (`-X`, `--request`) or a body
+//      (`-d`, `--data*`, `--json`, `-F`, `--form*`, `-T`, `--upload-file`) without `-G`; wget
+//      `--method`, `--post-*`, `--body-*`; PowerShell `-Method` other than those three, `-Body`,
+//      `-InFile`; an inline node or python request with another method, a `.post/.put/.patch/.delete(`
+//      call or a body; and a raw socket tool (nc, ncat, netcat, telnet, socat, s_client), whose bytes
+//      it cannot read. A method it cannot see (`-X "$M"`) is refused. Writes go through the guarded
+//      request context (`openGuardedRequest`, hq `packages/fleet-ops/e2e-local/walk/request-guard.js`),
+//      which allows the same three methods.
 //
 // The scan reads the whole command text, wrappers and quoted inner shells included (`timeout 60
 // curl`, `bash -lc 'aws lambda invoke ...'`), so it over-refuses rather than misses: a `grep curl`
 // is read as a curl call. The agent searches with the Grep tool and reads with Read instead.
 //
-// The external-targets file: `$VIVREAL_REPOS/_ops/<release>/security/external-targets.json`,
-// JSON `{ release, owner ("Justin"|"Hunter"), go (the owner's words, quoted), approvedAt,
-// expiresAt (ISO UTC), targets: ["host", ...] }`. A file counts only when every field is
-// present and valid and approvedAt <= now < expiresAt; a target is an exact hostname, no scheme,
-// port, path or wildcard. Anything else in the file makes the whole file count for nothing.
+// The external-targets file: `$VIVREAL_REPOS/_ops/<release>/security/external-targets.json`, JSON
+// `{ hosts: ["host", ...], go: "<the owner's exact words> from <Justin|Hunter>, <ISO UTC time>",
+// expiresAt: "<ISO UTC time>" }`, the one shape hq's request-guard.js reads too (main-thread ruling
+// for run 6, 2026-12-20T17:51:26Z). A file counts only when all three are present and valid and the
+// GO's time <= now < expiresAt; a host is an exact hostname, no scheme, port, path or wildcard. One
+// invalid host makes the whole file count for nothing. Other keys are ignored.
 //
 // Fails open only before it knows the agent (an unreadable payload); once the caller is the
 // white-hat, its own error refuses the call.
@@ -46,7 +49,6 @@ const path = require('path');
 const AGENT = /^(?:vivreal-principal:)?white-hat$/;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 const TARGETS_FILE = 'external-targets.json';
-const OWNERS = new Set(['Justin', 'Hunter']);
 const MUTATING_VERBS = new Set([
   // The design's list (section 5, Rail).
   'create', 'put', 'delete', 'update', 'attach', 'detach', 'invoke', 'start', 'stop', 'run', 'send', 'publish', 'tag',
@@ -79,7 +81,8 @@ const BARE_HOST = /^(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])
 const AWS_CALL = /(?<![\w.-])aws(?:\.exe)?\s+([^;&|\n'"`)]*)/gi;
 const IAC_CALL = /(?<![\w.-])(sam|cdk|sls|serverless)(?:\.cmd|\.exe)?\s+(deploy|delete|destroy|remove)(?![\w-])/gi;
 
-const READ_METHOD = /^(?:GET|HEAD)$/i;
+// The methods openGuardedRequest allows without a fixture.
+const READ_METHOD = /^(?:GET|HEAD|OPTIONS)$/i;
 const RAW_SOCKET_TOOLS = new Set(['nc', 'ncat', 'netcat', 'telnet', 'socat', 's_client']);
 const HTTP_TOOL = /(?<![\w.-])(?:curl|wget|invoke-webrequest|iwr|invoke-restmethod|irm)(?:\.exe)?(?![\w.-])/i;
 // curl short options that take an argument: the rest of a cluster (`-oout.json`) is that argument.
@@ -90,7 +93,7 @@ const PS_METHOD = /^-me(?:t(?:h(?:o(?:d)?)?)?)?(?::(.*))?$/i;
 // `-bo` at least: curl's `-b` is its cookie option, not a body.
 const PS_BODY = /^-(?:bo(?:dy?)?|inf(?:i(?:l(?:e)?)?)?)(?::.*)?$/i;
 const INLINE_METHOD = /\bmethod\s*[:=]\s*['"`]?([^\s'"`,)}]+)/gi;
-const INLINE_WRITE_CALL = /\.(?:post|put|patch|delete)\s*\(|\.request\s*\(\s*['"`](?!get\b|head\b)/i;
+const INLINE_WRITE_CALL = /\.(?:post|put|patch|delete)\s*\(|\.request\s*\(\s*['"`](?!get\b|head\b|options\b)/i;
 const NODE_BODY = /\bbody\s*:/i;
 const PY_BODY = /\b(?:data|json|files)\s*=(?![=>])/i;
 const PY_INLINE = /(?<![\w.-])(?:python3?|py)(?:\.exe)?\s/i;
@@ -99,7 +102,7 @@ const unquote = (s) => String(s).replace(/^['"`]+|['"`]+$/g, '');
 
 /**
  * Why one shell segment that runs curl, wget or a PowerShell web call is a write, or '' when it is
- * a plain GET or HEAD. Over-refuses rather than misses, like the rest of the rail.
+ * a GET, HEAD or OPTIONS. Over-refuses rather than misses, like the rest of the rail.
  */
 function segmentWrite(segment) {
   const toks = segment.trim().split(/\s+/).filter(Boolean);
@@ -140,8 +143,8 @@ function segmentWrite(segment) {
   return '';
 }
 
-/** Why a command's request to the local stack is not a plain read, or '' when it is one. */
-function localWrite(command, calls) {
+/** Why a command's request is not a GET, HEAD or OPTIONS, or '' when it is one. */
+function shellWrite(command, calls) {
   const raw = calls.filter((c) => RAW_SOCKET_TOOLS.has(c));
   if (raw.length) return `a raw socket tool (${raw.join(', ')}) whose request the rail cannot read`;
   for (const segment of command.split(/\|\||&&|[|;\n]/)) {
@@ -229,20 +232,22 @@ function awsWrites(command) {
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const EXACT_HOST = /^(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24})$/;
 
+// "<words> from <Justin|Hunter>, <ISO UTC time>": the owner's GO as quoted to the main thread.
+const GO_LINE = /^(\S.*?) from (Justin|Hunter), (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)$/;
+
 /** The hosts one parsed external-targets file approves at `now`, or [] when any field is missing or invalid. */
 function approvedTargets(doc, now) {
-  if (!doc || typeof doc !== 'object') return [];
-  const { release, owner, go, approvedAt, expiresAt, targets } = doc;
-  if (typeof release !== 'string' || !release.trim()) return [];
-  if (!OWNERS.has(owner)) return [];
-  if (typeof go !== 'string' || !go.trim()) return [];
-  if (!ISO.test(String(approvedAt)) || !ISO.test(String(expiresAt))) return [];
-  const from = Date.parse(approvedAt);
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return [];
+  const { hosts, go, expiresAt } = doc;
+  const g = typeof go === 'string' ? go.trim().match(GO_LINE) : null;
+  if (!g) return [];
+  if (!ISO.test(String(expiresAt))) return [];
+  const from = Date.parse(g[3]);
   const to = Date.parse(expiresAt);
   if (!(from <= now && now < to)) return [];
-  if (!Array.isArray(targets) || targets.length === 0) return [];
-  if (!targets.every((t) => typeof t === 'string' && EXACT_HOST.test(t))) return [];
-  return targets.map((t) => t.toLowerCase());
+  if (!Array.isArray(hosts) || hosts.length === 0) return [];
+  if (!hosts.every((t) => typeof t === 'string' && EXACT_HOST.test(t))) return [];
+  return hosts.map((t) => t.toLowerCase());
 }
 
 /** Every host a current, valid external-targets file under `<root>/_ops/<release>/security/` approves. */
@@ -297,11 +302,10 @@ function decide({ toolName, toolInput, approved }) {
   if (outside.length) {
     return { refuse: true, reason: `a network call (${calls.join(', ')}) to ${outside.join(', ')}, which is not localhost or 127.0.0.1 and not in a current owner-approved external-targets file ($VIVREAL_REPOS/_ops/<release>/security/external-targets.json).` };
   }
-  if (hosts.some((h) => LOCAL_HOSTS.has(h))) {
-    const why = localWrite(command, calls);
-    if (why) {
-      return { refuse: true, reason: `a request to the local stack that is not a plain GET or HEAD (${why}). The local stack writes the production database (P-local-stack-real-posts) and a shell request skips the walk guard: send it through the walk harness's guarded request context (openGuardedRequest, packages/fleet-ops/e2e-local/walk/request-guard.js), as a fixture the brief names.` };
-    }
+  const why = shellWrite(command, calls);
+  if (why) {
+    const where = hosts.some((h) => !LOCAL_HOSTS.has(h)) ? 'an owner-approved production host' : 'the local stack';
+    return { refuse: true, reason: `a shell request to ${where} that is not a GET, HEAD or OPTIONS (${why}). The local stack writes the production database (P-local-stack-real-posts), production checks are read only (EXTERNAL mode, O-1c), and a shell request skips the guard: send it through the walk harness's guarded request context (openGuardedRequest, packages/fleet-ops/e2e-local/walk/request-guard.js), as a fixture the brief names.` };
   }
   return { refuse: false };
 }
@@ -339,4 +343,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, networkCalls, hostsIn, awsWrites, localWrite, approvedTargets, loadApproved, AGENT };
+module.exports = { decide, networkCalls, hostsIn, awsWrites, shellWrite, approvedTargets, loadApproved, AGENT };

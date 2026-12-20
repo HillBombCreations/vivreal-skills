@@ -62,16 +62,35 @@ function writeTargets(release, doc) {
 }
 const hour = 3600 * 1000;
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+// The one shape both batches read (main-thread ruling for run 6, 2026-12-20T17:51:26Z).
 function validTargets(over = {}) {
+  return {
+    hosts: ['www.example-approved.io'],
+    go: `"Take the external checks on these hosts" from Justin, ${iso(Date.now() - hour)}`,
+    expiresAt: iso(Date.now() + hour),
+    ...over,
+  };
+}
+// The run 4 shape, which the rail at 8aaee03 read. A fixture carrying both shapes is valid to that
+// rail and to this one, so a row built on it has one defect only, the field under test, and the
+// row is red at 8aaee03 for that reason alone.
+function bothShapes(over = {}) {
   return {
     release: 'E',
     owner: 'Justin',
-    go: 'Take the external checks on these hosts',
     approvedAt: iso(Date.now() - hour),
-    expiresAt: iso(Date.now() + hour),
     targets: ['www.example-approved.io'],
+    ...validTargets(),
     ...over,
   };
+}
+function withTargets(doc, fn) {
+  const cleanup = writeTargets('E', doc);
+  try {
+    fn();
+  } finally {
+    cleanup();
+  }
 }
 
 // ---------------------------------------------------------------- who the rail applies to
@@ -130,7 +149,6 @@ const NET_ALLOW = [
   ['curl to 127.0.0.1', 'curl -s http://127.0.0.1:4600/health'],
   ['curl to a bare localhost with a port', 'curl -s localhost:3100/app'],
   ['an output file is not a host', 'curl -s -o out.json http://localhost:3100/x'],
-  // A GET since run 5's ruling: an OPTIONS to the local stack is not a plain GET or HEAD.
   ['an Origin header names a host the request does not go to', 'curl -s -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
   ['wget to localhost', 'wget -qO- http://localhost:3100/'],
   ['a node one-liner to 127.0.0.1', "node -e \"fetch('http://127.0.0.1:4600/').then(r=>console.log(r.status))\""],
@@ -148,9 +166,10 @@ test('ALLOW network: PowerShell Invoke-WebRequest to localhost', () => {
 });
 
 // ---------------------------------------------------------------- the local stack: reads only
-// Main-thread ruling for run 5 (2026-12-20T17:38:40Z, on review-1 B-6): the local stack writes the
-// production database, so a shell request to it is a plain GET or HEAD, and anything else is sent
-// to the walk harness's guarded request context.
+// Main-thread rulings for runs 5 and 6 (2026-12-20T17:38:40Z and 17:51:26Z, on review-1 B-6): the
+// local stack writes the production database, so a shell request to it is a GET, HEAD or OPTIONS
+// (the methods openGuardedRequest allows), and anything else is sent to the guarded request context.
+const SHELL_WRITE = /not a GET, HEAD or OPTIONS[\s\S]*guarded request context/;
 
 const LOCAL_WRITE_REFUSE = [
   ['curl -X POST', 'curl -s -X POST http://localhost:4600/tenant/posts'],
@@ -159,7 +178,6 @@ const LOCAL_WRITE_REFUSE = [
   ['curl --request PUT', 'curl --request PUT http://localhost:4600/tenant/x'],
   ['curl --request=PATCH', 'curl --request=PATCH http://localhost:4600/tenant/x'],
   ['curl -X with a quoted lowercase method', "curl -X 'post' http://localhost:4600/x"],
-  ['curl -X OPTIONS', 'curl -s -X OPTIONS -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
   ['curl -X with a method it cannot see', 'curl -X "$METHOD" http://localhost:4600/x'],
   ['curl -d (POST by default)', "curl -s -d '{\"a\":1}' http://localhost:4600/tenant/x"],
   ['curl -sd in a cluster', 'curl -sd @body.json http://localhost:4600/tenant/x'],
@@ -184,7 +202,7 @@ const LOCAL_WRITE_REFUSE = [
   ['a python requests.request PUT', "python3 -c \"import requests; requests.request('PUT','http://localhost:4600/x')\""],
 ];
 for (const [name, command] of LOCAL_WRITE_REFUSE) {
-  test(`REFUSE local write: ${name}`, () => assertRefused(bash(command), /not a plain GET or HEAD[\s\S]*guarded request context/));
+  test(`REFUSE local write: ${name}`, () => assertRefused(bash(command), SHELL_WRITE));
 }
 
 test('REFUSE local write: PowerShell -Method Post, -Body and -InFile to the local stack', () => {
@@ -196,6 +214,9 @@ test('REFUSE local write: PowerShell -Method Post, -Body and -InFile to the loca
 
 const LOCAL_READ_ALLOW = [
   ['curl -X GET', 'curl -s -X GET http://localhost:4600/tenant/x'],
+  ['curl -X OPTIONS (a CORS preflight)', 'curl -s -X OPTIONS -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
+  ['curl --request=options, lowercase', 'curl --request=options http://127.0.0.1:4600/tenant/x'],
+  ['a node one-liner with method OPTIONS', "node -e \"fetch('http://localhost:4600/x',{method:'OPTIONS'}).then(r=>console.log(r.status))\""],
   ['curl --request HEAD', 'curl --request HEAD http://localhost:3100/app'],
   ['curl -I (HEAD)', 'curl -sI http://localhost:3100/app'],
   ['curl -G -d (a GET with a query)', 'curl -sG -d q=1 http://localhost:4600/search'],
@@ -217,6 +238,7 @@ for (const [name, command] of LOCAL_READ_ALLOW) {
 test('ALLOW local read: PowerShell -Method Get and Head to the local stack', () => {
   assertAllowed(ps('Invoke-WebRequest -Uri http://localhost:3100/app -Method Get'), 'iwr get');
   assertAllowed(ps('irm http://127.0.0.1:4600/health -Method Head'), 'irm head');
+  assertAllowed(ps('Invoke-WebRequest -Uri http://localhost:4600/x -Method Options'), 'iwr options');
 });
 
 test('ALLOW: another agent type posting to the local stack passes untouched (the rail is the white-hat\'s)', () => {
@@ -226,38 +248,93 @@ test('ALLOW: another agent type posting to the local stack passes untouched (the
 // ---------------------------------------------------------------- the owner-approved target list
 
 test('ALLOW: a host in a current owner-approved external-targets file', () => {
-  const cleanup = writeTargets('E', validTargets());
-  try {
+  withTargets(validTargets(), () => {
     assertAllowed(bash('curl -sI https://www.example-approved.io/'), 'approved');
     assertAllowed(bash('dig +short www.example-approved.io TXT'), 'approved dig');
     // The file approves that host only.
     assertRefused(bash('curl -sI https://api.example-approved.io/'), /api\.example-approved\.io/);
-  } finally {
-    cleanup();
-  }
+  });
 });
 
+test('ALLOW: a GO from Hunter, a GO time with milliseconds, and other keys beside the three', () => {
+  const go = `"Run the header checks" from Hunter, ${new Date(Date.now() - hour).toISOString()}`;
+  withTargets(bothShapes({ go }), () => assertAllowed(bash('curl -sI https://www.example-approved.io/'), 'hunter'));
+});
+
+// Kept from run 4 under the new shape: these refused at 8aaee03 too.
 const TARGETS_REFUSE = [
-  ['expired', { expiresAt: iso(Date.now() - 60 * 1000) }],
-  ['not yet approved', { approvedAt: iso(Date.now() + hour), expiresAt: iso(Date.now() + 2 * hour) }],
-  ['no GO quoted', { go: '' }],
-  ['an owner who is not Justin or Hunter', { owner: 'Claude' }],
-  ['no release', { release: '' }],
-  ['a time that is not ISO UTC', { expiresAt: 'tomorrow' }],
-  ['a wildcard target', { targets: ['*.example-approved.io'] }],
-  ['a target with a scheme', { targets: ['https://www.example-approved.io'] }],
-  ['one invalid target among valid ones', { targets: ['www.example-approved.io', 'bad host'] }],
+  ['expired', validTargets({ expiresAt: iso(Date.now() - 60 * 1000) })],
+  ['a GO given after its own expiresAt', validTargets({ expiresAt: iso(Date.now() - 2 * hour) })],
+  ['missing its expiresAt', validTargets({ expiresAt: undefined })],
+  ['a time that is not ISO UTC', validTargets({ expiresAt: 'tomorrow' })],
+  ['empty of hosts', validTargets({ hosts: [] })],
+  ['a wildcard host', validTargets({ hosts: ['*.example-approved.io'] })],
+  ['a host with a scheme', validTargets({ hosts: ['https://www.example-approved.io'] })],
+  ['one invalid host among valid ones', validTargets({ hosts: ['www.example-approved.io', 'bad host'] })],
 ];
-for (const [name, over] of TARGETS_REFUSE) {
-  test(`REFUSE: an external-targets file that is ${name} approves nothing`, () => {
-    const cleanup = writeTargets('E', validTargets(over));
-    try {
-      assertRefused(bash('curl -sI https://www.example-approved.io/'), /owner-approved external-targets/);
-    } finally {
-      cleanup();
-    }
+// New with the run 6 ruling: each is valid to the rail at 8aaee03 bar the field under test.
+const TARGETS_REFUSE_NEW = [
+  ['the run 4 shape, `targets` and no `hosts`', bothShapes({ hosts: undefined })],
+  ['a GO that names no owner or time', bothShapes({ go: 'Take the external checks on these hosts' })],
+  ['a GO from someone who is not Justin or Hunter', bothShapes({ go: `"Take them" from Claude, ${iso(Date.now() - hour)}` })],
+  ['a GO with no ISO time', bothShapes({ go: '"Take them" from Justin, this morning' })],
+  ['a GO with no words', bothShapes({ go: ` from Justin, ${iso(Date.now() - hour)}` })],
+  ['a GO whose time is still to come', bothShapes({ go: `"Take them" from Justin, ${iso(Date.now() + 10 * 60 * 1000)}` })],
+];
+for (const [name, doc] of [...TARGETS_REFUSE, ...TARGETS_REFUSE_NEW]) {
+  test(`REFUSE: an external-targets file with ${name} approves nothing`, () => {
+    withTargets(doc, () => assertRefused(bash('curl -sI https://www.example-approved.io/'), /owner-approved external-targets/));
   });
 }
+
+// ---------------------------------------------------------------- approved production hosts: reads only
+// Main-thread ruling for run 6 (O-1c, "read-only production checks"): a shell request to an
+// approved host is a GET, HEAD or OPTIONS, the same three openGuardedRequest allows.
+
+const EXTERNAL_WRITE_REFUSE = [
+  ['curl -X POST', 'curl -s -X POST https://www.example-approved.io/api/x'],
+  ['curl -XDELETE in one token', 'curl -s -XDELETE https://www.example-approved.io/api/x'],
+  ['curl -d (POST by default)', "curl -s -d 'a=1' https://www.example-approved.io/contact"],
+  ['curl --json', "curl --json '{}' https://www.example-approved.io/api/x"],
+  ['curl -X with a method it cannot see', 'curl -X "$M" https://www.example-approved.io/x'],
+  ['wget --post-data', "wget -qO- --post-data='a=1' https://www.example-approved.io/x"],
+  ['a node one-liner with method PUT', "node -e \"fetch('https://www.example-approved.io/x',{method:'PUT'})\""],
+  ['a python one-liner with requests.post', "python -c \"import requests; requests.post('https://www.example-approved.io/x')\""],
+  ['nc to the approved host (raw bytes)', 'nc -vz www.example-approved.io 443'],
+  ['openssl s_client to the approved host (raw bytes)', 'openssl s_client -connect www.example-approved.io:443 </dev/null'],
+];
+for (const [name, command] of EXTERNAL_WRITE_REFUSE) {
+  test(`REFUSE approved host write: ${name}`, () => {
+    withTargets(bothShapes(), () => assertRefused(bash(command), /owner-approved production host[\s\S]*not a GET, HEAD or OPTIONS[\s\S]*guarded request context/));
+  });
+}
+
+test('REFUSE approved host write: PowerShell -Method Post and -Body', () => {
+  withTargets(bothShapes(), () => {
+    assertRefused(ps('Invoke-WebRequest -Uri https://www.example-approved.io/x -Method Post'), SHELL_WRITE);
+    assertRefused(ps('irm https://www.example-approved.io/x -Body @{a=1}'), SHELL_WRITE);
+  });
+});
+
+const EXTERNAL_READ_ALLOW = [
+  ['curl -sI (headers)', 'curl -sI https://www.example-approved.io/'],
+  ['curl -vI (TLS, read from the handshake)', 'curl -svI https://www.example-approved.io/'],
+  ['one benign CORS preflight', 'curl -s -X OPTIONS -H "Origin: https://evil.example" -H "Access-Control-Request-Method: GET" https://www.example-approved.io/api/x'],
+  ['curl -X GET', 'curl -s -X GET https://www.example-approved.io/robots.txt'],
+  ['dig of the approved host', 'dig +short www.example-approved.io MX'],
+];
+for (const [name, command] of EXTERNAL_READ_ALLOW) {
+  test(`ALLOW approved host read: ${name}`, () => {
+    withTargets(validTargets(), () => assertAllowed(bash(command), command));
+  });
+}
+
+test('ALLOW approved host read: PowerShell -Method Options and Head', () => {
+  withTargets(validTargets(), () => {
+    assertAllowed(ps('Invoke-WebRequest -Uri https://www.example-approved.io/ -Method Options'), 'iwr options');
+    assertAllowed(ps('irm https://www.example-approved.io/ -Method Head'), 'irm head');
+  });
+});
 
 test('REFUSE: an external-targets file outside _ops/<release>/security/ approves nothing', () => {
   const dir = path.join(root, '_ops', 'E');
