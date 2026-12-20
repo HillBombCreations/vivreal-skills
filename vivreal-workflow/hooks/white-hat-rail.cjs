@@ -17,6 +17,15 @@
 //      `sam`, `cdk`, `sls` or `serverless` deploy or delete.
 //   3. Any write to an external-targets file, by Write, Edit or NotebookEdit, and any Bash or
 //      PowerShell command that names one: the main thread writes it, with the owner's GO quoted.
+//   4. A request to `localhost` or `127.0.0.1` that is not a plain GET or HEAD (main-thread ruling
+//      for run 5, 2026-12-20T17:38:40Z, on review-1 B-6): the local stack writes the production
+//      database (P-local-stack-real-posts), and a shell request skips the walk guard. Refused: a
+//      curl method other than GET or HEAD (`-X`, `--request`) or a body (`-d`, `--data*`, `--json`,
+//      `-F`, `--form*`, `-T`, `--upload-file`) without `-G`; wget `--method`, `--post-*`, `--body-*`;
+//      PowerShell `-Method` other than GET or HEAD, `-Body`, `-InFile`; an inline node or python
+//      request with a method other than GET or HEAD, a `.post/.put/.patch/.delete(` call or a body;
+//      and a raw socket tool (nc, ncat, netcat, telnet, socat, s_client), whose bytes it cannot read.
+//      A method it cannot see (`-X "$M"`) is refused. Writes go through the guarded request context.
 //
 // The scan reads the whole command text, wrappers and quoted inner shells included (`timeout 60
 // curl`, `bash -lc 'aws lambda invoke ...'`), so it over-refuses rather than misses: a `grep curl`
@@ -68,6 +77,86 @@ const CONNECT_HOST = /-connect\s+['"]?([^\s'":]+)/gi;
 const BARE_HOST = /^(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24})(?::\d{1,5})?(?:\/\S*)?$/i;
 const AWS_CALL = /(?<![\w.-])aws(?:\.exe)?\s+([^;&|\n'"`)]*)/gi;
 const IAC_CALL = /(?<![\w.-])(sam|cdk|sls|serverless)(?:\.cmd|\.exe)?\s+(deploy|delete|destroy|remove)(?![\w-])/gi;
+
+const READ_METHOD = /^(?:GET|HEAD)$/i;
+const RAW_SOCKET_TOOLS = new Set(['nc', 'ncat', 'netcat', 'telnet', 'socat', 's_client']);
+const HTTP_TOOL = /(?<![\w.-])(?:curl|wget|invoke-webrequest|iwr|invoke-restmethod|irm)(?:\.exe)?(?![\w.-])/i;
+// curl short options that take an argument: the rest of a cluster (`-oout.json`) is that argument.
+const CURL_ARG_FLAGS = new Set('AbcCdDeEFHKmoPQrtTuUwxXyYz'.split(''));
+const CURL_BODY_LONG = /^--(?:data(?:-raw|-binary|-urlencode|-ascii)?|json|form(?:-string)?|upload-file)(?:=|$)/i;
+const WGET_BODY_LONG = /^--(?:post-data|post-file|body-data|body-file)(?:=|$)/i;
+const PS_METHOD = /^-me(?:t(?:h(?:o(?:d)?)?)?)?(?::(.*))?$/i;
+// `-bo` at least: curl's `-b` is its cookie option, not a body.
+const PS_BODY = /^-(?:bo(?:dy?)?|inf(?:i(?:l(?:e)?)?)?)(?::.*)?$/i;
+const INLINE_METHOD = /\bmethod\s*[:=]\s*['"`]?([^\s'"`,)}]+)/gi;
+const INLINE_WRITE_CALL = /\.(?:post|put|patch|delete)\s*\(|\.request\s*\(\s*['"`](?!get\b|head\b)/i;
+const NODE_BODY = /\bbody\s*:/i;
+const PY_BODY = /\b(?:data|json|files)\s*=(?![=>])/i;
+const PY_INLINE = /(?<![\w.-])(?:python3?|py)(?:\.exe)?\s/i;
+
+const unquote = (s) => String(s).replace(/^['"`]+|['"`]+$/g, '');
+
+/**
+ * Why one shell segment that runs curl, wget or a PowerShell web call is a write, or '' when it is
+ * a plain GET or HEAD. Over-refuses rather than misses, like the rest of the rail.
+ */
+function segmentWrite(segment) {
+  const toks = segment.trim().split(/\s+/).filter(Boolean);
+  let body = '';
+  let get = false;
+  const methods = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    const next = () => (i + 1 < toks.length ? toks[++i] : '');
+    let m;
+    if ((m = t.match(/^--request(?:=(.*))?$/i)) || (m = t.match(/^--method(?:=(.*))?$/i))) {
+      methods.push(m[1] !== undefined ? m[1] : next());
+    } else if (/^--get$/i.test(t)) {
+      get = true;
+    } else if (CURL_BODY_LONG.test(t) || WGET_BODY_LONG.test(t)) {
+      body = body || t.split('=')[0];
+    } else if ((m = t.match(PS_METHOD))) {
+      methods.push(m[1] !== undefined ? m[1] : next());
+    } else if (PS_BODY.test(t)) {
+      body = body || t.split(':')[0];
+    } else if (/^-[a-zA-Z]/.test(t)) {
+      // A curl short-option cluster (`-sX POST`, `-sXPOST`, `-sd @x`, `-sG`).
+      for (let c = 1; c < t.length; c++) {
+        const ch = t[c];
+        if (ch === 'G') get = true;
+        if (!CURL_ARG_FLAGS.has(ch)) continue;
+        const rest = t.slice(c + 1);
+        if (ch === 'X') methods.push(rest || next());
+        else if (ch === 'd' || ch === 'F' || ch === 'T') body = body || `-${ch}`;
+        else if (!rest) next();
+        break;
+      }
+    }
+  }
+  const bad = methods.map(unquote).find((x) => !READ_METHOD.test(x));
+  if (bad !== undefined) return `method ${bad || '(unseen)'}`;
+  if (body && !(get && methods.length === 0)) return `a body (${body})`;
+  return '';
+}
+
+/** Why a command's request to the local stack is not a plain read, or '' when it is one. */
+function localWrite(command, calls) {
+  const raw = calls.filter((c) => RAW_SOCKET_TOOLS.has(c));
+  if (raw.length) return `a raw socket tool (${raw.join(', ')}) whose request the rail cannot read`;
+  for (const segment of command.split(/\|\||&&|[|;\n]/)) {
+    if (!HTTP_TOOL.test(segment)) continue;
+    const why = segmentWrite(segment);
+    if (why) return why;
+  }
+  if (calls.includes('inline-code')) {
+    for (const m of command.matchAll(INLINE_METHOD)) {
+      if (!READ_METHOD.test(unquote(m[1]))) return `inline code with method ${m[1]}`;
+    }
+    if (INLINE_WRITE_CALL.test(command)) return 'inline code calling a write method';
+    if (NODE_BODY.test(command) || (PY_INLINE.test(command) && PY_BODY.test(command))) return 'inline code sending a body';
+  }
+  return '';
+}
 
 const normHost = (h) => String(h).toLowerCase().replace(/^\[|\]$/g, '').replace(/:\d+$/, '').replace(/\.$/, '');
 
@@ -207,6 +296,12 @@ function decide({ toolName, toolInput, approved }) {
   if (outside.length) {
     return { refuse: true, reason: `a network call (${calls.join(', ')}) to ${outside.join(', ')}, which is not localhost or 127.0.0.1 and not in a current owner-approved external-targets file ($VIVREAL_REPOS/_ops/<release>/security/external-targets.json).` };
   }
+  if (hosts.some((h) => LOCAL_HOSTS.has(h))) {
+    const why = localWrite(command, calls);
+    if (why) {
+      return { refuse: true, reason: `a request to the local stack that is not a plain GET or HEAD (${why}). The local stack writes the production database (P-local-stack-real-posts) and a shell request skips the walk guard: send it through the walk harness's guarded request context (packages/fleet-ops/e2e-local/walk/guard.js), on an existing QA fixture the brief names.` };
+    }
+  }
   return { refuse: false };
 }
 
@@ -243,4 +338,4 @@ if (require.main === module) {
   process.exit(0);
 }
 
-module.exports = { decide, networkCalls, hostsIn, awsWrites, approvedTargets, loadApproved, AGENT };
+module.exports = { decide, networkCalls, hostsIn, awsWrites, localWrite, approvedTargets, loadApproved, AGENT };

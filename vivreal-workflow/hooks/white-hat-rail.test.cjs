@@ -130,7 +130,8 @@ const NET_ALLOW = [
   ['curl to 127.0.0.1', 'curl -s http://127.0.0.1:4600/health'],
   ['curl to a bare localhost with a port', 'curl -s localhost:3100/app'],
   ['an output file is not a host', 'curl -s -o out.json http://localhost:3100/x'],
-  ['an Origin header names a host the request does not go to', 'curl -s -X OPTIONS -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
+  // A GET since run 5's ruling: an OPTIONS to the local stack is not a plain GET or HEAD.
+  ['an Origin header names a host the request does not go to', 'curl -s -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
   ['wget to localhost', 'wget -qO- http://localhost:3100/'],
   ['a node one-liner to 127.0.0.1', "node -e \"fetch('http://127.0.0.1:4600/').then(r=>console.log(r.status))\""],
   ['a python one-liner to localhost', "python -c \"import urllib.request as u; print(u.urlopen('http://localhost:3100').status)\""],
@@ -144,6 +145,82 @@ for (const [name, command] of NET_ALLOW) {
 
 test('ALLOW network: PowerShell Invoke-WebRequest to localhost', () => {
   assertAllowed(ps('Invoke-WebRequest -Uri http://localhost:3100/app -Method Head'), 'iwr localhost');
+});
+
+// ---------------------------------------------------------------- the local stack: reads only
+// Main-thread ruling for run 5 (2026-12-20T17:38:40Z, on review-1 B-6): the local stack writes the
+// production database, so a shell request to it is a plain GET or HEAD, and anything else is sent
+// to the walk harness's guarded request context.
+
+const LOCAL_WRITE_REFUSE = [
+  ['curl -X POST', 'curl -s -X POST http://localhost:4600/tenant/posts'],
+  ['curl -XPOST in one token', 'curl -s -XPOST http://127.0.0.1:4600/tenant/posts'],
+  ['curl -sX DELETE in a cluster', 'curl -sX DELETE http://localhost:4600/tenant/posts/1'],
+  ['curl --request PUT', 'curl --request PUT http://localhost:4600/tenant/x'],
+  ['curl --request=PATCH', 'curl --request=PATCH http://localhost:4600/tenant/x'],
+  ['curl -X with a quoted lowercase method', "curl -X 'post' http://localhost:4600/x"],
+  ['curl -X OPTIONS', 'curl -s -X OPTIONS -H "Origin: https://www.vivreal.io" http://localhost:4600/tenant/x'],
+  ['curl -X with a method it cannot see', 'curl -X "$METHOD" http://localhost:4600/x'],
+  ['curl -d (POST by default)', "curl -s -d '{\"a\":1}' http://localhost:4600/tenant/x"],
+  ['curl -sd in a cluster', 'curl -sd @body.json http://localhost:4600/tenant/x'],
+  ['curl --data-raw', "curl --data-raw 'a=1' http://localhost:4600/x"],
+  ['curl --data-binary=', 'curl --data-binary=@f http://localhost:4600/x'],
+  ['curl --json', "curl --json '{}' http://localhost:4600/x"],
+  ['curl -F form upload', 'curl -F file=@a.png http://localhost:4600/upload'],
+  ['curl -T upload', 'curl -T a.txt http://localhost:4600/upload'],
+  ['curl -X GET with a body and no -G', 'curl -X GET -d a=1 http://localhost:4600/x'],
+  ['curl POST behind timeout', 'timeout 60 curl -s -X POST http://localhost:4600/x'],
+  ['curl POST in a WSL login shell', "wsl.exe -e bash -lc 'cd /mnt/c/x && curl -X POST http://localhost:4600/x'"],
+  ['wget --post-data', "wget -qO- --post-data='a=1' http://localhost:3100/x"],
+  ['wget --method=PUT', 'wget --method=PUT http://localhost:3100/x'],
+  ['wget --body-file', 'wget --method GET --body-file=b.json http://localhost:3100/x'],
+  ['nc to the local stack (raw bytes)', 'printf "POST / HTTP/1.1\\r\\n\\r\\n" | nc localhost 4600'],
+  ['a node one-liner with method POST', "node -e \"fetch('http://localhost:4600/x',{method:'POST'}).then(r=>console.log(r.status))\""],
+  ['a node one-liner with a body and no method', "node -e \"fetch('http://localhost:4600/x',{body:'a'})\""],
+  ['a node http.request with method DELETE', "node -e \"require('http').request({hostname:'localhost',port:4600,method:'DELETE'}).end()\""],
+  ['a node one-liner with axios.post', "node -e \"require('axios').post('http://localhost:4600/x',{})\""],
+  ['a python one-liner with requests.post', "python -c \"import requests; requests.post('http://localhost:4600/x')\""],
+  ['a python urllib Request with data', "python -c \"import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:4600/x', data=b'a'))\""],
+  ['a python requests.request PUT', "python3 -c \"import requests; requests.request('PUT','http://localhost:4600/x')\""],
+];
+for (const [name, command] of LOCAL_WRITE_REFUSE) {
+  test(`REFUSE local write: ${name}`, () => assertRefused(bash(command), /not a plain GET or HEAD[\s\S]*guarded request context/));
+}
+
+test('REFUSE local write: PowerShell -Method Post, -Body and -InFile to the local stack', () => {
+  assertRefused(ps('Invoke-WebRequest -Uri http://localhost:4600/x -Method Post'), /guarded request context/);
+  assertRefused(ps('irm http://localhost:4600/x -Body @{a=1}'), /guarded request context/);
+  assertRefused(ps('Invoke-RestMethod -Uri http://localhost:4600/x -InFile a.json'), /guarded request context/);
+  assertRefused(ps('iwr http://localhost:4600/x -Meth Delete'), /guarded request context/);
+});
+
+const LOCAL_READ_ALLOW = [
+  ['curl -X GET', 'curl -s -X GET http://localhost:4600/tenant/x'],
+  ['curl --request HEAD', 'curl --request HEAD http://localhost:3100/app'],
+  ['curl -I (HEAD)', 'curl -sI http://localhost:3100/app'],
+  ['curl -G -d (a GET with a query)', 'curl -sG -d q=1 http://localhost:4600/search'],
+  ['curl --get --data-urlencode', "curl --get --data-urlencode 'q=a b' http://localhost:4600/search"],
+  ['curl -b (a cookie jar, not a body)', 'curl -s -b cookies.txt http://localhost:3100/app'],
+  ['curl -o with an attached file name holding a d', 'curl -s -odata.json http://localhost:3100/x'],
+  ['curl -w format and -x proxy values', "curl -s -w '%{http_code}' -x http://127.0.0.1:8888 http://localhost:3100/x"],
+  ['curl piped to grep -F (another command)', 'curl -s http://localhost:3100/x | grep -F "-d"'],
+  ['wget a GET', 'wget -qO- http://localhost:3100/'],
+  ['a node one-liner with method GET', "node -e \"fetch('http://localhost:4600/x',{method:'GET'}).then(r=>r.json()).then(data=>console.log(data))\""],
+  ['a python one-liner reading with urlopen', "python -c \"import urllib.request as u; print(u.urlopen('http://localhost:3100').status)\""],
+  ['a python one-liner with requests.get and params', "python -c \"import requests; print(requests.get('http://localhost:4600/x', params={'q': 1}).status_code)\""],
+  ['dig of localhost (DNS, no request)', 'dig +short localhost'],
+];
+for (const [name, command] of LOCAL_READ_ALLOW) {
+  test(`ALLOW local read: ${name}`, () => assertAllowed(bash(command), command));
+}
+
+test('ALLOW local read: PowerShell -Method Get and Head to the local stack', () => {
+  assertAllowed(ps('Invoke-WebRequest -Uri http://localhost:3100/app -Method Get'), 'iwr get');
+  assertAllowed(ps('irm http://127.0.0.1:4600/health -Method Head'), 'irm head');
+});
+
+test('ALLOW: another agent type posting to the local stack passes untouched (the rail is the white-hat\'s)', () => {
+  assertAllowed(bash('curl -s -X POST http://localhost:4600/x', { agentType: 'vivreal-principal:coder' }), 'coder');
 });
 
 // ---------------------------------------------------------------- the owner-approved target list
