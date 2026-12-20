@@ -526,6 +526,73 @@ test('session hook outside any Vivreal checkout writes nothing to CLAUDE_ENV_FIL
   assert.deepEqual(r.lines, []);
 });
 
+// Release E, L-E-05: SessionStart fires again at every compaction, and the hook appended its lines
+// each time (58 lines after about 29 compactions; the Bash tool then refused every command). Each
+// run here points the REAL hook at one kept env file, as a long session does.
+function runSessionOn(envFile, overrides) {
+  const env = noOverride();
+  delete env.NODE_AUTH_TOKEN;
+  delete env.CLAUDE_PROJECT_DIR;
+  Object.assign(env, { CLAUDE_ENV_FILE: envFile }, overrides);
+  const res = spawnSync(process.execPath, [SESSION], { cwd: repoDir, input: JSON.stringify({ cwd: repoDir }), encoding: 'utf8', env });
+  return { status: res.status, stdout: res.stdout, text: fs.readFileSync(envFile, 'utf8') };
+}
+
+function keptEnvFile(content) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vr-envfile-kept-'));
+  const file = path.join(dir, 'env.sh');
+  if (content !== undefined) fs.writeFileSync(file, content);
+  return { dir, file };
+}
+
+test('REFUSE: a second and a third SessionStart on one env file add nothing; one copy of each line stays (L-E-05)', () => {
+  const { dir, file } = keptEnvFile('');
+  try {
+    const first = runSessionOn(file, {});
+    assert.equal(first.status, 0);
+    const second = runSessionOn(file, {});
+    const third = runSessionOn(file, {});
+    assert.equal(second.text, first.text, 'the second SessionStart appended to the env file');
+    assert.equal(third.text, first.text, 'the third SessionStart appended to the env file');
+    const lines = third.text.split('\n').filter(Boolean);
+    for (const fn of NPM_FUNCTIONS) assert.equal(lines.filter((l) => l === fn).length, 1, `copies of ${fn}`);
+    assert.equal(lines.filter((l) => l.startsWith('export VIVREAL_REPOS=')).length, 1, 'copies of the export');
+    assert.match(third.stdout, /exported to Bash/, 'a file already holding the lines still counts as exported');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('REFUSE: an env file another hook wrote, already holding our lines, gets nothing appended (L-E-05)', () => {
+  const held = ['export OTHER_HOOK=1', ...NPM_FUNCTIONS, ''].join('\n');
+  const { dir, file } = keptEnvFile(held);
+  try {
+    const r = runSessionOn(file, { VIVREAL_REPOS: tree });
+    assert.equal(r.status, 0);
+    assert.equal(r.text, held);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ALLOW: the first SessionStart writes every line; a file missing one line gets exactly that line (L-E-05)', () => {
+  const fresh = keptEnvFile(undefined);
+  try {
+    const r = runSessionOn(fresh.file, { VIVREAL_REPOS: tree });
+    assert.equal(r.text, NPM_FUNCTIONS.join('\n') + '\n', 'a missing env file is written whole');
+  } finally {
+    fs.rmSync(fresh.dir, { recursive: true, force: true });
+  }
+  // The other hook's last line has no newline: the appended line must start on its own line.
+  const partial = keptEnvFile(`export OTHER_HOOK=1\n${NPM_FUNCTIONS[0]}`);
+  try {
+    const r = runSessionOn(partial.file, { VIVREAL_REPOS: tree });
+    assert.equal(r.text, `export OTHER_HOOK=1\n${NPM_FUNCTIONS[0]}\n${NPM_FUNCTIONS[1]}\n`);
+  } finally {
+    fs.rmSync(partial.dir, { recursive: true, force: true });
+  }
+});
+
 test('REFUSE: no line the session hook writes uses gh auth token (owners, 2026-11-04)', () => {
   const r = runSession(repoDir, {});
   assert.ok(r.lines.length > 0, 'the hook wrote nothing, so this check saw nothing');
