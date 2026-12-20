@@ -370,6 +370,10 @@ const CITED_ALLOW = [
   ['a description naming the portal and renderer (callers, not the repo)', hq, 'Fix the CMS route Vivreal_Portal_Mobile and vivreal-site-renderer call', CMS_BRIEF],
   ['read worktrees cited before the Worktree line', hq, 'Fix the CMS route', `Callers: ${portalWt} and ${rendererWt}.\nWorktree: ${cmsWt}`],
   ['a brief with no Worktree section, citing a renderer worktree', hq, 'Fix the docs lint', `Read ${rendererWt}/src/hero.tsx for the call.`],
+  // Pass 3 B-19: `Worktree` must be a whole word followed by a colon, or a heading reading only `Worktree`.
+  ['a `Worktrees to read:` line before the brief\'s own Worktree line (B-19)', hq, 'Fix the CMS route', `Worktrees to read: ${portalWt}\nWorktree: ${cmsWt}`],
+  ['a `Worktree hygiene:` line before the brief\'s own Worktree line (B-19)', hq, 'Fix the CMS route', `Worktree hygiene: remove ${rendererWt} when done.\nWorktree: ${cmsWt}`],
+  ['a `## Worktree notes` heading over a renderer worktree (B-19)', hq, 'Fix the CMS route', `## Worktree notes\n\n${rendererWt}\n\nWorktree: ${cmsWt}`],
 ];
 for (const [name, cwd, description, prompt] of CITED_ALLOW) {
   test(`ALLOW (B-13): ${name}`, () => {

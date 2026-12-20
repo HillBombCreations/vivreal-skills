@@ -64,7 +64,8 @@ and new lines) matches one shape below, and the whole command is refused otherwi
 - `cd`, `pwd`; `ls`, `cat`, `head`, `wc`, `grep`; `tail` (no `-f`), `rg` (no `--pre`), `sed -n
   '<a>,<b>p'`, `find` (no `-exec` or `-delete`), `jq` (no `env`);
 - `git` reads: `log`, `show`, `diff`, `status`, `rev-parse`, `ls-files`, `ls-remote`, `blame`, `grep`,
-  and `fetch` in a `_wt/` worktree, a remote named, never a URL;
+  `cat-file -e` or `-t` on one object, and `fetch` in a `_wt/` worktree, a remote named, never a URL
+  or path;
 - `curl` as a GET, HEAD or OPTIONS only (a query through `-G -d`), with the listed options only (no
   `-o`, `-L`, proxy, `--resolve`, `--connect-to`, `-K` or `@file`), every URL written out in full as
   `http(s)://` to `localhost`, `127.0.0.1`, `[::1]` or an exact host in a current owner-approved

@@ -19,7 +19,10 @@ const { loadRoutes, vivrealRepoOf, routeForWord } = require('./routes-lib.cjs');
 const { resolveReposRoot } = require('./repos-root.cjs');
 
 const CODER = /^(?:vivreal-principal:)?coder$/;
-const WORKTREE_LINE = /^\s*(?:[-*>]\s*)?(?:#{1,6}\s*)?(?:\*\*|__)?worktree(?:\*\*|__)?\s*(:)?(?:\*\*|__)?(.*)$/i;
+// `Worktree` as a whole word followed by a colon (pass 3 B-19: `Worktrees to read:` and `Worktree
+// hygiene:` lines are not the brief's own worktree), or a heading that reads `Worktree` and nothing else.
+const WORKTREE_LINE = /^\s*(?:[-*>]\s*)?(?:#{1,6}\s*)?(?:\*\*|__)?worktree\b(?:\*\*|__)?\s*:(.*)$/i;
+const WORKTREE_HEADING = /^\s*#{1,6}\s*worktree\s*$/i;
 const WT_PATH = /[/\\]_wt[/\\]([A-Za-z0-9._-]+)/;
 
 /** The `_wt/<name>` the brief's own Worktree section names, or null. */
@@ -27,9 +30,11 @@ function briefWorktree(prompt) {
   const lines = String(prompt || '').split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(WORKTREE_LINE);
-    if (!m) continue;
-    const inline = m[2].match(WT_PATH);
-    if (m[1] || inline) return inline ? inline[1] : null;
+    if (m) {
+      const inline = m[1].match(WT_PATH);
+      return inline ? inline[1] : null;
+    }
+    if (!WORKTREE_HEADING.test(lines[i])) continue;
     // A `Worktree` heading: its first non-empty line.
     const next = lines.slice(i + 1).find((l) => l.trim());
     const below = next && next.match(WT_PATH);

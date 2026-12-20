@@ -13,8 +13,9 @@
 //
 // Refused before any shape is read: `$(`, backticks, any `$` expansion but `$VIVREAL_REPOS`, a
 // subshell or process substitution, a background `&`, a heredoc, a redirection to or from a file
-// (only `2>&1`, `>&2` and `/dev/null` pass), an unclosed quote, and a command naming the
-// external-targets file. Every PowerShell call is refused.
+// (only `2>&1`, `>&2` and an unquoted `/dev/null` pass), a brace expansion, a carriage return, an
+// unclosed quote, and a command naming the external-targets file. A backslash-newline is joined, as
+// bash joins it. Every PowerShell call is refused.
 //
 // The shapes (the first word, by its base name, decides; `.exe` ignored):
 //   cd <dir>, pwd                      where the command runs (the owner-checkout guard needs `cd`)
@@ -25,8 +26,11 @@
 //   find                               without -exec, -execdir, -ok, -okdir, -delete, -fprint*, -fls
 //   jq                                 without -f/--from-file and with no `env` or `$ENV` in the filter
 //   git [-C <dir>] [--no-pager] <log|show|diff|status|rev-parse|ls-files|ls-remote|blame|grep|fetch>
-//                                      no -c, --output, --ext-diff, --textconv, -O, --upload-pack; a
-//                                      remote is a name, never a URL; fetch only in a _wt/ worktree
+//                                      no -c, --output, --ext-diff, --textconv, --open-files-in-pager,
+//                                      --upload-pack (or a 3-letter prefix of one), no short cluster
+//                                      with O; a remote is a name, never a URL or path; fetch only in a
+//                                      _wt/ worktree
+//   git cat-file -e|-t <object>        the existence and type checks, nothing else
 //   curl                               GET, HEAD or OPTIONS only (-X, or -G with -d/--data-urlencode for
 //                                      a query), the options listed in CURL_FLAGS and CURL_VALUE only (no
 //                                      -o, -L, proxy, resolve, connect-to, config, -K, @file), and every
@@ -35,8 +39,9 @@
 //                                      external-targets file
 //   node <file> [args]                 no node flags; the B-1 script check below
 //   aws [--region|--profile|--output|--query <v>] <service> <describe-|get-|list-|head-|batch-get-...>
-//                                      no --endpoint-url, --debug or --with-decryption; not
-//                                      secretsmanager get-secret-value or s3api get-object (a file write)
+//                                      no --endpoint-url, --debug or --with-decryption, nor a prefix of
+//                                      one; not s3api get-object (a file write) or a secret or credential
+//                                      read (AWS_REFUSED_OP)
 //   gh api <endpoint>                  GET only: -X/--method GET, -H, -q/--jq, -t/--template, -i,
 //                                      --paginate, --slurp, --cache, --verbose; never graphql or a URL
 //   gh pr view|diff|list, gh issue view|list, gh run view|list   without -w/--web
@@ -89,9 +94,13 @@ function lex(command, root) {
   let words = [];
   let word = null;
   let quote = '';
+  // Brace expansion (pass 3 B-14): an unquoted `{` whose word holds an unquoted `,` or `..` before
+  // its `}` is one bash expands into several words the rail never read. `{owner}` passes.
+  let brace = 0; // 0 none, 1 an unquoted `{` open, 2 open with a list or range inside
   const endWord = () => {
     if (word !== null) words.push(word);
     word = null;
+    brace = 0;
   };
   const endSegment = (op) => {
     endWord();
@@ -117,13 +126,23 @@ function lex(command, root) {
       if (c === '"') quote = '';
       else if (c === '`') throw new Refuse('backticks');
       else if (c === '$') i = expand(i);
+      else if (c === '\\' && s[i + 1] === '\n') i++; // a line continuation: bash drops both (B-14)
       else if (c === '\\' && i + 1 < s.length && '$`"\\'.includes(s[i + 1])) word += s[++i];
       else word += c;
       continue;
     }
+    if (c === '\r') throw new Refuse('a carriage return outside quotes, which Git Bash drops, joining the lines around it');
+    if (c === '{') {
+      brace = 1;
+      word = (word || '') + c;
+      continue;
+    }
+    if (brace && (c === ',' || (c === '.' && s[i + 1] === '.'))) brace = 2;
+    if (c === '}' && brace === 2) throw new Refuse('a brace expansion ({a,b} or {a..b}), which bash turns into words the rail never read');
+    if (c === '}') brace = 0;
     if (c === ' ' || c === '\t') {
       endWord();
-    } else if (c === '\n' || c === '\r' || c === ';') {
+    } else if (c === '\n' || c === ';') {
       endSegment(';');
     } else if (c === '&') {
       if (s[i + 1] === '&') {
@@ -159,7 +178,9 @@ function lex(command, root) {
       quote = c;
       word = word || '';
     } else if (c === '\\') {
-      word = (word || '') + (s[i + 1] === undefined ? '' : s[++i]);
+      if (s[i + 1] === '\r') throw new Refuse('an escaped carriage return');
+      if (s[i + 1] === '\n') i++; // a line continuation: bash drops both and joins the word (B-14)
+      else word = (word || '') + (s[i + 1] === undefined ? '' : s[++i]);
     } else if (c === '#' && word === null) {
       while (i + 1 < s.length && s[i + 1] !== '\n') i++;
     } else {
@@ -179,7 +200,8 @@ function redirect(s, i, prefix) {
   while (s[j] === ' ' || s[j] === '\t') j++;
   let target = '';
   while (j < s.length && !/[\s;&|<>()]/.test(s[j])) target += s[j++];
-  target = target.replace(/^['"]|['"]$/g, '');
+  // Exactly `/dev/null`, `1` or `2`, with no quote (pass 3 B-15): a quote here would flip the
+  // lexer's quote state against bash's and hide a segment inside what looks like one word.
   const ok = (op === '>&' && /^[12]$/.test(target)) || (target === '/dev/null' && op !== '<&' && op !== '>&');
   if (!ok) throw new Refuse(`a redirection ${prefix}${op}${target}: the white-hat's shell never writes or reads a file through a redirect`);
   return j - 1;
@@ -288,8 +310,19 @@ function curlShape(args, ctx) {
   }
 }
 
-const GIT_READS = new Set(['log', 'show', 'diff', 'status', 'rev-parse', 'ls-files', 'ls-remote', 'blame', 'grep', 'fetch']);
+const GIT_READS = new Set(['log', 'show', 'diff', 'status', 'rev-parse', 'ls-files', 'ls-remote', 'blame', 'grep', 'fetch', 'cat-file']);
 const GIT_REFUSED_ARG = /^(?:--output(?:=|$)|--ext-diff$|--textconv$|-O|--open-files-in-pager|--upload-pack|--exec(?:=|$)|--receive-pack)/;
+// git and aws-cli both take a unique prefix of a long option (`--open=` is `--open-files-in-pager=`),
+// so a `--x` that starts one of these is that option: 3 or more letters for git (pass 3 B-16), any
+// for aws, whose three have no harmless prefix (B-17).
+const GIT_REFUSED_LONG = ['--open-files-in-pager', '--upload-pack', '--exec', '--receive-pack', '--output', '--ext-diff', '--textconv'];
+const AWS_REFUSED_LONG = ['--endpoint-url', '--debug', '--with-decryption'];
+function prefixOf(arg, longs, min) {
+  const name = String(arg).split('=')[0];
+  return new RegExp(`^--[^-]{${min}}`).test(name) && longs.some((l) => l.startsWith(name));
+}
+// git fetch and ls-remote options that take the next word as their value, so the remote is found.
+const GIT_REMOTE_VALUE = new Set(['--depth', '--deepen', '--shallow-since', '--shallow-exclude', '-j', '--jobs', '--negotiation-tip', '-o', '--server-option', '--filter', '--refmap', '--sort', '--recurse-submodules-default', '--submodule-prefix']);
 
 function gitShape(args, ctx) {
   let dir = ctx.dir;
@@ -299,13 +332,26 @@ function gitShape(args, ctx) {
     else if (args[i] !== '--no-pager') throw new Refuse(`git ${args[i]} before the subcommand is not on the allowlist`);
   }
   const sub = args[i];
-  if (!GIT_READS.has(sub)) throw new Refuse(`git ${sub || '(no subcommand)'} is not a read on the allowlist (log, show, diff, status, rev-parse, ls-files, ls-remote, blame, grep, fetch)`);
+  if (!GIT_READS.has(sub)) throw new Refuse(`git ${sub || '(no subcommand)'} is not a read on the allowlist (log, show, diff, status, rev-parse, ls-files, ls-remote, blame, grep, fetch, cat-file -e|-t)`);
   const rest = args.slice(i + 1);
-  const bad = rest.find((a) => GIT_REFUSED_ARG.test(a));
+  // cat-file only as the existence and type checks verification needs: one of -e or -t, one object.
+  if (sub === 'cat-file' && !(rest.length === 2 && (rest[0] === '-e' || rest[0] === '-t') && !isFlag(rest[1]))) {
+    throw new Refuse(`git cat-file ${rest.join(' ')}: only git cat-file -e <object> and git cat-file -t <object> are on the allowlist`);
+  }
+  const bad = rest.find((a) => GIT_REFUSED_ARG.test(a) || prefixOf(a, GIT_REFUSED_LONG, 3) || /^-[^-]*O/.test(a));
   if (bad) throw new Refuse(`git ${sub} ${bad}, which writes a file or runs a program`);
   if (sub === 'ls-remote' || sub === 'fetch') {
-    const remote = rest.find((a) => !isFlag(a) && /:\/\/|@|:/.test(a));
-    if (remote) throw new Refuse(`git ${sub} ${remote}: a remote is named, never a URL`);
+    const url = rest.find((a) => !isFlag(a) && /:\/\/|@|:/.test(a));
+    if (url) throw new Refuse(`git ${sub} ${url}: a remote is named, never a URL`);
+    let remote;
+    for (let j = 0; j < rest.length && remote === undefined; j++) {
+      if (rest[j] === '--') remote = rest[j + 1];
+      else if (GIT_REMOTE_VALUE.has(rest[j])) j++;
+      else if (!isFlag(rest[j])) remote = rest[j];
+    }
+    if (remote !== undefined && (remote === '.' || remote === '..' || /[/\\]/.test(remote))) {
+      throw new Refuse(`git ${sub} ${remote}: a remote is named, never a path`);
+    }
   }
   if (sub === 'fetch') {
     const wt = ctx.root && realOr(path.join(ctx.root, '_wt'));
@@ -318,9 +364,17 @@ const AWS_READ_OP = /^(?:(?:describe|get|list|head)-[a-z0-9-]+|batch-get-[a-z0-9
 const AWS_GLOBAL_VALUE = new Set(['--region', '--profile', '--output', '--query']);
 const AWS_GLOBAL_FLAG = new Set(['--no-cli-pager', '--no-paginate']);
 const AWS_REFUSED_ARG = /^--(?:endpoint-url|debug|with-decryption)(?:=|$)/;
-const AWS_REFUSED_OP = new Set(['secretsmanager get-secret-value', 's3api get-object', 's3api get-object-torrent']);
+const AWS_REFUSED_OP = new Set([
+  'secretsmanager get-secret-value', 's3api get-object', 's3api get-object-torrent',
+  // Reads that print a secret or a credential (pass 3 B-17, P-no-secrets).
+  'secretsmanager batch-get-secret-value', 'sts get-session-token', 'sts get-federation-token', 'ecr get-login-password',
+  'ecr get-authorization-token', 'ecr-public get-login-password', 'ecr-public get-authorization-token',
+  'codeartifact get-authorization-token',
+]);
 
 function awsShape(args) {
+  const abbreviated = args.find((a) => prefixOf(a, AWS_REFUSED_LONG, 1));
+  if (abbreviated) throw new Refuse(`aws ${abbreviated}, which aws-cli reads as ${AWS_REFUSED_LONG.find((l) => l.startsWith(abbreviated.split('=')[0]))}`);
   const pos = [];
   let i = 0;
   for (; i < args.length && pos.length < 2; i++) {
@@ -484,7 +538,8 @@ const SAFE_BUILTINS = new Set([
   'readline/promises', 'timers', 'timers/promises', 'zlib', 'querystring', 'perf_hooks', 'process', 'console',
 ]);
 const OGR_IMPORT = /\bimport\s*\{[^}]*\bopenGuardedRequest\b[^}]*\}\s*from\s*['"]\.\/harness\.mts['"]/;
-const SPEC_STATIC = /\b(?:import|export)\s+(?:type\s+)?(?:[\w*${}\s,]+?\s+from\s+)?['"]([^'"\n]+)['"]/g;
+// Whitespace around `import` and `from` is optional (pass 3 B-18: `import{connect}from'node:net'`).
+const SPEC_STATIC = /\b(?:import|export)\b\s*(?:type\s+)?(?:[\w*${}\s,]+?\s*\bfrom\s*)?['"]([^'"\n]+)['"]/g;
 const SPEC_CALL = /\b(?:require|import)\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g;
 const RAW_USE = [
   [/\b(?:require|import)\s*(?:\(\s*(?!['"][^'"\n]+['"]\s*\))|`)/, 'a module loaded by a computed name'],
