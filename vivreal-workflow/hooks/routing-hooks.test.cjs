@@ -255,6 +255,169 @@ test('ALLOW: "seed" no longer routes; tenant data setup stays on the main thread
   assert.equal(r.stdout, '');
 });
 
+// ---------------------------------------------------------------------------------------------
+// Process tune-up skills run 4 (design sections 5 and 6): the site engine's three repos route code
+// to sites-coder (the migrator only for kit work), and security probing routes to white-hat.
+const renderer = path.join(root, 'vivreal-site-renderer');
+const templates = path.join(root, 'Vivreal_Templates');
+const migrator = path.join(root, 'Vivreal_Site_Migrator');
+for (const dir of [renderer, templates, migrator]) fs.mkdirSync(dir, { recursive: true });
+
+test('REFUSE: a general-purpose code dispatch in the renderer or Templates names sites-coder', () => {
+  for (const [cwd, description] of [
+    [renderer, 'Fix the hero spacing on long owner names'],
+    [renderer, 'Add a no-palette fixture site'],
+    [templates, 'Build the ISR revalidate path'],
+    [templates, 'Patch the cart badge'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+    assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-principal:sites-coder \(site engine code/, description);
+  }
+});
+
+test('REFUSE: a migrator code dispatch about a kit names sites-coder; one with no kit word stays with coder', () => {
+  const kit = run(
+    GUARD,
+    { cwd: migrator, tool_input: { subagent_type: 'general-purpose', description: 'Fix the bakery identity kit header' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(kit.stdout).permissionDecisionReason, /^Route this to vivreal-principal:sites-coder \(identity kit code/);
+  const crawler = run(
+    GUARD,
+    { cwd: migrator, tool_input: { subagent_type: 'general-purpose', description: 'Fix the crawler timeout' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(crawler.stdout).permissionDecisionReason, /^Route this to vivreal-principal:coder \(code in any repo/);
+});
+
+test('REFUSE: a NAMED coder dispatch in the renderer is denied with sites-coder named (design section 6)', () => {
+  for (const [cwd, type, description] of [
+    [renderer, 'vivreal-principal:coder', 'Fix the hero spacing on long owner names'],
+    [templates, 'vivreal-principal:coder', 'Implement the per-site font loader'],
+    [migrator, 'coder', 'Build the florist kit'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: type, description } }, { VIVREAL_REPOS: root });
+    const reason = decisionOf(r.stdout).permissionDecisionReason;
+    assert.match(reason, /^Route this to vivreal-principal:sites-coder/, description);
+    assert.match(reason, /belongs to that specialist, not vivreal-principal:coder\.$/);
+  }
+});
+
+test('REFUSE: a NAMED coder dispatch in the portal is denied with portal-coder named (same door)', () => {
+  const r = run(
+    GUARD,
+    { cwd: portal, tool_input: { subagent_type: 'vivreal-principal:coder', description: 'Fix the sidebar' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-principal:portal-coder/);
+});
+
+test('ALLOW: a named coder passes where no specialist owns the work', () => {
+  for (const [cwd, description] of [
+    [cms, 'Fix the route'],
+    [migrator, 'Fix the crawler timeout'],
+    [renderer, 'Review the publish notes'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'vivreal-principal:coder', description } }, { VIVREAL_REPOS: root });
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, '', `${cwd}: ${description}`);
+  }
+});
+
+// Skills review pass 1 N-1 and pass 2 B-13: from an hq main thread the guard judged hq only, and the
+// N-1 fix then judged every worktree a brief cited, refusing a CMS brief that cites portal and
+// renderer read worktrees. The guard now judges the session folder plus the brief's own Worktree
+// section, nothing else. A worktree is a git checkout whose origin names the repo, as `_wt/` ones are.
+function worktreeOf(name, repo) {
+  const dir = path.join(root, '_wt', name);
+  fs.mkdirSync(dir, { recursive: true });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  for (const args of [['init', '-q'], ['remote', 'add', 'origin', `https://github.com/HillBombCreations/${repo}.git`]]) {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  return dir.replace(/\\/g, '/');
+}
+const rendererWt = worktreeOf('renderer-hero', 'vivreal-site-renderer');
+const portalWt = worktreeOf('portal-read', 'Vivreal_Portal_Mobile');
+const cmsWt = worktreeOf('cms-route', 'VR_CMS_API');
+fs.mkdirSync(hq, { recursive: true });
+const coderFrom = (cwd, description, prompt) =>
+  run(GUARD, { cwd, tool_input: { subagent_type: 'vivreal-principal:coder', description, prompt } }, { VIVREAL_REPOS: root });
+
+const OWN_WORKTREE_REFUSE = [
+  ['a `Worktree:` line', `Repo: renderer.\nWorktree: ${rendererWt}, branch fix/hero.`, /sites-coder/],
+  ['a list item with bold markers', `- **Worktree:** ${rendererWt} (fresh from origin/master)`, /sites-coder/],
+  ['a `## Worktree` heading', `## Worktree\n\n${rendererWt}\n\n## Task\nFix the hero.`, /sites-coder/],
+  ['a portal worktree on its Worktree line', `Worktree: ${portalWt}`, /portal-coder/],
+];
+for (const [name, prompt, rx] of OWN_WORKTREE_REFUSE) {
+  test(`REFUSE (B-13): a named coder from an hq main thread whose own worktree, on ${name}, is a specialist's`, () => {
+    assert.match(decisionOf(coderFrom(hq, 'Fix the hero spacing', prompt).stdout).permissionDecisionReason, rx);
+  });
+}
+
+// The review's B-13 case: a CMS brief citing the portal and renderer worktrees it reads callers from.
+const CMS_BRIEF = [
+  `Worktree: ${cmsWt}, branch fix/route.`,
+  `Read worktrees: portal callers at ${portalWt}, renderer callers at ${rendererWt}.`,
+  `Grep ${portalWt}/src for the route; it lives in Vivreal_Portal_Mobile and vivreal-site-renderer.`,
+].join('\n');
+const CITED_ALLOW = [
+  ['from hq, a CMS brief citing portal and renderer read worktrees', hq, 'Fix the CMS route', CMS_BRIEF],
+  ['from the CMS checkout, the same brief', cms, 'Fix the CMS route', CMS_BRIEF],
+  ['from the CMS worktree itself, the same brief', cmsWt, 'Fix the CMS route', CMS_BRIEF],
+  ['a description naming the portal and renderer (callers, not the repo)', hq, 'Fix the CMS route Vivreal_Portal_Mobile and vivreal-site-renderer call', CMS_BRIEF],
+  ['read worktrees cited before the Worktree line', hq, 'Fix the CMS route', `Callers: ${portalWt} and ${rendererWt}.\nWorktree: ${cmsWt}`],
+  ['a brief with no Worktree section, citing a renderer worktree', hq, 'Fix the docs lint', `Read ${rendererWt}/src/hero.tsx for the call.`],
+  // Pass 3 B-19: `Worktree` must be a whole word followed by a colon, or a heading reading only `Worktree`.
+  ['a `Worktrees to read:` line before the brief\'s own Worktree line (B-19)', hq, 'Fix the CMS route', `Worktrees to read: ${portalWt}\nWorktree: ${cmsWt}`],
+  ['a `Worktree hygiene:` line before the brief\'s own Worktree line (B-19)', hq, 'Fix the CMS route', `Worktree hygiene: remove ${rendererWt} when done.\nWorktree: ${cmsWt}`],
+  ['a `## Worktree notes` heading over a renderer worktree (B-19)', hq, 'Fix the CMS route', `## Worktree notes\n\n${rendererWt}\n\nWorktree: ${cmsWt}`],
+];
+for (const [name, cwd, description, prompt] of CITED_ALLOW) {
+  test(`ALLOW (B-13): ${name}`, () => {
+    const r = coderFrom(cwd, description, prompt);
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, '', name);
+  });
+}
+
+test('ALLOW: named sites-coder and portal-coder dispatches pass in their own repos', () => {
+  for (const [cwd, type] of [
+    [renderer, 'vivreal-principal:sites-coder'],
+    [templates, 'vivreal-principal:sites-coder'],
+    [portal, 'vivreal-principal:portal-coder'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: type, description: 'Fix the hero spacing' } }, { VIVREAL_REPOS: root });
+    assert.equal(r.stdout, '', type);
+  }
+});
+
+test('REFUSE: security probing routes to white-hat in any repo; a named white-hat passes', () => {
+  for (const [cwd, description] of [
+    [cms, 'Pentest the tenant routes on the PR head'],
+    [hq, 'White-hat RELEASE mode beside the walk'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+    assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-principal:white-hat \(security probing/, description);
+  }
+  const named = run(
+    GUARD,
+    { cwd: cms, tool_input: { subagent_type: 'vivreal-principal:white-hat', description: 'Pentest the tenant routes' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.equal(named.stdout, '');
+});
+
+test('session hook lists sites-coder inside the renderer, and not inside the CMS', () => {
+  const inRenderer = run(SESSION, { cwd: renderer }, { VIVREAL_REPOS: root, NODE_AUTH_TOKEN: '', CLAUDE_ENV_FILE: '' });
+  assert.match(inRenderer.stdout, /site engine code \(renderer\): vivreal-principal:sites-coder/);
+  const inCms = run(SESSION, { cwd: cms }, { VIVREAL_REPOS: root, NODE_AUTH_TOKEN: '', CLAUDE_ENV_FILE: '' });
+  assert.match(inCms.stdout, /Vivreal routing for VR_CMS_API/);
+  assert.doesNotMatch(inCms.stdout, /sites-coder/);
+});
+
 test('session hook prints nothing outside a Vivreal checkout (control)', () => {
   const r = run(SESSION, { cwd: elsewhere }, { VIVREAL_REPOS: root });
   assert.equal(r.status, 0);
@@ -420,6 +583,73 @@ test('session hook outside any Vivreal checkout writes nothing to CLAUDE_ENV_FIL
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
   assert.deepEqual(r.lines, []);
+});
+
+// Release E, L-E-05: SessionStart fires again at every compaction, and the hook appended its lines
+// each time (58 lines after about 29 compactions; the Bash tool then refused every command). Each
+// run here points the REAL hook at one kept env file, as a long session does.
+function runSessionOn(envFile, overrides) {
+  const env = noOverride();
+  delete env.NODE_AUTH_TOKEN;
+  delete env.CLAUDE_PROJECT_DIR;
+  Object.assign(env, { CLAUDE_ENV_FILE: envFile }, overrides);
+  const res = spawnSync(process.execPath, [SESSION], { cwd: repoDir, input: JSON.stringify({ cwd: repoDir }), encoding: 'utf8', env });
+  return { status: res.status, stdout: res.stdout, text: fs.readFileSync(envFile, 'utf8') };
+}
+
+function keptEnvFile(content) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vr-envfile-kept-'));
+  const file = path.join(dir, 'env.sh');
+  if (content !== undefined) fs.writeFileSync(file, content);
+  return { dir, file };
+}
+
+test('REFUSE: a second and a third SessionStart on one env file add nothing; one copy of each line stays (L-E-05)', () => {
+  const { dir, file } = keptEnvFile('');
+  try {
+    const first = runSessionOn(file, {});
+    assert.equal(first.status, 0);
+    const second = runSessionOn(file, {});
+    const third = runSessionOn(file, {});
+    assert.equal(second.text, first.text, 'the second SessionStart appended to the env file');
+    assert.equal(third.text, first.text, 'the third SessionStart appended to the env file');
+    const lines = third.text.split('\n').filter(Boolean);
+    for (const fn of NPM_FUNCTIONS) assert.equal(lines.filter((l) => l === fn).length, 1, `copies of ${fn}`);
+    assert.equal(lines.filter((l) => l.startsWith('export VIVREAL_REPOS=')).length, 1, 'copies of the export');
+    assert.match(third.stdout, /exported to Bash/, 'a file already holding the lines still counts as exported');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('REFUSE: an env file another hook wrote, already holding our lines, gets nothing appended (L-E-05)', () => {
+  const held = ['export OTHER_HOOK=1', ...NPM_FUNCTIONS, ''].join('\n');
+  const { dir, file } = keptEnvFile(held);
+  try {
+    const r = runSessionOn(file, { VIVREAL_REPOS: tree });
+    assert.equal(r.status, 0);
+    assert.equal(r.text, held);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ALLOW: the first SessionStart writes every line; a file missing one line gets exactly that line (L-E-05)', () => {
+  const fresh = keptEnvFile(undefined);
+  try {
+    const r = runSessionOn(fresh.file, { VIVREAL_REPOS: tree });
+    assert.equal(r.text, NPM_FUNCTIONS.join('\n') + '\n', 'a missing env file is written whole');
+  } finally {
+    fs.rmSync(fresh.dir, { recursive: true, force: true });
+  }
+  // The other hook's last line has no newline: the appended line must start on its own line.
+  const partial = keptEnvFile(`export OTHER_HOOK=1\n${NPM_FUNCTIONS[0]}`);
+  try {
+    const r = runSessionOn(partial.file, { VIVREAL_REPOS: tree });
+    assert.equal(r.text, `export OTHER_HOOK=1\n${NPM_FUNCTIONS[0]}\n${NPM_FUNCTIONS[1]}\n`);
+  } finally {
+    fs.rmSync(partial.dir, { recursive: true, force: true });
+  }
 });
 
 test('REFUSE: no line the session hook writes uses gh auth token (owners, 2026-11-04)', () => {

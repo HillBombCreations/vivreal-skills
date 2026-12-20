@@ -105,7 +105,7 @@ Read CLAUDE.md (mandatory in both modes). Do NOT eager-read the shared-standards
    deployed line for "what is live", and the sibling PR's head SHA for "what ships together"
    while a batch is unshipped. A control only counts if it would fail on the wrong ref.
 4. **Follow the data**, let evidence guide the investigation, not assumptions. If hypothesis 1 is wrong, move to hypothesis 2.
-5. **Trace end-to-end**, for any request-path issue, trace from the user click through every layer to the final response. Don't stop at the first error, find the ROOT cause.
+5. **Trace end-to-end**, for any request-path issue, trace from the user click through every layer to the final response. Don't stop at the first error, find the ROOT cause. **A dormant path gets one full trace before anything runs or is fixed** (P-dormant-path; release E, L-E-49): for a path that has not run in production for a long time, trace every step's calls against what AWS, Stripe and the database require today, and every state a record and a screen can end in, so every break is found at once. The domain purchase saga broke once per run, at RecheckChoice and then at RegisterDomain.
 6. **Document findings**, structured, cited, with a clear "what I found" and "what I recommend."
 7. **Use the dev docs as a map, then verify** (release D, L-D-13). Run `npm run docs:route -- "<symptom>"`
    and `npm run docs:impact -- <repo>:<path>` in the kept hq worktree for the files in play: the

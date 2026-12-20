@@ -1,6 +1,6 @@
 ---
 name: vivreal-accounts-and-writes
-description: 'Use before filming, walking or capturing anything in the Vivreal portal or on vivreal.io, and before any write a capture or walk makes. Carries which login to use for which business (the demo account, the QA scratch owner, the owner session), the eight-step owner-approved write protocol (named approval, snapshot, write through the UI, fresh-process read-back, restore, manifest entry), the never-list (Post, Publish, Schedule, Connect and the rest), and the rules for stills that fill vivreal.io marketing slots (pair by what the slot says, no demo site has its own web address, mask comped plan figures). Shared by footage-recorder, tutorial-maker, help-page-producer, qa-walker and marketing-auditor. Triggers on: which login, demo account, QA scratch-2, QA scratch-owner, test account, switch business, owner-approved write, write protocol, snapshot and restore, mutations, marketing still, screenshot swap, vivreal.io slot, walk harness, write guard, POST allow list, PRO badge.'
+description: 'Use before filming, walking or capturing anything in the Vivreal portal or on vivreal.io, and before any write a capture or walk makes: which login for which business, the eight-step owner-approved write protocol, the never-list, and stills for vivreal.io marketing slots. Shared by footage-recorder, tutorial-maker, help-page-producer, qa-walker and marketing-auditor. Triggers on: which login, demo account, QA scratch-2, QA scratch-owner, test account, switch business, owner-approved write, write protocol, snapshot and restore, mutations, marketing still, screenshot swap, vivreal.io slot, walk harness, write guard, POST allow list, PRO badge.'
 ---
 
 # Accounts and owner-approved writes
@@ -47,7 +47,10 @@ vivreal-hq `docs/filming-hygiene.md`).
 How a browser script stays read-only and still sees the product as an owner does (guard the
 context, the POST reads to let through, signing in in process, script mechanics, selectors, the
 `X-App-Source` header on direct calls) is in `references/walk-harness.md`. Read it before writing
-or changing any walk, capture or proof script.
+or changing any walk, capture or proof script. The local walk stack starts only through
+`walk/start-stack.js`, which unsets the session's `MDB_MCP_CONNECTION_STRING*` and refuses on a
+dead run's leftover Stripe TEST objects (release E, L-E-40; `vivreal-workflow:release-conductor`,
+`references/walks.md`, "Start the stack reboot-safe").
 
 ## The write protocol
 
@@ -60,10 +63,18 @@ Every one runs the same eight steps, or not at all, except the kept add below:
 
 1. **Named approval.** Quote it in the manifest entry.
 2. **One item.** One site, one booking, one invite. Never a batch.
-3. **Snapshot first.** Read the exact fields the write will touch from the product's own read
-   route, and save that JSON before the first press. A still is not a snapshot.
+3. **Snapshot first.** Read the whole object the write can change (a list with its fields, and
+   its items when the leg touches them) from the product's own read route, and save that JSON
+   before the first press, never a hash or a projection of the fields you expect to change. A
+   still is not a snapshot (release D, L-D-67: a snapshot that kept a hash meant a field the leg
+   removed by mistake had to be rebuilt from a twin list).
 4. **Write through the product UI**, never behind it. A direct database write skips the site's
-   revalidate webhook and the timestamps, so it is not what an owner does.
+   revalidate webhook and the timestamps, so it is not what an owner does. **Press a remove,
+   delete or archive control only inside the target row's container**, asserting the row's key
+   before and after, and never chain an optional confirm matched across the whole page (L-D-67: an
+   "if the editor asks, confirm" step pressed the first row's "Remove field" and the save removed
+   a second field). A walk script does both through `scopedPress` and `walk/list-snapshot.js`
+   (`vivreal-workflow:release-conductor`, `references/walks.md`).
 5. **Read back from a fresh process** (a new browser context or a new script), never from the page
    that wrote.
 6. **Restore**, the same way.
@@ -110,6 +121,13 @@ follows it.
   the "On your own web address (domain)" card because the filenames matched, and the new frame
   showed search settings instead. For every pairing, read the card's heading and body, then
   confirm the frame shows that thing.
+- **Two media keys can share a filename and hold different images.** `S44.jpg` under one folder
+  was a portrait app modal; under another it was a landscape homepage hero used on all 47 pages of
+  a site. Find candidate keys by filename, then open each and compare dimensions and content with
+  the shot you are replacing before you write it; an aspect ratio that does not match is a
+  different image. The size rungs `<key>.320|640|1280.<format>` share the base key and ARE written,
+  each at its own width, or narrow screens keep the old image through `srcset` (rungs read in
+  VR_CMS_API `src/shared/generateImageDerivatives.js` at `origin/stable` `07daf6cc`).
 - **No demo site has its own web address.** Every demo site lives on a `*.vivreal.io` subdomain,
   so no demo frame can show "your own web address" connected. For a custom-domain slot, use the
   connect-your-address flow (for example `point-your-address-computer.png`) or change the card's

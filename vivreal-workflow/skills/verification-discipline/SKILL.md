@@ -31,6 +31,13 @@ All three "same"s are load bearing, and each one has been the difference on its 
 A control that cannot fail proves nothing. Before trusting a control, ask what would make the
 control itself come back empty, and make sure that is not also true of the real search.
 
+**A control proves the search runs, never that you searched the right set.** Two controls passed
+over two backend repos and the absence they backed was still wrong: the writer lived in a third
+repo. No control can derive the set, so write down which repos, refs and paths the search covered
+and why that set holds every place the thing could live, for a reader to check. The tell is a
+uniform result across every input that contradicts a measurement on the same screen; print the
+control and the claim in one output so the contradiction shows.
+
 ---
 
 ## Six mechanisms that return a clean, confident, wrong zero
@@ -123,6 +130,12 @@ narrower than the data along a dimension nobody thought to check**, so it return
   object you are querying is the KIND of object you think it is before you believe its emptiness.
 - **A registry lookup that is confidently wrong.** One answered cleanly and incorrectly, and only a
   negative control run beside it exposed the answer as fabricated rather than retrieved.
+- **Length.** A capped quantifier (`[\s\S]{0,400}?`) is a guess about distance. A CI guard that
+  parsed a workflow for a `package` step followed by a `deploy` step matched nothing, because the
+  deploy sat past the cap at the end of the file, and the guard reported clean; a scan capped at
+  600 characters reported no image tags where every tag was longer (a three-entry `srcset`). In a
+  parser meant to find all of something, leave the quantifier unbounded and assert the match count
+  against a floor.
 
 **The counter-habit, and it is cheap:** every zero-result query gets a sibling that MUST return
 rows, issued against the same tool, the same connection, and the same syntax. If the control comes
@@ -313,12 +326,21 @@ the function is still there.
 Parse the key, or strip comment lines, then sweep. And give the stripper its own control:
 feed it one commented occurrence and one live occurrence, and require exactly one survivor.
 
+**Inside a workflow's `run: |` block the rule inverts.** There a `#` line is shell text, not a
+YAML comment, so it parses straight into the step's body: a guard commented out inside the block
+satisfies a "guard is in the body" check exactly as well as a live one. Strip shell comments from
+the parsed block as well, then assert the guard is an active command. Prove the gate refuses: one
+real run with one genuine assertion flipped must move the publish or deploy step from success to
+skipped. (YAML 1.1 parses the `on:` key as boolean `true`; read `doc.on || doc[true]`.)
+
 **A sweep rewrites its own account.** An automated rewrite also edits the comments and guards
 that record what it changed, so a docblock ends up describing the value it just replaced, and a
 guard asserts the thing it was written to forbid. Exclude the record (changelog lines, guard
 tests) from the sweep and re-read it by hand. The same goes for a comment that asserts a
 guarantee (idempotent, atomic, tenant-scoped, never throws, already validated): it is a claim to
-check against the code under it, never evidence.
+check against the code under it, never evidence. Every blocker two reviews found in one feature
+was such a comment. So a comment you write that says "cannot", "never", "always" or "is not"
+names the test that goes red when it stops holding, or says only what you measured.
 
 ---
 
@@ -423,11 +445,22 @@ B4), `review-lf322-cell.md` (C1, C2), `review-plan-delta-2026-11-16b.md` (B2) an
 
 ---
 
-## Two more shapes worth naming
+## More shapes worth naming
 
+- **A pass that zero items can satisfy proves nothing by itself** (release D, L-D-56). A window row
+  passed because no conversion job existed ("0 such jobs is a PASS"). Name the positive exercise
+  beside it (a live test, a control, a seeded case) and when it runs; the plan rows are in
+  `vivreal-workflow:release-conductor`, `references/plan-check.md`.
 - **A signed-out check cannot validate a credential.** The anonymous response is correct
   whether the credential works or not, so the gate could never fail. Any check whose expected
   output is identical in the pass and fail cases is not a check.
+- **A test that switches time zone proves the switch took effect first.** Assert a known
+  `getTimezoneOffset()` at a fixed instant before the cases, or a platform that ignores the switch
+  runs every case in one zone and passes. A UTC pin is for determinism, not detection: UTC is the
+  one zone where a UTC-versus-local bug cannot show, so detection needs an explicit case per zone
+  (`process.env.TZ` per case, or `test.use({ timezoneId })` on one Playwright describe for a UTC
+  server against a non-UTC browser). The portal's three e2e clocks are in
+  `vivreal-principal:portal-coder`.
 - **A one-item account hides a first-item fallback.** A wrong-key lookup that falls back to
   `items[0]` is correct on a one-item fixture and wrong everywhere else. Fixtures need at
   least two of anything whose identity matters.
@@ -442,6 +475,13 @@ For every claim you are about to assert:
 2. The control, verbatim, and the non-empty result it returned in the same run.
 3. The count you checked and the count you changed. Zero changes across many claims is a
    result worth doubting, not a result worth celebrating.
+4. Parts that sum to the whole you report (release E, L-E-16). A sweep's 1,103 reads were reported
+   as 210 + 28 + 87, which is 325, and the owner caught it. Add them up before you report, and a
+   sweep's test asserts its buckets sum to its total (shape 1 of the live-proof list above).
+
+**An interrupted or rejected outward command may already have run** (release E, L-E-30). After a
+merge, push, deploy or write is interrupted or rejected, read its effect back first (the PR state,
+the ref, the resource) and put what happened at the top of your report, before any retry.
 
 If you cannot produce the control, say so and downgrade the claim to unverified. An
 unverified claim recorded honestly costs an hour. A wrong claim recorded confidently costs a

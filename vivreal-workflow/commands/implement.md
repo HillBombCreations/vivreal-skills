@@ -55,8 +55,10 @@ prompt: Review the diff just produced for "$ARGUMENTS" in diff mode. Cite
 
 3. Show the reviewer verdict. If FAIL, dispatch the same agent (coder, or portal-coder in
    FOLLOWUP mode once its branch has passed the full gate) to fix
-   the flagged items, then re-review (cap 3 passes). If still failing, escalate to the user
-   with the latest verdict and STOP here, no commit, no push, no PR.
+   the flagged items, then re-review (cap 3 passes). A blocker still open after the third pass
+   gets that agent's narrow fix for that blocker and a fresh `reviewer` (no earlier context,
+   handed the last review) on that change only (P-three-passes as amended); never a question to
+   the user. No commit, no push, no PR until a PASS.
 4. Once the reviewer verdict is PASS (or the user explicitly accepts remaining
    notes), finish the job yourself. The coder (or portal-coder) was told to
    skip its own git mechanics precisely because this command owns them now:

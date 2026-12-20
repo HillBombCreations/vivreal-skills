@@ -15,20 +15,25 @@ site checks; Content and help.
   one reviewer reviews the whole batch once. Never a dispatch per part, never a review per part:
   release D's plan split the portal into P-1 to P-12 with "a delta review per part", and three plan
   reviews passed it.
-- **Size a builder's brief to its context** (release D, L-D-34). Release D's portal list (about 25
-  rows, a guard run, a re-pin) ran three portal coders out of context room, each restart re-reading
-  the plan and the progress file. When a list is that long, brief one bounded job per run (the
-  mockup rows; the guard to green), keep the order in the main thread, and resume the same builder
-  for the next job: it stays one builder and one review (L-D-11), in several bounded runs.
+- **Size a builder's brief to one context, and plan the continuation runs up front** (release D,
+  L-D-34; release E, L-E-08; P-one-builder). Release D's portal list (about 25 rows) ran three portal
+  coders out of context room, each restart re-reading the plan; CMS E-B1 (about 30 rows) spent 363k
+  tokens on its first rows and stopped with no push, and its two continuations finished 3 and 1 rows
+  while re-reading the plan. So, before the first dispatch, count the rows and the reads each needs;
+  over the run budget (dispatch template field (1)), write the first brief as run 1, run 2 and a
+  final run on one branch, saying so, so run 1 leaves its tooling for the next. Each run is a fresh
+  dispatch that reads the progress file and the row cards the main thread copies verbatim from the
+  plan, so it opens no plan file. Main E-B2, briefed that way as four runs, was the first.
 - **Every long reader appends row by row, summaries last** (release D, L-D-02). A scope reader that
   wrote its file only at the end lost everything to a usage limit. Every brief for a long read,
   audit or build names a progress or output file the agent appends to as each row is done, with any
   summary, count or JSON written last, so a cut-off run resumes from the file.
 - **A handshake the main thread must answer is a file or a GO in the brief, never a message**
   (release D, L-D-33). A builder or walker has no SendMessage tool: "SendMessage the main thread
-  NEED-HEAVY and wait for HEAVY GO" stopped a portal builder short of its guard run. Use the walk's
-  file handshake (a `NEED-<what>` line in the agent's file, a `done/<NAME>.done` file the main thread
-  writes after checking), or put the GO in the brief (a heavy run beside one other heavy user).
+  NEED-HEAVY and wait for HEAVY GO" stopped a portal builder short of its guard run. Use the inbox
+  handshake (a `vr-need` file in `$VIVREAL_REPOS/_ops/inbox/<release-or-task>/`, the `DONE-` file the
+  main thread writes beside it after checking; SKILL.md section 3, "One inbox, one watch"), or put
+  the GO in the brief (a heavy run beside one other heavy user).
 
 ## What a brief must say
 
@@ -57,6 +62,18 @@ site checks; Content and help.
   that reads another account says: capture `sts assume-role` output into the environment without
   echoing it, select only non-secret fields with `--query`, and never run a credential-returning
   command with its default output (the dispatch template's field 7).
+- **A brief for a second deploy of a stack names every owner rule that covered its first** (release
+  D, L-D-61), and asks the owner up front when a rule's scope is set by row id. F253's v2.27.1 brief
+  said the metric-filter rule covered D2 to D7 only, so the deploy was set to STOP on the 22 no-op
+  MetricFilter rows every CMS deploy shows; the release engineer asked, and the owner extended the rule.
+- **A brief to run a dormant path, or fix its first break, asks for one full trace first**
+  (P-dormant-path; release E, L-E-49). For a path that has not run in production for a long time (dormant
+  code, a first-ever run, no recent test or walk), the brief asks for one end-to-end trace before
+  anything runs: every step's calls against what AWS, Stripe and the database require today, and every
+  state the record and the screen can end in; the fixes then land together, in one review and one
+  deploy. The domain purchase saga (written 2026-05-06, first run 2026-12-18) broke at RecheckChoice,
+  was fixed and deployed, then broke at RegisterDomain on a Route 53 contact type: one break per
+  attempt, each a live order and a page to the owners.
 - **A mockup or design brief names its demo business, checked absent** (release D, L-D-08). Two
   designers told "demo data only, never a real customer's name" both used a real customer's live
   site in ten mockups. The brief names the demo business itself, checked absent from `Vivreal.groups`,
@@ -64,7 +81,8 @@ site checks; Content and help.
   known to be there), and every mockup review searches the files for live business and site names.
 - **Briefs for a screen name the owners' UI rules** (release B, L-B-46). A design, review or walk
   brief that touches a portal or customer-site screen names `vivreal-knowledge:vivreal-portal-knowledge`
-  `references/ui-rules.md` and what each agent owes against it: `vivreal-principal:designer` reads it
+  `references/ui-rules.md` (the index of the core and its topic files), the topic files its rows
+  need, and what each agent owes against them: `vivreal-principal:designer` reads every ui-rules file
   in full, cites the rule ids per screen and checks its recurring misses; `vivreal-principal:reviewer`
   runs its UI-rules row (artifact rubric 4a for a design, workflow item 2a for a diff);
   `vivreal-product:qa-walker` gives every changed screen a rules row in the walk plan. A
@@ -105,6 +123,10 @@ site checks; Content and help.
   **Studio gate** runs on the candidate only, scoped to the kits that draw a changed component plus
   one control kit; never a baseline run of the published engine, which already passed when it
   shipped (EXPEDITE-1032). `vivreal-workflow:package-publisher` carries the steps.
+- **A kit stage brief quotes the plan's head and hashes for each stage, never "master"** (release D,
+  L-D-64). The first K1 brief said "from origin/master" against a plan that staged each kit from its
+  own merge SHA at pinned hashes; a later merge had changed all four kits, and the stager stopped at
+  gate 2 with nothing staged until a fresh dispatch named the SHA and the four hashes.
 - **A publish brief names one real-browser probe of any new popover or list placement** (release
   D, L-D-47). Engine 1.103.4 passed its reviews with a list measured before its rows drew, because
   every DOM test set the sizes by hand; a placement is proven in a real browser before the publish.
@@ -135,3 +157,7 @@ site checks; Content and help.
   refused by design, as a release engineer's is (section 7 of the skill). Ask a producer to fold
   review notes only BEFORE the review that passes its plan: a fold after it makes a new plan sha,
   which that pass no longer covers, so a delta review is owed before any APPLY.
+- **An APPLY whose order includes a Studio Save all waits for the owner's Studio-tabs word** (release E,
+  L-E-64). Before the dispatch, get the owner's word that their Studio tabs on that site are closed and
+  record it with its time (P-go-form); an agent cannot read it, and the F4 r2 APPLY stopped at that
+  precondition until F4-STUDIO-TABS-CLOSED.

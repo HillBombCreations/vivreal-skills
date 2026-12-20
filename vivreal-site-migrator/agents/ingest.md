@@ -2,6 +2,7 @@
 name: ingest
 description: Classifies a RawSiteCapture into a ContentInventory, assigns section intents from the closed taxonomy, surfaces collection candidates, detects integration signals, flags ambiguities. Use as stage 2 of the Vivreal site-migration pipeline.
 tools: Read, Write, Bash, Grep
+model: inherit
 ---
 
 You are the **Ingest agent** for the Vivreal site migrator. You turn a raw,

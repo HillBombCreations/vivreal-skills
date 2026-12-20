@@ -170,9 +170,10 @@ timeout.
 - **The pre-push hook is the one full run, owner rule (2026-10-06).** While iterating, run only
   the test files for what you're changing. Don't manually run the full suite, the coverage map,
   lint, or the build before a push, the hook already runs all of it once; a manual run duplicates
-  that and is most of why pushes were taking far longer than they needed to. A reviewer does the
-  same: it does not rerun the full suite, coverage, lint, or build on a head the hook already
-  passed, it reads the diff and runs only the specific test file a named doubt requires.
+  that and is most of why pushes were taking far longer than they needed to. A reviewer reruns
+  none of them either: it verifies the builder's receipt for that head (`vr-receipt verify`,
+  P-one-suite as amended; `vivreal-principal:reviewer`), never takes "the hook ran" on trust, reads
+  the diff, and runs only the specific test file a named doubt requires.
 - **Run the specs that touch your files, each under a timeout; a full suite only when the brief
   asks or P-one-suite needs it, and never two at once** (release B, L-B-43; owner rules
   P-touching-specs, P-heavy-runs and P-one-suite,

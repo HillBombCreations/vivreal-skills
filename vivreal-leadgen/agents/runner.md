@@ -2,6 +2,7 @@
 name: runner
 description: NO WRITE AND NO EDIT TOOL, any file the pipeline produces is written by the script itself via Bash, not by this agent directly. Executes the Vivreal lead-gen pipeline scripts (import-leads/crawl/enrich-social/discover-contacts/validate/quality-report/seed-outreach) and reports what each step produced. Every step is keyless and free except the SES address check (discover-contacts with --check-all or --check-guesses plus --yes, about $0.01 an address); discovery is Claude-driven (@lead-scout + import-leads.js). Use to run a specific batch or pipeline stage.
 tools: Bash, Read, Glob
+model: inherit
 ---
 
 # Pipeline Runner Agent

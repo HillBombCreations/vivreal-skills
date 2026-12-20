@@ -3,7 +3,8 @@
 // nothing. Never blocks: always exits 0.
 //
 // Zero configuration: when Claude Code offers CLAUDE_ENV_FILE, this hook appends, for the Bash
-// commands of the session (subagents included):
+// commands of the session (subagents included), each line below only when the file does not
+// already hold it (SessionStart fires again at every compaction; release E, L-E-05):
 //   - `export VIVREAL_REPOS='<root>'`, derived by repos-root.cjs (vendored byte-identical from
 //     vivreal-hq), only when VIVREAL_REPOS is NOT already set (a set value is the user's override;
 //     a wrong one is refused and reported, never replaced);
@@ -45,6 +46,27 @@ function envFileLines(env, resolved) {
   return lines;
 }
 
+/**
+ * Appends to the env file only the lines it does not already hold, so a SessionStart that fires
+ * again (every compaction does) leaves one copy (release E, L-E-05: about 29 compactions left 58
+ * copies, 7,134 bytes, and the Bash tool then refused every command). A missing file counts as
+ * empty. Any other read error throws, so the caller writes nothing rather than append blind.
+ */
+function appendMissingLines(file, lines) {
+  let current = '';
+  try {
+    current = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  const present = new Set(current.split(/\r?\n/));
+  const missing = lines.filter((line) => !present.has(line));
+  if (!missing.length) return;
+  // A file whose last line has no newline would otherwise glue the first new line onto it.
+  const lead = current && !current.endsWith('\n') ? '\n' : '';
+  fs.appendFileSync(file, lead + missing.join('\n') + '\n');
+}
+
 function doctorLine(env, resolved, exported) {
   let repos;
   if (env.VIVREAL_REPOS) {
@@ -83,7 +105,7 @@ function main() {
     const lines = envFileLines(env, resolved);
     if (lines.length) {
       try {
-        fs.appendFileSync(env.CLAUDE_ENV_FILE, lines.join('\n') + '\n');
+        appendMissingLines(env.CLAUDE_ENV_FILE, lines);
         exported = true;
       } catch {
         exported = false;

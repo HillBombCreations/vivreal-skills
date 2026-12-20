@@ -35,6 +35,8 @@ jobs:
           vivreal-workflow/hooks/session-rules.test.cjs
           vivreal-workflow/hooks/package-nudge.test.cjs
           vivreal-workflow/hooks/owner-checkout-guard.test.cjs
+          vivreal-workflow/hooks/white-hat-rail.test.cjs
+          vivreal-workflow/hooks/large-read-warn.test.cjs
           scripts/check-guard-commands.test.mjs
           scripts/skill-drift.test.mjs
           vivreal-infra/hooks/lambda-env-guard.test.cjs

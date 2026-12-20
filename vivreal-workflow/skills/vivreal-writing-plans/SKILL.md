@@ -134,6 +134,10 @@ row's count is at most 1:
   each row ending in a `HANDOFF` line (L-C-33); and the deploy day holds the machine's keep-awake
   from the first deploy to the last lane's end (L-C-28; `vivreal-workflow:release-conductor`,
   `references/deploy-day.md`).
+- **Release E's runbook rows**, in `references/runbook-rows.md`: only a deploy's landed proof gates
+  the next step and each step verifies by a targeted read (L-E-38), a fallback setting gets a
+  read-back row (L-E-56), a QA business read sits inside its audience (L-E-61), and the plan meets
+  every row of release-conductor's plan check (L-D-56, L-E-12, L-E-47, L-E-54, L-E-59).
 
 ## Help and marketing this release makes untrue or adds (REQUIRED in a release plan)
 
@@ -159,7 +163,21 @@ section, one row per page, and a plan without it fails review (the plan's auto-r
 
 ## The walk plan and its fix loop (REQUIRED in a release plan)
 
-Every change maps to a walk row before the walk GO (P-walk-plan). Release D added these:
+Every change maps to a walk row before the walk GO (P-walk-plan). The process tune-up (2026-12)
+added these:
+
+- **Every row has a `files:` column** (P-walk-plan as amended; W2, O-8): the files whose change could
+  alter that row's result, each entry repo-qualified (`<repo>:<path>`), so a backend fix maps to its rows as well as a
+  screen fix. hq's `vr-walk-phase` intersects this column with each fix's diff to pick a re-walk round's
+  rows; a fix touching a file no row lists stops it with "uncovered file", and the planner adds a
+  row (a plan delta, reviewed by changed section). A row with an empty or unqualified `files:` entry
+  fails review.
+- **The walk plan follows `vr-walk-phase`'s contract**, laid out in `references/walk-plan-template.md`:
+  row tables with `Lane` and `files:` columns, a `## PRs` table, `## Files no row walks`, and one
+  NOT WALKED table. The tool adds each lane's first not-yet-walked row as the round's end smoke lane,
+  so each lane's broadest check goes first.
+
+Release D added these:
 
 - **A WebKit (Safari) leg on every row that tests click, focus, touch or keyboard behaviour**
   (WEBKIT-WALK-LEGS, release D, L-D-38), and a Firefox on macOS leg where the behaviour is a
@@ -168,7 +186,8 @@ Every change maps to a walk row before the walk GO (P-walk-plan). Release D adde
   passed it. A release plan's walk plan without those legs fails review.
 - **A WB dry-start row is a named walk precondition** (release D, L-D-18): start the full stack once
   on the walk heads exactly as the walk runs it (production builds, every site, every flag), read
-  `probe` 0 and every service ready, stop it, then ask for the walk GO. Release D proved its harness
+  `probe` 0 and every service ready, stop it, then ask for the walk GO; since W1 that is hq's
+  `walk-preflight.js --dry-start`, and the GO quotes the hash `--ready-check` prints. Release D proved its harness
   on a smoke run only, and the walk stopped three times before its first row (about four hours).
 - **Site checks are sampled, never every site** (SAMPLE-SITES-CONFIRMED, release D, L-D-39): a row
   or a gate that checks customer sites names a handful of affected sites (each changed part drawn
@@ -185,9 +204,12 @@ Release C added these:
   every row first, on the stack as it stands, filing each defect and going on; fixes are routed,
   built and reviewed in parallel; after the last row every approved fix moves into the stack
   together, then one walk over every failed row (and the rows each fix's rerun list names), repeated
-  until every row passes. Never "re-walked at the next lane boundary" or a head move per fix.
-- **The NW list is one table** the walk briefs copy word for word: each not-walkable row with the
-  reason and its named proof. A row that needs a Sentry event (the local portal sends none) or a
+  until every row passes. Never "re-walked at the next lane boundary" or a head move per fix. Each
+  re-walk round is a phase `vr-walk-phase` generates from the reviewed plan (the failed rows, every
+  row whose `files:` meets the fixes' diff, the end smoke lane), never a hand-written phase file or
+  brief, and it needs no review of its own (O-8).
+- **The NW list is one table** under a NOT WALKED heading, each line `NW-<n>` naming its row, which
+  the walk briefs copy word for word: each not-walkable row with the reason and its named proof. A row that needs a Sentry event (the local portal sends none) or a
   key-mode Stripe event (`stripe listen --forward-connect-to` forwards only connected accounts'
   events) is on it, or has a harness path, before the walk GO. So is a row whose list read comes from
   the portal's own cache, unless it starts from a fresh profile.
@@ -224,6 +246,10 @@ with no tripwire".
    under a floor set with zero headroom, so CI would refuse the deploy in the middle of an incident.
    Run every stop and rollback action through the repository's gates (coverage floors, size checks,
    required checks) on paper or by dry run, and write the companion change it needs into the action.
+4a. **A standalone-migration gate kept inside a release that changes sites on purpose** (release E,
+   L-E-02). "Every site equals its old answer" stops a correct release. When the migration joins a
+   release, re-derive the gate: equal except the planned changes, listed per site; an unplanned
+   difference still stops.
 
 **Rows that drift from settled answers**
 5. **A settled precondition whose design still says the old one.** When a precondition settles (a
@@ -241,6 +267,10 @@ with no tripwire".
    review, NEW CLASS). Read hq `decisions.md` to its last line before writing a rule into the plan,
    and cite the newest entry on that rule: a plan read the record only to an earlier line and routed
    walk finds by origin when the owners had just said "fix what fails the walk".
+8b. **An owner decision that lands after the design was approved** (release E, L-E-01). Check every
+   "unchanged" or "stays as it is" claim in the design against it. TOKEN-FIX-WITH-HOSTING (12-04)
+   needed the parking path working; the approved design (12-03) kept parking on Amplify with no pool
+   app, so the first site-less purchase would have failed.
 
 **Guards that lose their fail-safe**
 9. **A guard narrowed to one read with no tripwire** (release C F222 design review, 2026-11-18, NEW
@@ -318,6 +348,15 @@ line the fold dropped, and report the size of each changed section beside the fi
 that rewrote one section from 19.4 to 9.4 KB dropped 15 of 16 red-at-base tests the passed revision
 had, and spent one of the three allowed passes.
 
+**A delta is reviewed by changed section, and the reviewer computes which** (O-6, design 2.5).
+Commit the passed revision and the delta, and name both SHAs and the path in the review brief;
+never send a list of "what changed" in their place, because the reviewer hashes every section of
+both revisions itself (`vr-section --hash <passedSha> <newSha> <path>`) and an unchanged section
+keeps its PASS by that hash alone. So: a renamed, moved, added or deleted section is a changed
+section, and a changed row of a shared-values or constants table reopens every section that uses
+one of its values; write each shared value in backticks wherever a section uses it, so the tool
+finds it. Edit only the sections the fix needs: a stray edit elsewhere reopens that section too.
+
 After saving the plan and running the inline self-review, dispatch the reviewer
 agent in **artifact mode** on the plan:
 
@@ -332,15 +371,18 @@ prompt: Review the plan at docs/projects/<slug>/plan.md in ARTIFACT mode against
   fix loop", "Help and marketing this release makes untrue or adds" and "Plan traps" lists
   (FAIL a plan that deploys a repo more than once in the release unless an owner exception
   is recorded in hq decisions.md, a release plan without the help and marketing section,
-  a walk plan whose click, focus, touch or keyboard rows have no WebKit leg, a plan with a
+  a walk plan whose click, focus, touch or keyboard rows have no WebKit leg, a walk plan row
+  with no repo-qualified `files:` entry, a walk plan `vr-walk-phase` cannot parse, a runbook row
+  that misses a row of references/runbook-rows.md, a plan with a
   row still waiting on a design or an answer, and a fold revision that dropped passed lines). Verdict PASS or
   FAIL with section citations. Write to
   docs/projects/<slug>/plan-review-N.md.
 ```
 
 - Surface the verdict to the user.
-- If FAIL: fix the flagged items in the plan and re-review. Cap at 3 passes; if
-  still failing, escalate to the user to adjudicate or send back to brainstorming.
+- If FAIL: fix the flagged items in the plan and re-review. Cap at 3 passes; a blocker still
+  open after the third gets the planner's narrow fix for that blocker and a fresh reviewer on
+  that change only (P-three-passes as amended), never a question to the user.
 - The plan is "done" only when the reviewer returns PASS or the user explicitly
   accepts remaining notes. **This auto-review IS the plan review.**
 

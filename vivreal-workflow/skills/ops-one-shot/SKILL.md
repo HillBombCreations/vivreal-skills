@@ -153,7 +153,10 @@ page's date alone, and test both: the changed page's date moved, an unchanged pa
 1. A coder builds it to this pattern; `vivreal-principal:reviewer` reviews it (the dry run log, the
    tests run once, the red proof record, and "what does the dry run skip").
 2. The owner approves the exact pin line from the reviewed dry run, and the run order (for example,
-   only after the fix it depends on is deployed and served).
+   only after the fix it depends on is deployed and served). **A one-shot pinned to one staged row
+   file needs a repin delta, reviewed, for any re-stage** (release E, L-E-60): a new stage is a new
+   planned set, so the old pin refuses it. When the kit or rows can still change, the first brief
+   plans that r2 path (the re-stage, the new dry run, its delta review and the new pin).
 3. **The coordinator runs the apply itself, in the main thread.** A write agent refuses a go relayed
    to it mid-task, correctly (see `vivreal-workflow:fleet-concurrency`). A fresh dry run comes first,
    right before the apply; if its pin differs from the approved one, stop and re-review.
@@ -161,7 +164,10 @@ page's date alone, and test both: the changed page's date moved, an unchanged pa
    check. Hand the read-back to the agent that owns the area. **A done or hold file another agent
    waits on is written only after an explicit check of that read-back, as its own command**, never
    at the end of an `&&` chain through `tee` (release C, L-C-12: `tee` succeeded while the write it
-   logged had failed with HTTP 403, so the waiting walker briefly saw a false done).
+   logged had failed with HTTP 403, so the waiting walker briefly saw a false done). A one-shot that
+   creates a setting the code reads with a built-in fallback reads that setting back by name, never
+   only the code's answer, which the fallback makes look right (release E, L-E-56; the plan's row:
+   `vivreal-workflow:vivreal-writing-plans` `references/runbook-rows.md`).
 5. Keep `runs/` (snapshot, journal, run record) off the machine as well until the revert window
    closes. Record what ran, when, and the pin in the release log, never in the script's repo.
 
@@ -181,6 +187,9 @@ page's date alone, and test both: the changed page's date moved, an unchanged pa
   evidence rows when it does not hold);
 - a red-proof harness written, run and then deleted;
 - a checkout guard that runs `git` with the caller's `GIT_*` env, or ignores untracked files.
+- an after-walk clean-up that knows only the launcher's write recorder: a walk script that wrote
+  production directly left rows it could not attribute (release E, L-E-41); the clean-up names every
+  writer's operator from the start (`vivreal-workflow:release-conductor` `references/walks.md`);
 - a run record ignored: before (re)running a step a triage doc calls "not run", read that step's
   run records under `${VIVREAL_REPOS}/_ops/*/runs/`; a run record outranks a triage doc;
 - an exact read-back or undo that forgets the collection-object schema keeps `_id` on

@@ -99,9 +99,10 @@ tools: Read, Grep, Glob, Bash, Write, Edit, Skill, mcp__plugin_context7_context7
 ## The owners' UI rules (read before any portal or customer-site screen design)
 
 The owners' UI rules are `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md`
-(82 rules in 14 themes, each with the shared component that does it right). Load
-`vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read its `references/ui-rules.md`;
-if it cannot be loaded or the file cannot be read, stop and say so in your report, never design on
+(85 rules in 14 themes plus the customer-site UI floor, section 15, each with the shared component that does it right). Load
+`vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read every ui-rules file: the
+core and each topic file in `references/ui-rules/` (`references/ui-rules.md` is their index);
+if it cannot be loaded or a file cannot be read, stop and say so in your report, never design on
 without it (a glob from a portal worktree finds nothing and skips the read silently). The same file binds
 `portal-coder` when it builds, `reviewer` when it reviews and `qa-walker` when it walks, so a design
 that skips it is caught later, at a higher cost (release B, L-B-46). Before designing any portal or
@@ -313,7 +314,7 @@ Any Chromium you launch from a script (beyond the Playwright MCP browser) gets `
 
 ## Hard Rules
 
-- **The owners' UI rules before any portal or customer-site screen.** Read `ui-rules.md` in full first, cite the ids each screen follows, and check the ten recurring misses (above) before handing over.
+- **The owners' UI rules before any portal or customer-site screen.** Read every ui-rules file (the core and each topic) first, cite the ids each screen follows, and check the ten recurring misses (above) before handing over.
 - **Read before designing.** Audit the existing screen, read the existing components in `src/components/UI/` and `src/components/Universal/`. Never design in a vacuum.
 - **Reuse before inventing.** New primitive components require three genuine use-cases. Two is coincidence.
 - **Accessibility is not optional.** WCAG 2.2 AA is the floor, not the ceiling. Every spec includes the accessibility checklist.

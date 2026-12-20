@@ -1,6 +1,6 @@
 ---
 name: vivreal-portal-knowledge
-description: 'Use when working in the Vivreal Portal (Vivreal_Portal_Mobile), a Next.js 16 App Router web app despite the "Mobile" name. Covers the proxy-route layer (factory vs hand-written routes), the three-tier API client rule (createAuthAxios / publicAxios / fetch), the four backend upstreams, auth cookies (token + active_ctx), the retired in-app agent (AI is MCP only), feature flags, PWA shell traps, offline honesty, the Socials and Channels screens, SSR-safe patterns, and e2e/unit test gates. Triggers on: portal, Vivreal_Portal_Mobile, proxy route, createAuthAxios, createProxyHandler, active_ctx, AuthContext, edge runtime, basePath /app, site analytics dashboard, social hub, AI FAB, agent drawer, UI rules, EditPlan, feature flags, Instagram inbox, reach-out console (formerly cold-call), demo-account claim flow, site template picker, Studio editor, dashboard insights, account deletion, e2e testing, coverage map. Source of truth: `Vivreal_Portal_Mobile` `CLAUDE.md` (and the docs it links) at `origin/stable`.'
+description: 'Use when working in the Vivreal Portal (Vivreal_Portal_Mobile), a Next.js 16 App Router web app despite the name: proxy routes, the three-tier API client rule, backend upstreams, auth cookies, feature flags, PWA traps, offline honesty, SSR-safe patterns, the owners'' UI rules and test gates. Triggers on: portal, Vivreal_Portal_Mobile, proxy route, createAuthAxios, createProxyHandler, active_ctx, AuthContext, edge runtime, basePath /app, site analytics dashboard, social hub, AI FAB, agent drawer, UI rules, EditPlan, feature flags, Instagram inbox, reach-out console (formerly cold-call), demo-account claim flow, site template picker, Studio editor, Studio unsaved changes, dashboard insights, account deletion, e2e testing, coverage map.'
 ---
 
 # Vivreal Portal (Vivreal_Portal_Mobile): knowledge digest
@@ -17,8 +17,10 @@ A **Next.js 16 web app** (App Router, React 19, TS strict, Tailwind 4 + Radix), 
 
 ## Portal UI rules: the owners' corrections (read before any UI work)
 
-**Read [references/ui-rules.md](references/ui-rules.md) in full before any change an owner will
-see** (a screen, a sheet, a card, a form, a page top, a word). It holds 85 rules in 14 themes
+**Read the core, [references/ui-rules/core.md](references/ui-rules/core.md), and the topic file for
+every kind of screen a change touches, in full, before any change an owner will see** (a screen, a
+sheet, a card, a form, a page top, a word); [references/ui-rules.md](references/ui-rules.md) is the
+index that says which topic holds which. Together they hold 85 rules in 14 themes
 (and a 15th section, the UI floor every customer site clears, UI-F1 to UI-F8, release D),
 written from the owners' UI feedback record (vivreal-hq `docs/standards/portal-ui-feedback.md`),
 their framing answers of 2026-11-19 and one later correction, each with the shared component to use (paths read at
@@ -250,6 +252,11 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 - **Lint & gates**: repo-wide ESLint is 0 errors/0 warnings; `react-hooks/*` is scoped off `e2e/**` only (Playwright's `use(page)` false-positive). There is **no CI**, husky pre-commit (lint-staged + vitest + coverage-map) and pre-push (eslint 0/0 + tsc + vitest + coverage-map --strict + e2e smoke) are the only automated gates. **How the owner runs them:** no full e2e gate for a release (2026-10-10): the release-head check is eslint, both `tsc` passes and every unit file the release added or changed, and the local QA walks replace the confidence the full run gave. After one green full gate, fix-ups run only the specs that touch the diff with `--no-verify` (2026-10-06; `portal-coder` FOLLOWUP mode). PARALLEL portal coders push `--no-verify` and leave the one gate to INTEGRATE. Outside those modes, do not bypass the hooks. The smoke binds machine-wide ports 3100 and 4600, so two full gates at once fail each other's unrelated specs.
 - **Rerun a failing list three ways before calling it yours:** the same list alone on the base, on the head, AND on `origin/stable`. Two sides say whether it is a regression; the third says whether it is yours at all.
 - **`npm run kit:validate` proves a kit locally:** registration, the live view at both widths and a real Studio edit walk. It is a heavy run, so it counts toward the heavy-run limit (owner rule P-heavy-runs).
+- **Every `<DndContext>` takes a stable `id`.** Without one, dnd-kit numbers its
+  `DndDescribedBy-<n>` id from a module counter that the long-lived server and a fresh browser
+  disagree on, so the page hydrates with a mismatch. `tests/unit/components/sites/dndContextStableIds.test.ts`
+  enforces it (read at `origin/stable` `647b0c80d`); a new sortable list copied from an old one
+  inherits whatever the old one did.
 - **Never replace `window.WebSocket` in an e2e spec.** The dev server's HMR socket is built through it, so the page stops hydrating; stub at the app's own socket seam instead.
 - **`--workers=1` makes the duplicate-page-tree flake MORE likely,** not less; the default worker count passes where a serial run fails.
 - **`freeYearSurvivesToCheckout` times out under full-suite load.** Re-run it alone before blaming the diff.
@@ -261,6 +268,7 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 - `void activeCtx` in `Resolved` server components is intentional, `<Suspense key={activeCtx}>` remounts on profile switch to force re-fetch.
 - Most dashboard routes are `force-dynamic`, don't add caching.
 - **A walk or test that counts network requests leaves out the service worker's own fetches** (release D, L-D-50). Playwright's `context.on('request')` also reports the portal worker's StaleWhileRevalidate fetches, so every cached read counted twice and a defect was filed against correct code. Count only `request.serviceWorker() === null`; blocking the worker alone was not enough in release D's harness (HARNESS-B3).
+- **Studio's unsaved, Changed and put-back marks compare through one snapshot, and the baseline moves only on a done save** (release E, L-E-33; read at `origin/stable` `647b0c80`, v0.49.2). A heading switch's "on" stored as `undefined` is dropped by JSON (the try's carry lost the visitor's choice); stored as `{}`, a raw-JSON compare then reported a change that was not there. So `pagesDirty` compares `pagesSnapshot()` of both sides (`src/lib/sites/pagesSnapshot.ts`, an empty `sectionConfig` equals absent through `isEmptySectionConfig`), put back and the Changed marks read the same rule (`src/lib/studio/pathsDiffer.ts`), and a done save, the try Studio's draft save included, moves `savedPagesJson` to exactly what it sent (`src/components/Sites/Studio/StudioApp.tsx`). A new setting state must survive the JSON round trip, and a new mark compares through that snapshot, never raw JSON.
 - Theme CSS vars inject client-side in `Providers` `useEffect` → brief flash on first load.
 - The portal is **light-only**, there is no dark theme; a bare `dark:` utility is a bug (Tailwind v4 with no `@custom-variant dark` resolves it against the OS `prefers-color-scheme`, rendering dark styles on a permanently-light surface).
 - **The installed app (PWA) is the main mobile view** (owner 2026-10-06): walk and capture standalone first, the 390 browser second; standalone-only defects (doubled safe-area insets) are invisible in the browser.
@@ -270,6 +278,7 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 - `src/proxy.ts` short-circuits ALL `/api/proxy/` matcher paths right after rate limiting, the proactive `active_ctx` refresh must never run on a proxy request, since rewriting `active_ctx` mid-flight desyncs the CSRF token (`HMAC(CTX_SECRET, 'csrf:' + active_ctx)`). Don't add a proxy POST path to the matcher expecting refresh behavior.
 - Manual proxy routes should unwrap upstream errors via the exported `extractUpstreamError()`/`extractUpstreamDetail()` from `_helpers/createProxyHandler` rather than a hand-rolled `data?.error` read, VR_Main_API sends bare-JSON-string error bodies, and that hand-rolled read is what silently killed the login error branches in prod.
 - **The portal's `package.json` name is `vivreal-templates`,** so npm banners make a portal run look like a Templates run. Check the folder, not the banner.
+- **Amplify refuses a build whose `.next` (less `.next/cache`) passes 230,686,720 bytes,** after a green compile; prod keeps the previous build. `amplify.yml` at `origin/stable` `647b0c80d` sweeps `*.map` files and `.next/trace` and prints `artifact bytes excluding cache:` in the job log, so read that line for headroom. Amplify builds with `NEXT_PRIVATE_STANDALONE=true`, so a local `next build` without it understates the artifact by the standalone `node_modules` copy; `outputFileTracingExcludes` in `next.config.ts` trims that copy.
 
 ## Deploy model: release train
 

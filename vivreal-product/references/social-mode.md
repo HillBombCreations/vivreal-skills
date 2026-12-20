@@ -3,8 +3,8 @@
 The retired `social-critic` agent's body, word for word (`vivreal-product/agents/social-critic.md:9-163`
 at vivreal-skills `dcd7b337`; release D agent audit C3-2, P8). `marketing-auditor` reads this file only
 in SOCIAL mode: a critique of produced social drafts per platform, the "critique" route. Read "you"
-below as marketing-auditor in SOCIAL mode. It has the same tools as that agent (no Write, no Edit),
-so the report is the reply. A voice pass on the same draft is the other mode, a separate dispatch.
+below as marketing-auditor in SOCIAL mode. It has the same tools as that agent (no Edit; Write for the one findings file the
+brief names, never the draft), so the report is that file or the reply. A voice pass on the same draft is the other mode, a separate dispatch.
 
 ---
 

@@ -189,6 +189,14 @@ Merging a renderer PR publishes it, and the release engineer stops without a rec
 that head. You run the gate and record it. (template-critic's "Studio gate" is a different thing:
 a visual judgement of a built template against its exemplar.)
 
+**A gate `sites-coder` recorded is received, not rerun** (process tune-up, section 6).
+`vivreal-principal:sites-coder` runs this gate at its PR head and records it on the PR. Read that
+record first: when its head SHA equals the PR head you will merge, and its kits cover each changed
+part plus one control kit (step 3's scope), name the record in your report, take step 5's verdict
+from it, and run none of steps 1 to 4. A
+record at an older head (a fix landed after it), a scope that misses a changed part, or no record
+at all means you run the gate below at the current head.
+
 1. **Build what will ship.** Remove `dist`, `npm pack` the renderer at the PR head, install the
    tarball into a detached portal worktree at the consumer head with `npm install --no-save
    <tgz>`, and prove there is no dev overlay (no `RENDERER-DEV-OVERLAY.json`; `prekit:validate`
@@ -262,7 +270,12 @@ are effected by the changes"). Pick them by a read of each site's composed secti
 fetch-once snapshot: the sites with a page that draws a component the candidate changes (name the
 changed components from the source diff, and the section types that draw each). Build, render and
 diff those, plus ONE site that draws none of them as an unaffected control, which must show no
-diff. The report lists the affected sites, how they were picked and the control. **A handful,
+diff. The report lists the affected sites, how they were picked and the control. **A change to a
+shared mechanism (a hook, a gate) picks by where it is MOUNTED, not only who calls it** (release E,
+L-E-28): each consumer's containers can override it (a sheet inside its parent's `md:hidden` box
+never drew in WebKit at 768 to 775, caught only by the render diff), so the diff includes each mount
+on a real fleet page (the reviewer's half: `vivreal-principal:reviewer`, "Mounted, not only
+called"). **A handful,
 never the fleet** (SAMPLE-SITES-CONFIRMED and GATE-1033-AFFECTED-ONLY, release D, L-D-39; hq
 P-template-validate as amended): of the affected sites, diff about five or six that between them
 draw each changed part at least once, plus the control. "This code runs on every page" is not
@@ -309,6 +322,11 @@ quoted with name and ISO time, and record the narrowed gate and the GO on the PR
 narrowing or waiver covers that one publish, never the next one (release B's export-only renderer
 publish stopped on both gates and the owner narrowed them, 2026-11-16).
 
+**An owner's "wrap up" on a long package proof cuts to the blockers** (release E, L-E-24; ENGINE-WRAP,
+Justin 2026-12-11T14:44:53Z): finish the open causes, one suite, one delta review, publish; no
+re-capture and no second owner look, since a publish moves no live site. Quote the owner's words on
+the PR as you would any narrowing.
+
 ## Registry auth and consumers
 
 **Registry auth.** Every consumer's tracked `.npmrc` reads `${NODE_AUTH_TOKEN}`. For installs that variable holds a token with `read:packages` only (owner, 2026-10-28), never `gh auth token`, which carries the person's whole GitHub access and which any install script could read from npm's environment. Since 2026-11-04 both tokens live in AWS Secrets Manager: in an agent's Bash, `npm` and `npx` run through the vivreal-workflow SessionStart hook's wrapper, which gives the shared READ token only to install and read commands, the WRITE token (`write:packages`) only to the upload step of `npm publish`, and no token to anything else (a build or test child never sees one). **How a publish runs through it:** first `prepublishOnly` (`npm run`) and `npm pack` (which runs `prepack`, `prepare` and `postpack` itself, as npm would) with NO token; then `npm publish <that tarball> --ignore-scripts` is the one process given the write token, because a tarball publish runs no lifecycle script while a folder publish in npm 10 runs `prepare` even with `--ignore-scripts`; then `publish` and `postpublish` run with NO token. A failed step before the upload publishes nothing. Your own `--ignore-scripts` skips `prepublishOnly` and the after-upload scripts and is passed to the pack. A tarball you name is published as is; a publish of another folder or a workspace is refused, so pack it first and publish the tarball. Lifecycle scripts usually build, and a build cache writes environment values to disk, which is why none of them ever sees the write token. The secret names are keys `packagesTokenSecret` and `packagesWriteTokenSecret` of `${VIVREAL_REPOS}/_wt/hq-main/.vivreal/private-names.json`, read with the user's own AWS sign-in at the moment npm runs; the wrapper never prints a token or writes one to a file. A 401 means the token is missing or under-scoped; the wrapper's stderr line names which part is missing. To prove registry bytes, `npm view` (and `show`, `v`) and `npm pack @hillbombcreations/<pkg>@<version>` get the READ token (since 2026-11-11; before that a reviewer's pack hit E401 and fell back to the local cache, which proves nothing about the registry). `npm pack` of a folder, a tarball or a git spec still gets none.
@@ -331,6 +349,14 @@ publish stopped on both gates and the owner narrowed them, 2026-11-16).
    a reviewer PASS on the package PR at the exact SHA being published. With no PASS, stop and
    request a review; asking the owner does not substitute for the review. Then verify with `npm view <pkg> version`
    against the registry, never against the workflow's own conclusion.
+   **Before a `--admin` merge, read the ruleset and match it to the brief** (release E, L-E-04). Read
+   the repo's rulesets (`gh api repos/<owner>/<repo>/rulesets`, then each one's rules with `gh api
+   repos/<owner>/<repo>/rulesets/<id>`) and compare the block they really impose with the block the
+   brief's `--admin` condition names. Merge with `--admin` only when they match; when they differ,
+   STOP and report both, never fall back on the repo's documented norm. The tenant-db brief allowed
+   `--admin` "only if the block is the ruleset's approval alone and the required checks are green";
+   Vivreal-Mongo-Connection's main ruleset has no review rule and no checks, only an `update` rule,
+   and the publisher merged on the norm instead of stopping.
 4. **Per consumer, one commit on that repository's open release PR, patch the lockfile
    surgically.** Each re-pin is its own commit on the repo's open release PR for this release;
    if the repo has none, create its branch from `origin/main` (see the worktree rule below) and

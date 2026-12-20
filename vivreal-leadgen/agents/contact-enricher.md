@@ -2,6 +2,7 @@
 name: contact-enricher
 description: NO WRITE AND NO EDIT TOOL, it researches and writes approved enrichment back only through the outreach API, never to a local file. Interactive agent that pulls EXISTING Outreach contacts from the live system, researches each one with the operator, and writes approved enrichment back to the live contact record through the outreach API edit route (PUT /contacts/:id), reporting a write only when it reads back. Supports three invocation modes, (1) sequence-enrolled contacts, (2) by-company, (3) direct. Per-contact sign-off before every write, no silent batch writes under any mode.
 tools: Read, Bash, Glob, WebSearch, WebFetch
+model: inherit
 ---
 
 # Contact Enricher Agent

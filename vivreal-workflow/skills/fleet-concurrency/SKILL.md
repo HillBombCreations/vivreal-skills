@@ -85,6 +85,22 @@ the installed tree alone, so declared, locked and installed can all disagree, an
 a version mirror test then fails in a way that reads as a real product gap. Print
 all three before trusting anything, then reinstall from the lockfile.
 
+**The session's env file grows with every SessionStart** (release E, L-E-05). A hook that appends to
+`CLAUDE_ENV_FILE` with no presence check adds its lines again at each compaction: after about 29, the
+npm-token hook's `npm()` and `npx()` wrappers were 58 lines (7,134 bytes), and the Bash tool refused
+every command, for the main thread and for every agent started after the last compaction. A hook
+writes its lines only when the file does not already hold them, with a test that two SessionStarts
+leave one copy (the npm-token hook's fix: `vivreal-workflow` hooks). When Bash refuses every command
+in a long session, dedupe that session's `session-env/<session>/sessionstart-hook-*.sh` to one copy
+of each definition.
+
+**`npm` in this Bash is a function, so a wrapper first on PATH never runs** (release E, L-E-55). The
+npm-token hook defines `npm` and `npx` as shell functions, and a function beats every PATH entry. To
+run a wrapper or shim, call it by its full path, or `unset -f npm npx` in that same command; test a
+wrapper's refusals by its path, never through bare `npm` (PS-16 prep installed a registry package into
+`_ops` that way). How to test a PATH shim at all: `shared-standards` `references/dependencies.md`
+(L-D-58).
+
 ## Keeping the machine healthy
 
 **Watch the real load, not a spot reading.** An instantaneous processor sample is
@@ -110,7 +126,10 @@ another agent then reviewed and approved, so the edit could have landed under th
 approval. Before anyone resumes that agent, or reviews or merges a worktree it used,
 list the processes whose command line names that worktree (the report half below,
 with the worktree path as the filter), stop them, verify they are gone, and check
-the worktree is clean at the head the agent reported.
+the worktree is clean at the head the agent reported. The same goes for any load
+harness a dead agent left running (a stress, soak or benchmark loop): stop it on
+resume. And every load harness you write ends itself on a time limit (a deadline it
+reads at start), so a cut-off can never leave it running.
 
 `scripts/sweep-orphans.ps1` does this. It reports by default and kills only with
 `-Kill`. On macOS or Linux the report half is
@@ -169,6 +188,14 @@ a failure. **Inside WSL the limit is ONE heavy build at a time** (release C, L-C
 two release lanes' webpack builds at once took WSL's memory to 16 GB and hung it, and
 `wsl --shutdown` hung too; only `wsl --shutdown --force` cleared it. Lanes sharing a
 machine take the WSL build turn one after another.
+
+**Free memory before a long browser loop** (release C, L-C-43). Two help-publish read-back loops
+were killed by the harness for low memory (Windows' Optimize Drives held 6.4 GB, plus about 10 GB of
+cache), leaving groups written but not settled. A loop that settles or reads back runs one headless
+browser at a time and closes it between rounds. Before a long publish or loop, the coordinator reads
+free memory (`(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory`, in KB) and, when it is
+short, names the owner's maintenance task that holds it for the owner to pause; it never stops a
+system service.
 
 **On Windows, every process you start hides its console** (release D, L-D-20). A walk opened a run
 of terminal windows on the owner's screen, because a detached launcher gives every child started

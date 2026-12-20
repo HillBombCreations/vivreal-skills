@@ -1,6 +1,6 @@
 ---
 name: vivreal-migrator-knowledge
-description: 'Use when migrating an external website into the Vivreal CMS, turning an exemplar site into a reusable template, restyling an already-live site in place, or working in Vivreal_Site_Migrator. Covers all THREE modes: /migrate <url> (1:1 data/structure parity, crawl → agents → assemble → audit → Studio → user-gated cutover, 3 human gates, the verify-live gate), /template <exemplar-url> (1:1 design/layout parity producing renderer identity kits for the portal template picker, with a Studio gate), and live-site restyles. Also the parity standard, two audit passes, platform-aware deep extraction (WooCommerce/Shopify/Squarespace), the slug-depth ≤2 rule. Triggers on: site migration, Site_Migrator, /migrate, /template, restyle, identity kit, template picker, cutover, crawl, site audit, site-loader, studio gate, Blank-buildable, census, CAPABILITIES.md. Source of truth: `Vivreal_Site_Migrator` `CLAUDE.md` (and the docs it links) at `origin/master`. The agents are the vivreal-site-migrator plugin.'
+description: 'Use when migrating an external website into the Vivreal CMS (/migrate), turning an exemplar site into an identity kit for the template picker (/template), restyling a live site in place, or working in Vivreal_Site_Migrator: its gates, the parity standard, audits, deep extraction and kit publish checks. Its agents are the vivreal-site-migrator plugin. Triggers on: site migration, Site_Migrator, /migrate, /template, restyle, identity kit, template picker, picker tile, kit stage, cutover, crawl, site audit, site-loader, studio gate, Blank-buildable, census, CAPABILITIES.md.'
 ---
 
 # Vivreal_Site_Migrator: knowledge digest
@@ -59,6 +59,7 @@ The package runs inside VR_Secure_API's `instantiateTemplateWorker` in productio
 - **0.2.3**, musician template #1 pipeline (schema + capabilities + tooling).
 - **0.2.4**, `labels.capturePanel` added to the strict PageLabels blueprint schema (`packages/site-loader/src/blueprint/schema.js`), the bioPanel-precedent labels vehicle for the renderer's static `capture-panel` block (heading/subheading/body/buttonLabel/panelColor/image/imagePosition/anchor); the chrome-media walk re-stages the nested image slot generically. Plus `film-strip` + `postcard-strip` in `src/capability/composition.js`, NOTE the hand-lists: new layouts need a manual entry, not just a regen.
 - Later lines: schema and capability-manifest updates riding each renderer wave, plus `carryDisabledBindings` (a disabled binding seeds a disabled block). Read `git log origin/master -- packages/site-loader` for the breakdown.
+- **The loader seeds; it never syncs objects.** Once a capture's `load-state.json` marks a collection `published`, every later load skips it whole (`seedCollections.js:790` at `origin/master` `383b57f`). Binding edits (`displayAs`, `sectionConfig`, page order, hero, labels) reach the site on a reload; object edits (title, description, an item's image or icon) never do. Suspect this first when an object-level edit does not show. Clearing the record to force a re-seed reuses the group (the file's step 1 dedup) and posts its objects again, so you get duplicates, not replacements; edit the objects through the product or a reviewed one-shot (`vivreal-workflow:ops-one-shot`).
 - **An unknown layout ships as `CardsLayout`, silently.** The loader never calls `checkRendererCompat`, and the renderer falls through `layoutMap[displayAs] ?? CardsLayout`, so a blueprint naming a layout the PUBLISHED renderer lacks passes every check. A strict enum fails the other way (`hero.variant` is a `z.enum` in `src/blueprint/schema.js`, so a missing literal rejects the whole blueprint with a refusal that reads like a renderer-version problem). Check against the published capability manifest.
 - **`meta.sourceUrl` no longer reaches the HTML.** Templates emits `noindex` and NO canonical on a demo site (W25-12a, 2026-10-10); it used to canonical at `meta.sourceUrl`, which pointed re-skinned demos at their donor business. The loader still refuses a demo `meta.sourceUrl` whose host is not on the prospects allowlist (`packages/site-loader/src/loader/demoLifecycle.js`, refusal `source_url_not_allowed`; `vivreal.io` is always allowed), so a donor URL fails at load rather than reaching the record. A stale `captures/<name>/load-state.json` checkpoint sends `load.js` to UPDATE a site that no longer exists (`API error 400: {}`): move it aside. `captures/` is gitignored and the author build scripts `rm -rf` it, so port re-skin fixes into the `*.author.js` scripts.
 
@@ -139,6 +140,27 @@ The merged tree equals the release C head `431fc5b` first read here, compared fi
   rows into `publish-out/` and empties `PENDING_REPUBLISH`. The stager's gates accept the loader the worker runs when
   the rows move and a known earlier stable pin with its open pin move named (its definition, Hard gates 3 and step 1b).
 - **No unit test reaches the network or real AWS** (F160).
+- **A picker tile says what it shows** (FL-8, L-C-42). With examples seeded as drafts (F539), a new site's live address
+  shows no sample lists while Studio shows them, so a tile shot from the live address looked empty and was misread as
+  "the kit seeds no show". A tile reshoot states its basis (the site as Studio shows it, samples kept, owners'
+  FL8-CHALKBOARD-A) and is shot from the local preview stack at the live blueprint
+  (`commands/shoot-template-tile.js http://localhost:3000 ...`), never from the live address while examples are drafts.
+
+## Release E kit traps (read at `origin/master` `383b57f`)
+
+- **A check handed the publish object reads a copy** (L-E-48, #113). MIG-KIT-GATE (`src/kit/kitReadability.js`, run by
+  `commands/publish-template.js` step 2c) converted pages with the loader's `convertPages`, which deletes
+  `labels.content` in place, on the blueprint itself before step 4 hashed it, so the planned content hash and the
+  upload lost the body of every content page in 10 kits. The gate now converts a clone, and
+  `tests/kit-gate-reads-a-clone.test.js` holds the gate read-only and the planned hash equal to the capture's own
+  (`computeContentHash`, `src/publish/canonical.js`). Any pre-publish check mutates nothing it was handed; the stager
+  proves the planned hash equals the capture's (`vivreal-site-migrator:kit-stager`, step 2).
+- **A kit's wordmark is one `<text>`** (L-E-58, DEFECT-K-1-D1, #114). VR_Secure_API makes an owner's logo with
+  `rebrandWordmark` (`src/shared/kitIdentity.js`, `origin/stable` `8a3b3291`), which swaps only the first `<text>` and
+  sizes the box by it, so Fernlowe's second `<text>` drew "Therapy" over every owner's name. The renderer floor, the
+  blueprint hash and the worker checks all passed; only the picker build caught it.
+  `tests/kit-wordmark-one-text.test.js` refuses a kit logo SVG with more than one `<text>`, and a kit publish check
+  renders the logo with a long owner name (the `sites-coder` long-name fixture).
 
 ## Live-site restyle tooling (the third mode)
 

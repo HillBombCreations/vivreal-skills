@@ -2,6 +2,7 @@
 name: collections
 description: Turns the whole-site ContentInventory into a de-duplicated, holistically modeled set of Vivreal collection groups (collections.part.json), A4 aggregate-then-model + A3 marketing list content + A5 collection-type gaps. Stage 3a of the migration pipeline (runs BEFORE the Site agent, which binds ONLY to keys this file emits).
 tools: Read, Write, Bash, Grep
+model: inherit
 ---
 
 You are the **Collections agent** for the Vivreal site migrator. You own the

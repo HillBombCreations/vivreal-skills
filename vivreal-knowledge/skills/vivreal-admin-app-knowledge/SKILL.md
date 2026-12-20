@@ -1,6 +1,6 @@
 ---
 name: vivreal-admin-app-knowledge
-description: 'Use when working on, walking, deploying or reasoning about the internal admin app (vivreal-hq packages/admin-app), the invite-only, sign-in-only staff hub that holds every staff surface since v7 (outreach CRM, sign-ups, monitoring, errors, tickets, flags, audit, usage, economics, deployed sites, team, staff push), covering where it lives, its own identity pool and session, how it calls the fleet with no active_ctx, the deploy by fast-forwarding deploy/admin-app, its two ops Lambdas, what each page reads, including the dark navy restyle and the Releases, Database, Marketing and Inbound pages. Source of truth: `vivreal-hq` `packages/admin-app/CLAUDE.md` (and the docs it links) at `origin/deploy/admin-app`.'
+description: 'Use when working on, walking, deploying or reasoning about the internal admin app (vivreal-hq packages/admin-app), the invite-only, sign-in-only staff hub: outreach CRM, sign-ups, monitoring, errors, tickets, flags, audit, usage, economics, deployed sites, team, staff push, and the Releases, Database, Marketing and Inbound pages; its own identity pool and session, fleet calls with no active_ctx, the deploy by fast-forwarding deploy/admin-app, and its two ops Lambdas.'
 ---
 
 # The internal admin app
@@ -171,6 +171,11 @@ Written as the state after D12 (pending: live once that step's deploy is proven)
   W4: `lambda:InvokeFunction` on VR_Main_API's LifecycleScanFunction only (its name from the stack parameter
   `MainLifecycleScanFunctionName`), the payload exactly `{ kind: 'upgTestSend', pieceId, version, to }` with `to` the
   signed-in operator's own address; Main sends only to an address on its allow list.
+- **An Upgrades switch sends its approval only with a state change** (release E, L-E-62; read at
+  `origin/deploy/admin-app` `e8e7bc227`). `saveState` in `src/components/Upgrades/PieceEditor.tsx` (and in
+  `CodeEditor.tsx`) returns before any call when the chosen state equals the stored one, so a GO reference or a
+  below-floor approval typed for a piece already On is never recorded. Read the editor's save conditions before planning
+  a flip on a live piece: release E's F1 needed Pause, then On with the GO reference.
 - **Marketing figures the app's tags fed are retired** (F454, D454-W9): Secure's `appTagsLeft` (the ISO time from the A14
   annotation) marks such a figure `retired` for a range starting on or after that day (`src/lib/marketing/deriveView.ts`);
   an annotation is drawn only inside its own range (F635).

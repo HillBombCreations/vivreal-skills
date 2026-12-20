@@ -1,20 +1,21 @@
 'use strict';
 // SessionStart and SubagentStart: hand the session, and every subagent it starts, the owners'
 // shared rules from vivreal-hq `origin/main`: `docs/standards/live-values.md` (the numbers the
-// owners flip) and `docs/standards/INDEX.md` (one line per rule). hq's CLAUDE.md imports both,
-// so a CURRENT hq checkout already holds them; everywhere else this hook is how they arrive.
+// owners flip) and `docs/standards/INDEX.md` (one line per rule). This hook is the ONE copy, in
+// every repo, hq included: hq's CLAUDE.md no longer imports them (process tune-up N-1, design
+// 10.4), so no session holds an older second copy beside this one.
 //
 //   SessionStart (plain stdout, added to the main thread's context):
-//     the provenance line, the live lines, a fetch note when hq was fetched over a day ago, the
-//     release-conductor line, and the index, except in a current hq checkout (its CLAUDE.md
-//     imports the index already).
+//     the provenance line, the live lines, a fetch note when hq was fetched 6 hours ago or more,
+//     the index, and the release-conductor line only when no printed index carries it (hq's
+//     INDEX opens with that instruction, so it is said once).
 //   SubagentStart (one JSON object; Claude Code ignores plain stdout on this event):
-//     the same text as hookSpecificOutput.additionalContext, or nothing in a current hq checkout,
-//     except for Explore and Plan, which start without any CLAUDE.md.
+//     the same text, less the release-conductor line, as hookSpecificOutput.additionalContext.
 //
-// "Current" means the checkout's CLAUDE.md has a bare `@docs/standards/INDEX.md` line AND its
-// tracked docs/standards/ files equal origin/main's. A checkout that fails either gets a stale
-// line naming why, then origin/main's index, which wins.
+// In an hq checkout one note line may come next, naming either fact or both: its tracked
+// docs/standards/ files differ from origin/main's, or its CLAUDE.md still has the bare
+// `@docs/standards/INDEX.md` import (an old clone before it pulls, so the session also loaded that
+// checkout's copy). The printed copy wins either way.
 //
 // When the index cannot be read anywhere and origin/main truly lacks it (an hq clone whose
 // origin/main predates the shared rules and whose working tree has none), or the live values are
@@ -49,25 +50,30 @@ const OUTPUT_BUDGET = 9800;
 // RULES-INDEX-PRINT-POST (owners 2026-12-02): the index prints whole or not at all, so hq's
 // standards-lint must keep INDEX.md small enough to fit beside everything else this hook prints.
 // LIVE_BUDGET mirrors the lint's own cap on the live block. HEADER_RESERVE is the most this hook
-// adds around the live lines and the index (provenance, both stale reasons, the fetch note with
-// a path of up to 100 characters, the release-conductor line, the joins), pinned by a test that
-// builds that header. The one-time no-kept-worktree line is not reserved: until the main thread
-// makes the kept worktree, the index may fall back to its read command. INDEX_PRINT_BUDGET is the
-// number the lint's INDEX_BUDGET must not exceed; change one and the other moves with it.
+// adds around the live lines and the index (provenance, the hq note line with both notes, the
+// fetch note with a path of up to 100 characters, the joins and the trailing newline; hq's INDEX
+// carries the release-conductor instruction, so the hook adds no line for it), for the origin/main
+// source the lint governs, pinned by a test that builds that header. A working-tree
+// source (an hq clone whose origin/main predates the rules) and the one-time no-kept-worktree line
+// are not reserved: there the optional header lines give way (fitBesideIndex), never the index; it
+// falls back to its read command only when it cannot fit beside the lines that never drop. INDEX_PRINT_BUDGET is the
+// number the lint's INDEX_BUDGET must not exceed; change one and the other moves with it. The
+// header was 570 until the process tune-up (design 10.4) cut its words, freeing the difference.
 const LIVE_BUDGET = 900;
-const HEADER_RESERVE = 570;
+const HEADER_RESERVE = 343;
 const INDEX_PRINT_BUDGET = OUTPUT_BUDGET - LIVE_BUDGET - HEADER_RESERVE;
-const STALE_FETCH_HOURS = 24;
+// The hook never fetches, so its copy is as old as the kept hq worktree's last fetch; the main
+// thread fetches at session start (release-conductor section 1), and this note fires past it.
+const STALE_FETCH_HOURS = 6;
 const GIT_TIMEOUT_MS = 3000;
-// Built-in subagents that start without any CLAUDE.md, so the import never reaches them.
-const SKIPS_CLAUDE_MD = new Set(['Explore', 'Plan']);
-const REASON_NO_IMPORT = `no ${IMPORT_LINE} import in CLAUDE.md`;
-const REASON_DIFFERS = 'docs/standards differs from origin/main';
+const NOTE_DIFFERS = 'docs/standards differs from origin/main';
+const NOTE_IMPORTS = 'CLAUDE.md still imports the rules';
 // The kept hq worktree every agent reads hq through (shared-standards, "Path resolution"; F641):
 // the hq clone at the clone root is an owner's own checkout, so no printed command names it.
 const KEPT_PARTS = ['_wt', 'hq-main'];
 const KEPT_DEFAULT = '$VIVREAL_REPOS/' + KEPT_PARTS.join('/');
-const BY = "printed by the vivreal-workflow plugin's session-rules hook:";
+const BY = '(vivreal-workflow session-rules hook)';
+const CONDUCTOR = 'vivreal-workflow:release-conductor';
 
 /** The folder every printed git command names: the kept hq worktree, or the hq worktree in use. */
 const adviceOf = (f) => (f && f.adviceDir) || KEPT_DEFAULT;
@@ -149,9 +155,9 @@ function stripIndex(text) {
 }
 
 function firstLine(sha, source) {
-  if (source === 'origin' && sha) return `Vivreal shared rules from hq origin/main@${sha.slice(0, 7)}, ${BY}`;
+  if (source === 'origin' && sha) return `Vivreal rules, hq origin/main@${sha.slice(0, 7)} ${BY}:`;
   const why = sha ? `origin/main@${sha.slice(0, 7)} has no copy` : 'no origin/main ref';
-  return `Vivreal shared rules from the hq working tree (${why}), ${BY}`;
+  return `Vivreal rules, hq working tree (${why}) ${BY}:`;
 }
 
 /** The whole output when no index could be read from origin/main or the working tree. */
@@ -159,7 +165,7 @@ function noIndexLine(f) {
   const dir = adviceOf(f);
   const where = f.sha ? `hq origin/main@${f.sha.slice(0, 7)}` : 'hq (it has no origin/main ref)';
   return (
-    `Vivreal shared rules, ${BY} no rules index could be read from ${where} or from its working tree, ` +
+    `Vivreal shared rules ${BY}: no rules index could be read from ${where} or from its working tree, ` +
     `so none is printed. Run git -C "${dir}" fetch origin, then read ${LIVE_PATH} and ${INDEX_PATH} ` +
     `with git -C "${dir}" show origin/main:<path> before the first dispatch.` +
     (f.keptMissing ? ` ${keptMissingLine(f)}` : '')
@@ -175,11 +181,15 @@ function keptMissingLine(f) {
   );
 }
 
+/** The same fact in the fewest words, for a session whose index needs the room. */
+function keptMissingShort(f) {
+  return `No kept hq worktree at ${f.keptMissing} yet (vivreal-workflow:shared-standards, Path resolution).`;
+}
+
 /**
  * The exact output for one event, from facts alone. '' means print nothing.
  * @param {object} f
  * @param {'SessionStart'|'SubagentStart'} f.event
- * @param {string} [f.agentType]  SubagentStart's agent type
  * @param {string|null} f.repo  the Vivreal repository name, null outside one
  * @param {string|null} f.live  live-values.md text
  * @param {string|null} f.index  INDEX.md text
@@ -187,7 +197,7 @@ function keptMissingLine(f) {
  * @param {boolean} [f.indexMissingAtOrigin]  origin/main is known to lack the index
  * @param {'origin'|'worktree'} f.source  where the two files were read
  * @param {number|null} f.fetchAgeHours
- * @param {boolean} [f.importPresent]  hq only
+ * @param {boolean} [f.importPresent]  hq only: its CLAUDE.md still imports the index
  * @param {boolean} [f.standardsDiffer]  hq only
  * @param {string} [f.hqMissing]  why no hq clone was found
  * @param {string} [f.hqDir]  the hq checkout the rules were read from
@@ -204,7 +214,7 @@ function buildOutput(f) {
 
   if (f.hqMissing) {
     return wrap(
-      `Vivreal shared rules, ${BY} no vivreal-hq clone was found (${f.hqMissing}). ` +
+      `Vivreal shared rules ${BY}: no vivreal-hq clone was found (${f.hqMissing}). ` +
         'Clone it (SETUP.md step 3) before any dispatch; the owner rules live there.',
     );
   }
@@ -214,53 +224,80 @@ function buildOutput(f) {
   // The one fetch line replaces everything only when the live values are unreadable too, or when
   // origin/main truly lacks the index (no ref at all, or a `show` of it that exited non-zero).
   // Any other failed read, a git timeout among them, keeps the live values it read (F467).
-  // Checked before the current-hq skip below: a CLAUDE.md import of a file that is not there
-  // gives the session nothing either.
   if (!indexText && (!live.ok || !f.sha || f.indexMissingAtOrigin === true)) return wrap(noIndexLine(f));
 
   const isHq = String(f.repo).toLowerCase() === HQ;
-  const reasons = [];
-  if (isHq && !f.importPresent) reasons.push(REASON_NO_IMPORT);
-  if (isHq && f.standardsDiffer) reasons.push(REASON_DIFFERS);
-  const stale = reasons.length > 0;
-  // An unread index always gets its command line: an import of a file git could not read may
-  // give the session nothing.
-  const needsIndex = !indexText || !isHq || stale || (subagent && SKIPS_CLAUDE_MD.has(f.agentType));
-  // A current hq checkout's CLAUDE.md already gave this subagent the rules.
-  if (subagent && !needsIndex) return '';
-
-  const lines = [firstLine(f.sha, f.source)];
-  if (f.keptMissing) lines.push(keptMissingLine(f));
-  if (stale) {
-    let tail;
-    if (!indexText) tail = "hq origin/main's index wins, and it could not be read here: read it with the command below.";
-    else if (f.source === 'origin') tail = "the index below is hq origin/main's and wins.";
-    else tail = 'origin/main has no copy here, so the index below is the working tree\'s; fetch hq origin.';
-    lines.push(`This checkout cannot load the current rules (${reasons.join('; ')}); ${tail}`);
+  // Each header line in print order. `keep` is the rank an optional line yields at when the index
+  // would not fit beside it (lowest yields first; a `short` form is tried before the line drops).
+  // The first line and the live lines are never dropped, and neither is the index: when one session
+  // hits every optional line at once (hq #193 B-1: no kept worktree on top of the reserved header),
+  // the optional lines give way, never the index (skills run 7f).
+  const parts = [{ text: firstLine(f.sha, f.source), keep: Infinity }];
+  if (f.keptMissing) {
+    parts.push({ text: keptMissingLine(f), keep: 1, short: keptMissingShort(f) });
   }
-  if (live.ok) lines.push(...live.lines);
-  else lines.push(`Live values unreadable (${live.why}); read them with ${showCmd(f)}${LIVE_PATH}`);
-  if (f.fetchAgeHours === null || f.fetchAgeHours === undefined || f.fetchAgeHours > STALE_FETCH_HOURS) {
-    const age = typeof f.fetchAgeHours === 'number' ? `${Math.floor(f.fetchAgeHours)} hours ago` : 'at an unknown time';
-    lines.push(`hq origin/main was last fetched ${age}; run git -C "${adviceOf(f)}" fetch origin before the first dispatch.`);
+  // One note line, not an error: the copy printed below holds either way, and the first line names
+  // where it came from.
+  const notes = [];
+  if (isHq && f.standardsDiffer) notes.push(NOTE_DIFFERS);
+  if (isHq && f.importPresent) notes.push(NOTE_IMPORTS);
+  if (notes.length) {
+    let tail = 'this copy wins.';
+    if (!indexText) tail = "origin/main's wins: read its index with the command below.";
+    else if (f.source !== 'origin') tail = 'this copy wins; fetch hq origin.';
+    parts.push({ text: `This checkout: ${notes.join('; ')}; ${tail}`, keep: 4 });
   }
-  if (!subagent) lines.push('Load vivreal-workflow:release-conductor before the first dispatch.');
+  if (live.ok) parts.push(...live.lines.map((text) => ({ text, keep: Infinity })));
+  else parts.push({ text: `Live values unreadable (${live.why}); read them with ${showCmd(f)}${LIVE_PATH}`, keep: Infinity });
+  if (f.fetchAgeHours === null || f.fetchAgeHours === undefined || f.fetchAgeHours >= STALE_FETCH_HOURS) {
+    const when = typeof f.fetchAgeHours === 'number' ? `fetched ${Math.floor(f.fetchAgeHours)} h ago` : 'fetch time unknown';
+    parts.push({ text: `hq ${when}; run git -C "${adviceOf(f)}" fetch origin first`, keep: 3 });
+  }
+  const index = indexText ? stripIndex(indexText) : '';
+  const conductorLine = { text: `Load ${CONDUCTOR} before dispatching.`, keep: 2 };
+  const join = (list) => list.map((p) => p.text).join('\n');
+  const withIndexLength = (head) => head.length + 2 + index.length;
+  const fits = (list) => Boolean(index) && withIndexLength(join(list)) <= OUTPUT_BUDGET;
 
-  let text = lines.join('\n');
+  const printed = fitBesideIndex(parts, index.includes(CONDUCTOR) || subagent ? [] : [conductorLine], fits);
+  if (printed) return wrap(`${join(printed)}\n\n${index}`);
+
+  // No index is printed: every header line stays, and hq's release-conductor instruction, which
+  // its INDEX would have carried, gets the hook's own line.
+  const all = subagent ? parts : [...parts, conductorLine];
+  let text = join(all);
   if (!indexText) {
     text +=
       '\nThe rules index could not be read here (a git read failed, timed out or came back empty); ' +
       `read it now with ${showCmd(f)}${INDEX_PATH} before the first dispatch.`;
-  } else if (needsIndex) {
-    const withIndex = `${text}\n\n${stripIndex(f.index)}`;
-    if (withIndex.length <= OUTPUT_BUDGET) text = withIndex;
-    else {
-      text +=
-        `\nThe rules index is too long to print here (${withIndex.length} characters, budget ${OUTPUT_BUDGET}; ` +
-        `hq standards-lint must keep INDEX.md within ${INDEX_PRINT_BUDGET}); read it now with ${showCmd(f)}${INDEX_PATH}`;
-    }
+  } else {
+    text +=
+      `\nThe rules index is too long to print here (${withIndexLength(text)} characters, budget ${OUTPUT_BUDGET}; ` +
+      `hq standards-lint must keep INDEX.md within ${INDEX_PRINT_BUDGET}); read it now with ${showCmd(f)}${INDEX_PATH}`;
   }
   return wrap(text);
+}
+
+/**
+ * The header lines to print above the index, or null when the index cannot fit even beside the
+ * lines that never drop. Optional lines yield lowest `keep` first, each to its `short` form before
+ * it drops, and only as far as the index needs; print order never changes.
+ */
+function fitBesideIndex(parts, extra, fits) {
+  const list = [...parts, ...extra].map((p) => ({ ...p }));
+  if (fits(list)) return list;
+  if (!fits(list.filter((p) => p.keep === Infinity))) return null;
+  const order = list.filter((p) => p.keep !== Infinity).sort((a, b) => a.keep - b.keep);
+  let current = list;
+  for (const p of order) {
+    if (p.short) {
+      p.text = p.short;
+      if (fits(current)) return current;
+    }
+    current = current.filter((q) => q !== p);
+    if (fits(current)) return current;
+  }
+  return current;
 }
 
 /** True when the checkout's tracked docs/standards/ files differ from `sha`'s, by content. */
@@ -289,9 +326,9 @@ function standardsDifferFrom(git, dir, sha, env) {
  * The facts buildOutput needs, read from disk and git. Everything that touches the machine is
  * injected, so the tests can drive each branch and see every git call.
  */
-function gather({ event, cwd, agentType, env, git, readFile, exists, mtimeMs, now, repoOf, resolveRoot }) {
+function gather({ event, cwd, env, git, readFile, exists, mtimeMs, now, repoOf, resolveRoot }) {
   const repo = repoOf(cwd, env);
-  if (!repo) return { event, agentType, repo: null };
+  if (!repo) return { event, repo: null };
   const genv = gitEnv(env);
   const isHq = String(repo).toLowerCase() === HQ;
 
@@ -320,7 +357,7 @@ function gather({ event, cwd, agentType, env, git, readFile, exists, mtimeMs, no
     } else missing = r.reason || 'no clone root';
   }
   if (!missing && !exists(path.join(hqDir, '.git'))) missing = `${hqDir} is not a git checkout`;
-  if (missing) return { event, agentType, repo, hqMissing: missing };
+  if (missing) return { event, repo, hqMissing: missing };
 
   const head = git(hqDir, ['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main'], genv);
   const sha = head.status === 0 && /^[0-9a-f]{40}$/.test(head.stdout.trim()) ? head.stdout.trim() : null;
@@ -375,7 +412,6 @@ function gather({ event, cwd, agentType, env, git, readFile, exists, mtimeMs, no
 
   const out = {
     event,
-    agentType,
     repo,
     live,
     index,
@@ -417,7 +453,6 @@ function main() {
   const facts = gather({
     event: data.hook_event_name === 'SubagentStart' ? 'SubagentStart' : 'SessionStart',
     cwd: data.cwd || process.cwd(),
-    agentType: data.agent_type,
     env: process.env,
     git: runGit,
     readFile: (p) => fs.readFileSync(p, 'utf8'),

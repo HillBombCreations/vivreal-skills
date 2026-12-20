@@ -188,6 +188,11 @@ pass. That is how v7 fed it (passes twenty two to twenty four).
   applied; the pass heading is the mark. A line you could not verify stays unapplied and is
   named in the report.
 
+**Keep the QA ledger current** (owner rule; process tune-up design 10.1, A13).
+A release's `qa-ledger.md` is updated as walks and fixes land, never in one pass at the end: every
+finding gets a fix-and-retest row (the fix's PR or commit, then the retest's walk and result), and
+every new feature a test row. A finding or a feature with no row is named in the report as missing.
+
 ## SHEET-PREP mode: the release sheet's edit list, never a write
 
 Release C needed a general-purpose agent with a long brief for every sheet refresh, because no

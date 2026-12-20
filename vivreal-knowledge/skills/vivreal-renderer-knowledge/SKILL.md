@@ -1,6 +1,6 @@
 ---
 name: vivreal-renderer-knowledge
-description: 'Use when working in vivreal-site-renderer (@hillbombcreations/site-renderer), the engine behind Vivreal_Templates sites and the portal Studio preview. Covers the publish runbook (a publish hits every site), the dev-sync.js dev overlay (a green consumer run can describe unpublished code), the ImageComponent seam, the Tailwind v4 @source rule, identity kits and DESIGN_LANGUAGE.md. Triggers on: vivreal-site-renderer, site-renderer, @hillbombcreations/site-renderer, renderer package, ContentRenderer, PageTemplates, ProductCard, publish renderer, bump renderer, primitives, design language, canHidePoweredBy, checkoutIdentifier, CartAdapter, isPageAllowed, DemoRibbon, motion preset, dev:linked, dev-sync, dev overlay, dev-status, RENDERER-DEV-OVERLAY, compose diff, pre-publish check, nullOnEmpty, hideOnMobile, imageFocus. Source of truth: `vivreal-site-renderer` `CLAUDE.md` and its linked docs at `origin/master`. Not this: the Templates app is vivreal-templates-knowledge, the product model is vivreal-sites.'
+description: 'Use when working in vivreal-site-renderer (@hillbombcreations/site-renderer), the engine behind Vivreal_Templates sites and the portal Studio preview: the publish runbook (a publish hits every site), the dev overlay, tests and gates, identity kits and the design language. Triggers on: vivreal-site-renderer, site-renderer, @hillbombcreations/site-renderer, renderer package, ContentRenderer, PageTemplates, ProductCard, publish renderer, bump renderer, primitives, design language, canHidePoweredBy, checkoutIdentifier, CartAdapter, isPageAllowed, DemoRibbon, motion preset, dev:linked, dev-sync, dev overlay, dev-status, RENDERER-DEV-OVERLAY, compose diff, pre-publish check, nullOnEmpty, hideOnMobile, imageFocus. Not this: the Templates app is vivreal-templates-knowledge, the product model vivreal-sites.'
 ---
 
 # vivreal-site-renderer: knowledge digest
@@ -128,6 +128,15 @@ The renderer is a published npm package; a publish reaches every deployed custom
 4. **Push to `master`** → `.github/workflows/publish.yml` runs `npm ci` + build + `npm publish` automatically. It no-ops on an unchanged version, so a merged change with no bump publishes nothing (it no-op'd twice on 2026-10-03). Local `npm publish` is discouraged; CI uses its own write token.
 5. **Bump consumers.** Pin the new version in each consumer's `package.json` and TEXT-PATCH the lockfile entry (version, resolved, integrity) rather than running `npm install`, which on Windows prunes the Linux-only optional dependencies the Amplify build needs; prove it with `npm ci --dry-run`. Templates, Secure (exact pin plus a re-vendored worker manifest) and the portal each had a "surgically patched lockfile" commit for every 1.7x/1.8x adoption.
 6. Deploy: the portal ships via its release train, NOT a merge to `main` (`vivreal-infra:vivreal-lambda` `references/deploy.md`); Templates releases via the **promote-stable** workflow (main→stable FF, then release builds for the `live` build tier only; demo sites catch up weekly), merging Templates `main` alone releases nothing. Expect a rollout wave across live sites after promote-stable.
+
+**Tests while building, and probes** (release E, L-E-13, L-E-14, L-E-21; read at `origin/master` `872a9de`).
+The pre-push hook (`.husky/pre-push`, installed by `prepare`) runs the whole `npm test`, about 8,900
+tests and several minutes, on every push, and engine 1.106.0 ran it about five times across fix
+passes. While a change is built and through its review fixes, run only the related tests, push
+intermediate commits past the hook with that related receipt, and run one full gate at the end; a small
+change after it runs only its related tests. A probe, watcher or compose script under test runs on
+fixtures, never against live sites, even report-only. The exact `vr-receipt` commands are the dispatch
+template's field (5) (`vivreal-workflow/references/dispatch-template.md`) and `vivreal-principal:sites-coder`.
 
 **Comparing a pack with the registry: pack on WSL's own disk, never on `/mnt/<drive>`.** A publish is
 proved by comparing the registry tarball byte for byte with a pack of the reviewed head, and that only
