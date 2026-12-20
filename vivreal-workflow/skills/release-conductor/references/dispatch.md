@@ -66,6 +66,14 @@ site checks; Content and help.
   D, L-D-61), and asks the owner up front when a rule's scope is set by row id. F253's v2.27.1 brief
   said the metric-filter rule covered D2 to D7 only, so the deploy was set to STOP on the 22 no-op
   MetricFilter rows every CMS deploy shows; the release engineer asked, and the owner extended the rule.
+- **A brief to run a dormant path, or fix its first break, asks for one full trace first**
+  (P-dormant-path; release E, L-E-49). For a path that has not run in production for a long time (dormant
+  code, a first-ever run, no recent test or walk), the brief asks for one end-to-end trace before
+  anything runs: every step's calls against what AWS, Stripe and the database require today, and every
+  state the record and the screen can end in; the fixes then land together, in one review and one
+  deploy. The domain purchase saga (written 2026-05-06, first run 2026-12-18) broke at RecheckChoice,
+  was fixed and deployed, then broke at RegisterDomain on a Route 53 contact type: one break per
+  attempt, each a live order and a page to the owners.
 - **A mockup or design brief names its demo business, checked absent** (release D, L-D-08). Two
   designers told "demo data only, never a real customer's name" both used a real customer's live
   site in ten mockups. The brief names the demo business itself, checked absent from `Vivreal.groups`,
@@ -149,3 +157,7 @@ site checks; Content and help.
   refused by design, as a release engineer's is (section 7 of the skill). Ask a producer to fold
   review notes only BEFORE the review that passes its plan: a fold after it makes a new plan sha,
   which that pass no longer covers, so a delta review is owed before any APPLY.
+- **An APPLY whose order includes a Studio Save all waits for the owner's Studio-tabs word** (release E,
+  L-E-64). Before the dispatch, get the owner's word that their Studio tabs on that site are closed and
+  record it with its time (P-go-form); an agent cannot read it, and the F4 r2 APPLY stopped at that
+  precondition until F4-STUDIO-TABS-CLOSED.

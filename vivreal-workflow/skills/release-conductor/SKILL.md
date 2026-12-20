@@ -103,8 +103,8 @@ exception an owner must approve, never the plan's default.
    without it, send the plan back (the reviewer FAILs it too). It also carries the section "Help and
    marketing this release makes untrue or adds" (HELP-MKT-IN-PLAN), or goes back too:
    `references/help-and-marketing.md`. Then, before its GO, the checks in `references/plan-check.md`:
-   deploy-role coverage, zero-item proofs, gates on fixtures, and what prep reads (L-D-55, L-D-56,
-   L-D-59, L-D-63, L-E-12).
+   deploy-role coverage, zero-item proofs, gates on fixtures, what prep reads, and the runbook
+   against the plan (L-D-55, L-D-56, L-D-59, L-D-63, L-E-12, L-E-47, L-E-54, L-E-59).
 
 ## 2. Slots: the check before every dispatch
 
@@ -165,6 +165,9 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   nothing owns it and a slot is free. In a release's final stretch, P-ship-first decides instead,
   except for a find in a package whose next version has not published yet, which that version
   fixes (L-D-48).
+- **A plan row closes as superseded only after reading the plan's rows**, never on a builder's word
+  (release E, L-E-19): D14-ADS-CONNECT-HOSTS was closed as superseded by FU-454-E though the plan
+  kept both and the owners run Google Ads, and was reversed on an owner's question.
 - **Preparing is not dispatching.** After an environment readiness report, launch the agent that
   uses it in the same turn.
 - **Never tell a coder to "consult an expert".** That consumes the coder's own task. Name the
@@ -178,7 +181,8 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   no command that prints a credential (L-D-46); a named demo business checked absent from the live
   data, for a mockup (L-D-08); the owners' UI rules, for a screen (L-B-46); every WSL step changing
   into the worktree first; for a second deploy of a stack, every owner rule that covered its first
-  (L-D-61); for a kit stage, the plan's head and hashes per stage (L-D-64).
+  (L-D-61); for a kit stage, the plan's head and hashes per stage (L-D-64); for a dormant path, one
+  full trace before its run or first fix (P-dormant-path, L-E-49).
 - **One inbox, one watch** (process tune-up W5; L-E-43, L-D-65, L-E-27). Every agent's hand-back
   is a file that hq's `vr-need` writes into `$VIVREAL_REPOS/_ops/inbox/<release-or-task>/`
   (`NEED-<agent>-<id>.md`, first line `<KIND> <id> <ISO-UTC>`, kind `NEED-OWNER`, `NEED-STACK`,
@@ -201,7 +205,10 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   check every line has an answer, and never tell an owner an agent will decide something its brief
   does not ask. No brief asks a reviewer, or a fix pass, for another full suite or a whole rerun of
   a builder's committed deterministic gate: the one full gate is the builder's, at the end of the
-  batch, and the reviewer verifies its receipt (FULL-SUITE-ONCE, L-E-14; SWEEP-NO-RERUN, L-E-15).
+  batch, and the reviewer verifies its receipt (FULL-SUITE-ONCE, L-E-14; SWEEP-NO-RERUN, L-E-15); a
+  small change after it runs only its related tests (NO-SUITE-RERUN-SMALL, L-E-21, template field
+  (5)). No brief asks for an e2e run or measured UI checks before a walk PR: the repo's own pre-push
+  gate and the PR, then the local QA walk covers every browser (PORTAL-NO-PREWALK-BROWSER, L-E-22).
 - **Pass 3** (P-three-passes as amended; THREE-PASS-FIX-FRESH-REVIEW, L-E-25): a blocker still open
   after the third pass gets the builder's narrow fix for that blocker and a fresh reviewer, with no
   earlier context, on that change only, in the same turn; never an owner question, never
@@ -212,6 +219,10 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   list (closed, or why not), never by pair counts. The brief says: rerun only what each fix touched,
   no full re-measure or full suite mid-pass, the full proof once when the list is empty, one
   mechanism per small pushed commit, no new measurement tooling unless an item needs it.
+- **One escape of a coverage rule widens the next fix to a provable sweep** (release E, L-E-20): when
+  a review finds one case the guard misses (a colour not routed through it), the fix brief asks for a
+  static list of every case plus a rendered measurement, never the next spot; the engine went five
+  review rounds of spot fixes before CONTRAST-FULL-SWEEP.
 - **A plan goes to review only when complete** (PLAN-DONE-BEFORE-REVIEW, L-D-29): designs drawn,
   reviewed and owner-approved, then folded, then ONE review; a fold brief asks for every passed
   line kept verbatim and a size report per changed section (L-D-44).
@@ -219,7 +230,9 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   L-D-39): a handful of affected sites plus one control for the render diff, the Studio gate on
   the candidate for the kits that draw a changed part plus one control, never a baseline run and
   never every site; one real-browser probe for a new placement (L-D-47). Steps:
-  `vivreal-workflow:package-publisher`.
+  `vivreal-workflow:package-publisher`. Once an owner calls a long package proof done ("wrap up"),
+  cut to the blockers: the open causes, one suite, one delta review, publish; no re-capture and no
+  second owner look, since a publish moves no live site (ENGINE-WRAP, L-E-24).
 - **Content adds go through the product's own screens** (P-content-through-ui), by an agent acting
   as an owner (for a help or vivreal.io page, `vivreal-content:help-page-producer`), and a
   producer's PUBLISH APPLY or ADD is a fresh dispatch quoting the GO and the plan's sha256 (L-B-39);
@@ -238,7 +251,9 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   part of a day. ALLOW: a GO typed in a session whose login the map names is recorded as that owner
   with no question. REFUSE: a login the map does not name is never mapped to an owner, however
   close it looks; ask. Run
-  `date -u +%Y-%m-%dT%H:%M:%SZ` right after the answer, and quote
+  `date -u +%Y-%m-%dT%H:%M:%SZ` in its own call right after the answer and only then write the GO
+  line or message, never in parallel with the send (release E, L-E-17: three GOs went out mistyped,
+  with a placeholder or with a guessed time), and quote
   `GO: "<exact words>" from <Justin|Hunter>, <ISO time>, <source>` in the FIRST prompt of the
   dispatch. For a portal release, ask for the walk sign-off on the exact head in the same question.
 - **A blocking question stalls everything behind it, so at night only release-path questions go
@@ -277,6 +292,13 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
 - **A one-line confirmation of a multi-step ask covers only what its words say** (release D,
   L-D-60): record those steps, or ask which were done. "Yep just did its all good" was recorded as
   two sign-ins when the owner had done one, and a lane reads the run record as fact.
+- **A decision id or summary the main thread coins says what happened and what it keeps true**, never
+  the shortcut, with the owner's words quoted beside it (release E, L-E-39): SKIP-REWALKS-DEPLOY read
+  as if the walk was skipped, when it ran R0 to R5s and only the last ten fixes' re-walk rested on
+  red-first tests; the owner objected and it became LAST-FIXES-TEST-PROVEN.
+- **Say each fact once, where it applies** (release E, L-E-29), in every reply and table: no note on
+  where a moved item no longer is, no restating, no padding; repeat a count or a list only when it
+  changed.
 - **Numbers relayed to an owner add up first** (release E, L-E-16): check a builder's counts sum to
   the total it reports before relaying them; a sweep's 1,103 reads went out as 210 + 28 + 87.
 - **A fact in approved words changes only from its source record** (release E, L-E-07): before
@@ -443,7 +465,9 @@ because a rollback runs the rolled-back tree's own workflow.
 L-D-54). Before the first window dispatch, re-read the runbook's order line and list each P row
 with its DONE evidence (a progress line or a run-record line), never from memory. Release D's
 window opened with P5 (three PR base moves and a package merge) never run, because the progress
-entry was read in place of the runbook's list; a review caught it before a deploy needed it.
+entry was read in place of the runbook's list; a review caught it before a deploy needed it. A plan
+row with no runbook step is found before the window, never by a lane STOP (L-E-47,
+`references/plan-check.md`).
 
 ## 6. Records
 
@@ -582,42 +606,6 @@ entry was read in place of the runbook's list; a review caught it before a deplo
 session.** Only a key in `live-values.md`, and only on an owner's words taken per P-go-form. It is
 the one exception to P-review-every-change: a direct one-line commit to hq `main`. Nothing else
 goes direct, a rule or a lint budget included (L-D-37). Run it in a kept
-hq worktree at `origin/main`, never an owner's checkout. Nothing to install: the lint and its tests
-have no dependencies.
-
-```bash
-export MSYS_NO_PATHCONV=1
-W="$VIVREAL_REPOS/_wt/hq-live-values"
-test -e "$W/.git" || git -C "$VIVREAL_REPOS/_wt/hq-main" worktree add --detach "$W" origin/main
-# One chain: a dirty worktree stops it here, before the checkout can carry the edit along.
-test -z "$(git -C "$W" status --porcelain)" && cd "$W" && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git fetch origin && git checkout --detach origin/main
-# Edit the ONE line of that key inside the live-values markers, keeping `- <key>: <value> | <source>`.
-npm run standards:lint
-node --test "packages/fleet-ops/standards-lint/test/**/*.test.js"
-git diff --numstat origin/main
-```
-
-**The worktree starts clean.** The `status --porcelain` chain exits non-zero when `$W` holds any
-change, and also when its `git fetch` or its `git checkout` fails. Tell which by running
-`git -C "$W" status --porcelain` on its own:
-- **It prints anything:** the worktree is dirty (another session's flip in flight, or a STOP that
-  was never restored). STOP there, leave the file alone (P-shared-checkout), and tell the owner what
-  it printed.
-- **It prints nothing:** the fetch or the checkout failed. Read that command's own error (no
-  network, or a lock another git process holds, which you wait out and never delete), then run the
-  chain again; never edit until it exits 0.
-
-The last command must print exactly one line, `1<TAB>1<TAB>docs/standards/live-values.md`.
-**STOP on a non-zero exit or any other diff output, and do not commit:** tell the owner which check
-failed. This session keeps the new value meanwhile. Then restore the file you edited,
-`git -C "$W" checkout -- docs/standards/live-values.md`, and confirm `git -C "$W" status --porcelain`
-prints nothing, so the kept worktree does not block the next flip; only the session that made the
-edit restores it (P-shared-checkout). Otherwise commit with the subject
-`live-values: <key> <new value>` and the body `Owner: "<exact words>", <Justin|Hunter>, <ISO time>`,
-push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push origin HEAD:main`, and prove it:
-`GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin refs/heads/main` equals
-`git rev-parse HEAD`. A rejected push: fetch, check out `origin/main` again, re-apply the line,
-re-run the three checks, never force. The standards-lint workflow then runs on the push; a red run
-is reverted by the same recipe. No `npm test` and no `npm ci`: a one-line edit inside the live
-block can change only what the lint checks (P-one-suite), and the three checks take seconds, so
-they hold no heavy-run slot.
+hq worktree at `origin/main`, never an owner's checkout, by the recipe in
+`references/live-value-flip.md`: a clean worktree, the standards lint and its tests, a diff of
+exactly one line, then commit, push and prove it; any other result is a STOP with no commit.

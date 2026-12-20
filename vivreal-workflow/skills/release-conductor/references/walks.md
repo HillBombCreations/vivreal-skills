@@ -17,6 +17,12 @@ side of it.
   missing one, a sweep added mid-walk included, before that walker signs in: the restore clears only
   the config's groups, and the recorder does not yet log an upgrade write outside them (a harness
   backlog row). Release D kept one unlogged row that way.
+- **A main-thread walk script that writes production records its writes where the clean-up reads**
+  (release E, L-E-41). The R2a window's `p2a-promos-window.cjs` (operator `rewalk-e-2a-flip (main
+  thread)`) wrote production directly, past the launcher's write recorder, so the after-walk clean-up
+  could not attribute its rows and refused them. Every direct production write a walk makes goes into
+  the record the clean-up reads, or the clean-up names that writer's operator from the start
+  (`vivreal-workflow:ops-one-shot`).
 - **Watch the inbox and the defects file, do not wait for messages.** `vivreal-product:qa-walker`
   has no SendMessage, so never ask it to message the main thread. Its requests are `vr-need` files
   in the walk's inbox folder, `$VIVREAL_REPOS/_ops/inbox/<walk>/` (W5): the ONE folder every walker

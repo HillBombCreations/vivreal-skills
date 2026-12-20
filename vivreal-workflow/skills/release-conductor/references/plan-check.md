@@ -43,3 +43,19 @@ before the review that would pass it, never on the night it runs.
   the record or the one-shot each main-thread row runs; a row whose artifact does not exist yet is a gap
   found in prep. C-815-1's one-shot was never built, found at 01:40Z on deploy night, and D13 waited about
   two hours for a coder, two review passes and the run.
+
+## The runbook, before the window
+
+- **Every plan row naming a production action has a runbook step** (release E, L-E-47). A runbook built
+  from a plan can drop rows the plan names outside its step list: release E's had no step for P-E27 (the
+  owner-gated CloudFront function publish) and no kit-stage list, so two release-engineer lanes stopped at
+  R9 (STOP-A6-1, STOP-A7-1). Before the window, diff every plan row that names a production action (an
+  owner step, a one-shot, a stage) against the runbook's steps and lane gates; a row with no step is added
+  and reviewed before the window.
+- **A consent version moves with its page** (release E, L-E-54). A version the product records as consent
+  (terms, privacy) changes only with the page it names: the review of the constant asks when the page
+  publishes, and the runbook orders page, list, constant, or the owner accepts the gap by name.
+- **A "no console error" pass is measured on the deployed baseline first** (release E, L-E-59). A
+  production check row whose pass says no console error is run on the deployed line before the window, and
+  any error already there is named in the row: PC-5 stopped the switches on two 401s already present at
+  v0.48.1.

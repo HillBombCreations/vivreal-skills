@@ -33,6 +33,8 @@ in lanes".
   needed that lock: a cycle, broken only by the main thread. Locks are taken per row and freed at
   each row boundary; the runbook names which lock each row takes (`vivreal-workflow:vivreal-writing-plans`,
   "Runbook commands and STOP conditions").
+- **A check the plan marks beside or non-gating is never held as a gate while it is awaited** (release
+  E, L-E-43): the heartbeat read held the freeze dispatch for no reason.
 - **A lane dispatch carries a bounded row list, and every lane writes HANDOFF lines as it goes**
   (L-C-33). Three release engineer dispatches ran out of working context mid-lane and handed rows
   back unrun. One dispatch takes the deploys, or the checks after them, never both; each row's end
