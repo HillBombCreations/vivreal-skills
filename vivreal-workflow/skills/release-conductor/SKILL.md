@@ -182,6 +182,11 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   earlier context, on that change only, in the same turn; never an owner question, never
   unreviewed, never a rework cycle. A release-blocking find (P-ship-first's list) still goes to an
   owner.
+- **A fix pass is briefed as a closed list** (FIX-PASS-FINISH-RULES, Justin, 2026-12-10): numbered,
+  sized to finish in one session, worked in order to the end and reported item by item against the
+  list (closed, or why not), never by pair counts. The brief says: rerun only what each fix touched,
+  no full re-measure or full suite mid-pass, the full proof once when the list is empty, one
+  mechanism per small pushed commit, no new measurement tooling unless an item needs it.
 - **A plan goes to review only when complete** (PLAN-DONE-BEFORE-REVIEW, L-D-29): designs drawn,
   reviewed and owner-approved, then folded, then ONE review; a fold brief asks for every passed
   line kept verbatim and a size report per changed section (L-D-44).
