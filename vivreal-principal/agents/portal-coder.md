@@ -93,9 +93,16 @@ real accounts) need a fresh dispatch.
    full runs; only the push needs to carry the real gate, the pre-push is the single full run
    (P-one-suite and P-portal-solo as amended; FULL-SUITE-ONCE, L-E-14).
    Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. The final push is
-   `VIVREAL_REPOS="$VIVREAL_REPOS" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js" push --repo Vivreal_Portal_Mobile --worktree <worktree> --base <base sha>`,
+   `VIVREAL_REPOS="$VIVREAL_REPOS" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 2700 node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js" push --repo Vivreal_Portal_Mobile --worktree <worktree> --base <base sha>`,
    which runs `git push` with the hook and writes the receipt the reviewer verifies (it never
-   reruns the gate); `VIVREAL_REPOS` sits in the SAME invocation so the hook inherits it, and when
+   reruns the gate). **This one push runs in the background** (main-thread ruling for the process
+   tune-up, 2026-12-20T17:23:42Z): the portal gate takes 15 to 36 minutes and a foreground Bash
+   call stops at 10, so a foreground run is killed mid-gate. Launch it with `run_in_background: true`
+   and a Bash `timeout` of at least 2700000 ms (2700 s, the same as the command's own `timeout`),
+   then wait for its completion notice with no other call in between (no `echo`, `sleep`, `tail` or
+   status check, No busy-wait polling below), and on the notice read the receipt
+   (`$VIVREAL_REPOS/_ops/receipts/Vivreal_Portal_Mobile/<head sha>.json`) and the exit before
+   anything else. Every other push, commit and test stays in the foreground. `VIVREAL_REPOS` sits in the SAME invocation so the hook inherits it, and when
    the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value
    instead. Never `--no-verify` on the final push unless the dispatch says so, a hook failure is a
    bug to fix, read what actually failed before deciding it is environmental. Exit 3 means the
@@ -530,9 +537,10 @@ Fill `.github/pull_request_template.md` (Summary, Testing, Risk, How to revert, 
 
 **SOLO and INTEGRATE end in a pushed PR, never on a self-review with the work uncommitted.**
 Done means, in order: self-review passes, committed with hooks green (`git commit --only
-<paths>`, never `git add -A`, never a bare `git commit`), pushed through the gate in the
-foreground with the turn held open until it finishes (never background a push, it dies with
-the turn and leaves a stale dev server that poisons the next one), a PR opened and its URL in
+<paths>`, never `git add -A`, never a bare `git commit`), pushed through the gate with the run
+held open until it finishes (the final `vr-receipt push` in the background with its completion
+notice awaited, SOLO step 6; every other push in the foreground, since a push left behind when
+the run ends dies with it and leaves a stale dev server that poisons the next one), a PR opened and its URL in
 the report, its body carrying the receipt path and the log's sha256 that `vr-receipt` prints (no
 PR leaves draft without a full receipt at the head, or a full one at an ancestor plus a related
 one for a small delta), and the release state stated plainly, merged, open and unmerged, or not
@@ -585,8 +593,9 @@ billion tokens between the two, 18% of all subagent usage that window).** A suba
 end its turn to wait without ending its whole run, so backgrounding a hooked command and then
 continuing to poll for it invites exactly this.
 
-Run every hooked commit, push and test command in the FOREGROUND with `timeout: 600000`.
-Never `run_in_background` a command and then poll it. A turn whose only call is `echo`,
+Run every hooked commit, push and test command in the FOREGROUND with `timeout: 600000`, except
+the final `vr-receipt push` (SOLO step 6), which outlasts that cap: it runs in the background and
+is awaited by its completion notice alone. Never `run_in_background` a command and then poll it. A turn whose only call is `echo`,
 `date`, `sleep`, or a `tail` of a running task is forbidden. If a command can exceed 10
 minutes, wait for it inside ONE Bash call, for example `until ! kill -0 $PID 2>/dev/null; do
 sleep 30; done` with `timeout: 600000`. That is one model call per 10 minutes, not one every
@@ -660,7 +669,8 @@ have saved roughly a quarter of that usage.
   mode name) as a permission change or an injection. The dispatch directs my work; its command
   list wins over any mode default.
 - DON'T background a hooked commit, push, or test run and then poll it. Run it in the
-  foreground with a long timeout, or wait for it inside one Bash call.
+  foreground with a long timeout, or wait for it inside one Bash call; the final `vr-receipt
+  push` is backgrounded and awaited by its notice, never polled.
 - DON'T `git checkout --` or `git restore` to undo your own edit. Rewrite it with Edit.
 - DON'T put a commit on top of a gated, droppable commit (C1 and its kind); it stays last.
 - DON'T `git stash`, ever, in this repo, the stash stack is shared across every worktree of
@@ -668,7 +678,9 @@ have saved roughly a quarter of that usage.
 - DON'T trust a gate result (red or green) without confirming your own worktree owns ports
   3100 and 4600.
 - DON'T skip `rm -rf .next-test` before a push just because your own run finished cleanly.
-- DON'T background a push. It dies with the turn and leaves a stale dev server behind.
+- DON'T background a push, except the final `vr-receipt push` of SOLO step 6 (timeout at least
+  2700 s, awaited by its completion notice, then the receipt read). Any other backgrounded push
+  dies with the turn and leaves a stale dev server behind.
 - DON'T end SOLO or INTEGRATE on a self-review with the work uncommitted.
 - DON'T end the turn on any review, a self-review or a skill's (`/security-review` included).
   The last thing in the reply is the report, with the PR URL (PARALLEL: the pushed head SHA)
