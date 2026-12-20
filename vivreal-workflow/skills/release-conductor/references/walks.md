@@ -17,17 +17,22 @@ side of it.
   missing one, a sweep added mid-walk included, before that walker signs in: the restore clears only
   the config's groups, and the recorder does not yet log an upgrade write outside them (a harness
   backlog row). Release D kept one unlogged row that way.
-- **Watch the defects file, do not wait for messages.** `vivreal-product:qa-walker` has no
-  SendMessage, so never ask it to message the main thread. At walk start, arm Monitor on its live
-  defects file, `tail -n 0 -F <walk>-defects.md | grep --line-buffered -E "^## |NEED-"`, and route
-  each defect as it lands (release-conductor section 3). A `tail -F` watch that delivers nothing
+- **Watch the inbox and the defects file, do not wait for messages.** `vivreal-product:qa-walker`
+  has no SendMessage, so never ask it to message the main thread. Its requests are `vr-need` files
+  in the walk's inbox folder, `$VIVREAL_REPOS/_ops/inbox/<walk>/` (W5): the ONE folder every walker
+  brief names, so no request sits in a lane folder the watch does not cover (release E, L-E-27: a
+  `<lane>/NEED-sync-<point>` file sat 22 minutes unseen). The inbox watch is release-conductor
+  section 3's, armed when the walkers are dispatched. Beside it, arm Monitor on the live defects
+  file, `tail -n 0 -F <walk>-defects.md | grep --line-buffered -E "^## |NEED-"`, and route each
+  defect as it lands (release-conductor section 3); the `NEED-` in that pattern catches the
+  coordinator's stack lines. A `tail -F` watch that delivers nothing
   while the file grows is a dead watch, not a quiet walk: on deploy day the same watch on a run record
   delivered no line for an hour on Windows (release C, L-C-25), so check the file's line count at
   every re-arm and switch to the line-count poll of `references/deploy-day.md` when they disagree.
 - **Every re-arm reads the gap first** (release C, L-C-08). The watch expires (every 30 minutes on
   2026-11-23), and a `NEED-TIER-FREE` line written between one watch ending and the next waited 42
   minutes. Before arming again, grep the file for `NEED-` and `## ` lines newer than the last one
-  you handled, and handle them first.
+  you handled, list every inbox `NEED-` file with no `DONE-` file beside it, and handle them first.
 - **Re-arm the watch BEFORE you open any owner dialog during a walk** (L-C-13). An open dialog
   holds the session; the watch lapsed under one and four lines (two `NEED-OWNER`, two defects)
   waited up to an hour.
@@ -38,7 +43,8 @@ side of it.
   message was needed. Before a second instruction on the same point, read the defects file for the
   walker's answer to the first (a CORRECTION, NEED or CHECKPOINT line). A reversal names the earlier
   message by its time and says it replaces it.
-- **A done file is written only after an explicit check of what it reports** (L-C-12). A done
+- **A done file is written only after an explicit check of what it reports** (L-C-12); in the
+  inbox it is `DONE-<agent>-<id>.md` beside the request. A done
   file at the end of an `&&` chain through `tee` was written while the write it logged had failed
   (HTTP 403), and the walker briefly saw a false done. Run the step, read its result back (the
   status code, the stored value), test that read, and only then write the done file, as its own
@@ -65,6 +71,27 @@ side of it.
   ask the owner to leave the lid open (release C, L-C-14): on a Modern Standby laptop the screen
   going off still entered standby, and the walk machine slept 6.5 hours mid-walk with only the
   system flag held.
+- **The dry start and the ready check** are release-conductor section 5's (W1): `node
+  walk-preflight.js --dry-start --config <config>`, then at the GO `--ready-check` for the hash the
+  dialog quotes.
+- **Start the stack reboot-safe** (W4; release E, L-E-40). `--dry-start`, `--ready-check` and
+  `walk/keepawake-start.js` refuse while a Windows restart is pending (the `RebootRequired` key or a
+  non-empty `PendingFileRenameOperations`, read only): finish the updates and restart before the
+  walk, never into it, since a restart mid-walk kills the stack unstopped. `walk/start-stack.js`
+  unsets every `MDB_MCP_CONNECTION_STRING*` itself (the session's MongoDB MCP address reached the
+  launcher once and the billing sandbox refused the start); start the stack only through it. After
+  an unclean stop (a restart, a stop that hung), run `node walk/sandbox-teardown.js --config
+  <config>` first: it lists the earlier run's Stripe TEST objects and deletes nothing; read the
+  list, then run it again with `--apply`, which deletes them and reads each back gone.
+  `start-stack.js` runs the dry run itself and stops, starting nothing, while any remain.
+- **Destructive presses are scoped and lists are kept whole first** (release D, L-D-67). Every
+  remove, delete, disconnect or clear press in a walk script goes through `scopedPress(view, o)`
+  (`walk/destructive.js`, from `lib.mts`), and `walk/press-audit.js` refuses a script line pressing
+  one outside it. Before a leg changes a list, `node walk/list-snapshot.js --config <config> --group
+  <id> --list <id> <label> [--items]` keeps the whole list (and its items) as exact EJSON in
+  `<walk>/snapshots/`: release D's PDC-3 leg removed a second field from a QA list whose snapshot
+  kept only a hash. Check both are in a walk brief that presses or changes anything (harness README
+  sections "Destructive presses" and 5).
 - **A restart at a setup point, or for a harness failure, is the only stack handshake left**
   (WALK-THEN-FIX removes the per-fix restarts and the two-walker handshake they needed). When a
   restart does need one, it runs through `walk/coordinator.js` (F744), which holds release C's

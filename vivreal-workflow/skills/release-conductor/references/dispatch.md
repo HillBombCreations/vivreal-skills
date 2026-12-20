@@ -26,9 +26,10 @@ site checks; Content and help.
   summary, count or JSON written last, so a cut-off run resumes from the file.
 - **A handshake the main thread must answer is a file or a GO in the brief, never a message**
   (release D, L-D-33). A builder or walker has no SendMessage tool: "SendMessage the main thread
-  NEED-HEAVY and wait for HEAVY GO" stopped a portal builder short of its guard run. Use the walk's
-  file handshake (a `NEED-<what>` line in the agent's file, a `done/<NAME>.done` file the main thread
-  writes after checking), or put the GO in the brief (a heavy run beside one other heavy user).
+  NEED-HEAVY and wait for HEAVY GO" stopped a portal builder short of its guard run. Use the inbox
+  handshake (a `vr-need` file in `$VIVREAL_REPOS/_ops/inbox/<release-or-task>/`, the `DONE-` file the
+  main thread writes beside it after checking; SKILL.md section 3, "One inbox, one watch"), or put
+  the GO in the brief (a heavy run beside one other heavy user).
 
 ## What a brief must say
 

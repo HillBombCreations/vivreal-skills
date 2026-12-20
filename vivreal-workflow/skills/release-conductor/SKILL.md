@@ -131,8 +131,10 @@ memory, which dropped a running builder and sent a third agent against a cap of 
 
 **A STOP lends its slot, and the release engineer comes back in the same turn the STOP clears**
 (release D, L-D-53). While a STOP waits on a fix, its builder and reviewer use the slots. The
-run-record watch (every STOP, NEED, PROVEN and DONE line) and each agent's completion notice are
-what ping the main thread; on that ping it writes CLEAR and dispatches a fresh release engineer in
+inbox watch (section 3: every `NEED-*` file an agent writes with `vr-need`, and every STOP, NEED,
+PROVEN and DONE line `vr-rr` mirrors from a run record; on deploy day the run-record watch as well,
+until one release has run on the mirror) and each agent's completion notice are what ping the main
+thread; on that ping it writes CLEAR and dispatches a fresh release engineer in
 the same turn, with no gap between them. Say this plan to the owners at the STOP (who holds the slot
 now, what will ping, and that the release engineer returns in the turn the STOP clears), so a free
 slot never reads as a stalled release.
@@ -165,11 +167,26 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
 - **Every brief also carries** (detail: `references/dispatch.md`): a worktree for every repo it
   touches, never a clone (L-B-45, L-C-01), and the main thread runs nothing in one either (L-C-11);
   the dev docs the change touches, from `docs:impact`, as a map to verify (L-D-13); a progress
-  file the agent appends to row by row, summaries last (L-D-02); a handshake that is a file or a GO
-  in the brief, never "message the main thread" (L-D-33); a size its context can finish (L-D-34);
+  file the agent appends to row by row, summaries last (L-D-02); a hand-back that is a `vr-need`
+  file in the inbox (next item) or a GO in the brief, never "message the main thread" (L-D-33); a
+  size its context can finish (L-D-34);
   no command that prints a credential (L-D-46); a named demo business checked absent from the live
   data, for a mockup (L-D-08); the owners' UI rules, for a screen (L-B-46); every WSL step changing
   into the worktree first.
+- **One inbox, one watch** (process tune-up W5; L-E-43, L-D-65, L-E-27). Every agent's hand-back
+  is a file that hq's `vr-need` writes into `$VIVREAL_REPOS/_ops/inbox/<release-or-task>/`
+  (`NEED-<agent>-<id>.md`, first line `<KIND> <id> <ISO-UTC>`, kind `NEED-OWNER`, `NEED-STACK`,
+  `NEED-SYNC`, `NEED-GO` or `NEED-MAIN`), and `vr-rr` mirrors every STOP, NEED, PROVEN and DONE line
+  it writes to a run record into the same folder (both `node
+  "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/<tool>.js"`). Arm ONE Monitor on that
+  folder before the session's first dispatch, never after it: a request written before the watch
+  waited 14 minutes (L-D-65). The watch is a 30-second listing of the folder that prints each new
+  file's name and first line, matched on the kind anywhere in it, never one spelling of a line (a
+  pattern for `] NEED` missed `NEED-` mid-line, and a filter on " main " swallowed a request for 11
+  minutes, L-E-43). Every re-arm first lists each `NEED-` file with no `DONE-` file beside it, so a
+  request made in a gap is handled, not marked seen. Answer in the turn the watch fires, or say who
+  will; the answer is `DONE-<agent>-<id>.md` beside the request, written only after checking what
+  it reports (`references/walks.md`).
 - **A review brief carries `Decide:` lines and the receipt** (L-E-26). Before each review dispatch,
   copy every open question and every parked, not-built or backlog item from the builder's report
   into the brief as a numbered `Decide:` line, with the builder's receipt path
@@ -260,12 +277,25 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   Safari user lost, so a walk plan without those legs is not ready for review. The walker opens
   every leg through hq's walk harness (`openView` with `{ browser }`, never a bare browser), closes
   views only through it, and checks the three browsers with the onboarding doctor before the first
-  row (`vivreal-product:qa-walker`, "Chromium, WebKit and Firefox").
+  row (`vivreal-product:qa-walker`, "Chromium, WebKit and Firefox"). Every row also carries a
+  `files:` column of repo-qualified paths (`<repo>:<path>`, P-walk-plan as amended), which is how
+  a fix picks the rows it re-walks (item 5 below).
+- **Rows are read against the walked head before review** (release E, L-E-35; the row checks are
+  `vivreal-product:qa-walker`, "Rows against the walked head"): a plan or manifest whose rows name
+  controls, editors, layouts or data the walked head does not have makes false FAILs a pre-hunt
+  then has to unpick.
 - **Dry-start the stack before asking for the walk GO** (release D, L-D-18), a named walk
-  precondition: start the full stack once on the walk heads exactly as the walk will run it
-  (production builds, every site and every flag), read `probe` 0 and every service ready, then stop
-  it. Release D proved its harness on a smoke run only, and the walk stopped three times before its
-  first row (about four hours). Walk the exact flows before any recording (P-walk-before-footage).
+  precondition, by script since the process tune-up (W1): `node walk-preflight.js --dry-start
+  --config <config>` (hq `packages/fleet-ops/e2e-local/`) starts the full stack on the walk heads
+  exactly as the walk will run it (production builds, every site and every flag), needs `probe` 0
+  and every service up, stops it, and writes `<walk>/ready.json` (heads, flags, times, the walk
+  config's sha256). At the GO, `node walk-preflight.js --ready-check --config <config>` prints the
+  sha256 the GO dialog quotes; it refuses, with no hash, when the config or a head changed after the
+  dry start, when there is no ready file, or when a restart is pending, so dry-start again rather
+  than quote anything else. Release D proved its harness on a smoke run only, and the walk stopped three
+  times before its first row (about four hours). The preflight and the keep-awake start refuse on a
+  pending Windows restart (W4): finish the updates and restart first, never mid-walk (a reboot cost
+  release E about four hours). Walk the exact flows before any recording (P-walk-before-footage).
   A row that needs a Sentry event (the local portal sends none) or a Stripe event in key mode
   (`stripe listen --forward-connect-to` forwards only connected accounts' events) is planned not
   walkable (NW) with its named proof, or given a harness path, before the walk GO (release C,
@@ -276,8 +306,10 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   and rows walked on a moving target. So:
   1. **One `vivreal-product:qa-walker` run walks every lane in plan order**, never one dispatch per
      lane. It pauses only at a setup point (a stack restart the plan names, a tier flip, an owner
-     action), by a `NEED-<what>` line in its defects file, and goes on when the main thread writes
-     the done file the line names.
+     action), by a `vr-need` file in the walk's inbox folder (section 3, "One inbox, one watch"),
+     and goes on when the main thread writes its `DONE-` file. The stack handshake lines
+     `walk/coordinator.js` acts on (`NEED-STACK-STOP`, `PAUSED-<walker>`, `STACK-UP`) stay in the
+     defects file, where the coordinator reads them.
   2. **It walks every row on the stack as it stands.** Each defect is filed live and the walk goes
      on. No head moves and no stack restart to re-walk a fix mid-walk; a restart only at a setup
      point or for a harness failure.
@@ -290,8 +322,25 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
      loop"), repeated until every row passes. The fix plan folds what has landed while the walk
      runs (L-D-30), and goes to review only once every design and mockup it needs is approved and
      folded (L-D-29).
+  5. **Each re-walk round is a generated phase** (P-local-validate as amended; O-8, W2): hq's
+     `e2e-local/tools/vr-walk-phase.js --plan <walk plan> --walk <walk folder>` reads each repo's
+     walked head from `ready.json`, the PR heads from `gh pr view`, the diff between them and the
+     failed rows from the defects files, and writes the round's phase file (the failed rows, every
+     row whose `files:` meets the diff, and the plan's end smoke lane, one row per lane), its walker
+     brief and the NW list verbatim, every input's sha in the header. Never hand it a fix or
+     failed-row list; it refuses one. A generated phase and brief need no review of their own (their
+     inputs were reviewed and the tool is), so the walker goes in the turn the tool exits 0. A stop
+     for an "uncovered file" (a fix touching a file no row lists) means a new row in the walk plan,
+     a plan delta reviewed by changed section, before the round runs.
 - **A walk brief copies the plan's NW list for its lanes, word for word** (release C, the part 10
   brief named two rows the plan makes not walkable locally). Never retype or summarise it.
+- **A pre-hunt before each stretch, and a defect-class pass in the batch review** (release E,
+  L-E-36; W3). While one stretch walks, a read-only `vivreal-principal:researcher` reads the next
+  stretch's rows against the walked head with `references/defect-classes.md` and the defect
+  families the walk has found so far; its real finds join the open fix PR and its row-text finds
+  the manifest, before any walker presses anything. R5b's pre-hunt found 4 defects, 6 row-text
+  false FAILs and a data gap that way. Every review brief for a batch that will be walked names
+  `references/defect-classes.md` for the reviewer's defect-class pass over the diff.
 - **The stack starts detached** (release C, H-P10-1: a usage limit cut the walker's background
   shells, and the stack's API children died with them). Whoever starts it starts it as a detached
   process that outlives the starting shell (a Node `spawn` with `detached: true` and `unref()`, or
@@ -305,9 +354,12 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   read at the walk's head from the screen or its code, never from memory or another dialog: a brief
   asked the walker to press "Close and lose them" on a dialog whose button reads "Leave without
   saving".
-- **The walker has no Sentry tool** (L-B-30). Never brief `vivreal-product:qa-walker` to read
-  Sentry; the main thread reads each project the walk touched for the walk's window (below), and
-  the walk report says it did not.
+- **The walker reads Sentry for its own window; the main thread resolves** (W6, replacing L-B-30's
+  relay). `vivreal-product:qa-walker` holds the read-only Sentry search tools: its report lists the
+  issues first seen in the walk's window per project the walk touched, each tied to its row. It
+  resolves, assigns and mutes nothing; the main thread resolves each test-caused issue with its
+  reason (P-sentry-clean). A report whose Sentry read failed says so in its first lines; read those
+  projects yourself before the walk closes.
 - **A copy row that names a control is checked on the screen where the copy shows** (release B,
   L-B-15). Its expected result names the control as THAT screen labels it, and where it sits, read
   at the walk's head, never from the form where the control is first named: release B's sales-tax
@@ -329,8 +381,18 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   (a removed member's open session, a view-only member on an owner screen) or a real bug is logged
   by the backend, files a NEW issue and pages the owners (P-sentry-warn): three Secure issues came
   from one day's walks unannounced. Before the walk GO, name those rows to the owners; after the
-  walk's end marker, list the issues first seen in its window per project the walk touched, tie
-  each to its row, and resolve the test-caused ones with that reason (P-sentry-clean).
+  walk's end marker, check the walker's issue list against its refusal rows and resolve the
+  test-caused issues with that reason (P-sentry-clean).
+- **A walk on the live app, read only or not, warns the owners first and names its alarms**
+  (release D, L-D-66; P-sentry-warn). A read-only walker opening Studio's section picker on QA
+  scratch-2 sent three 500s to Secure and paged the owners twice (`VR-Secure-API-CreateSites-failed`,
+  `VR-Secure-API-api-5xx`): a read-only brief is not a no-page brief. Before a live walk, list the
+  alarms with actions on every backend the walk's screens call (thresholds go as low as 3 in an
+  hour), warn in chat, and brief the walker to stop and report on the first 5xx it sees.
+- **A failure that may be a timeout or a 5xx is reproduced in production once, after warning the
+  owners** (release D, L-D-62; P-sentry-warn), and its cause is read from metrics and logs, never by
+  loading it again: three loads of one admin page ran a Secure function to its 30-second timeout
+  each time and fired two alarms that paged the owners.
 
 ## 5a. Deploy day
 
@@ -339,6 +401,11 @@ run record by its line count, one heavy WSL build at a time across lanes, keep t
 the first deploy to the last lane's end, no shared lock held across another lane's wait, bounded lane
 dispatches with `HANDOFF` lines, ghost runs listed and watched, an alarm paused only between two
 verifier runs, and no site deleted while its deploy runs.
+
+**The run-record watch stays beside the inbox watch** (W5; L-D-65). Until one release has run on
+`vr-rr`'s mirror into the inbox (section 3), deploy day keeps the run-record line-count watch as
+well, armed before the first release-engineer dispatch and counting from the record's line count
+at that dispatch, never after it (L-D-65, as section 3 says for the inbox).
 
 **W0: every tool a deploy workflow downloads is pinned** (release D, L-D-52). Before D1, grep each
 deploy workflow the run will use, on its deploy line, for an unpinned download (`get-cli`,
@@ -414,9 +481,9 @@ entry was read in place of the runbook's list; a review caught it before a deplo
   prompt quotes every GO it relies on verbatim (P-go-form), including the GOs of the first
   dispatch; a release engineer declines a write asked for in a resume message, rightly.
 - **A cleared STOP and the fresh release-engineer dispatch are one turn** (release D, L-D-53). When
-  the ping arrives (the run-record watch or a completion notice), the main thread writes CLEAR and
-  makes the fresh dispatch, quoting every GO, in that same turn; section 2 has the slot plan the
-  owners hear at the STOP.
+  the ping arrives (the inbox watch, the deploy-day run-record watch or a completion notice), the
+  main thread writes CLEAR and makes the fresh dispatch, quoting every GO, in that same turn;
+  section 2 has the slot plan the owners hear at the STOP.
 - **The same holds while it runs** (release B, L-B-24). A GO that widens a RUNNING release
   engineer's timing, scope or proof (a waived gate, a dropped watch) is never sent by message: it
   declines it and stops. Ask it to stop at a safe point (or let it reach one), then make a fresh
