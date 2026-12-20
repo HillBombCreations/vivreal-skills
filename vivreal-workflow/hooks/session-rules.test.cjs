@@ -150,6 +150,71 @@ test('REFUSE (RULES-INDEX-PRINT-POST): the header the hook adds is exactly its 3
   assert.equal(lib().INDEX_PRINT_BUDGET, 9800 - 900 - 343);
 });
 
+// Skills run 7f (hq #193 B-1): every header line at once. The no-kept-worktree line is not in the
+// reserve, so on top of the reserved header (both notes, the fetch note with a 100-character path)
+// beside a full live block it used to push an index at the print budget out of the output.
+const KEPT = '/srv/' + 'k'.repeat(95);
+const KEPT_FULL_START = 'There is no kept hq worktree at ';
+const KEPT_SHORT = `No kept hq worktree at ${KEPT} yet (vivreal-workflow:shared-standards, Path resolution).`;
+const FETCH_NOTE = /^hq fetch time unknown; run git -C "\/srv\/p{95}" fetch origin first$/m;
+const indexOf = (n) => CONDUCTOR_INDEX_LINE + '\n- P-fill: ' + 'x'.repeat(n - CONDUCTOR_INDEX_LINE.length - 11);
+
+test('REFUSE (7f): every header line at once never leaves out an index at the print budget, on SessionStart', () => {
+  const index = indexOf(lib().INDEX_PRINT_BUDGET);
+  assert.equal(index.length, lib().INDEX_PRINT_BUDGET);
+  const out = lib().buildOutput(worstHeaderFacts(index, { keptMissing: KEPT }));
+  assert.ok(out.includes(index), 'the index was left out');
+  assert.doesNotMatch(out, /too long to print here/);
+  assert.ok(out.length <= 9800, `printed ${out.length} characters`);
+  assert.equal(firstLineOf(out), FIRST);
+  for (const l of LIVE_LINES) assert.ok(out.includes(l + ' x'), `missing live line ${l}`);
+  assert.ok(out.includes(NOTE_BOTH), 'a reserved line (both notes) dropped');
+  assert.match(out, FETCH_NOTE, 'a reserved line (the fetch note) dropped');
+});
+
+test('REFUSE (7f): every header line at once never leaves out an index at the print budget, on SubagentStart', () => {
+  const index = indexOf(lib().INDEX_PRINT_BUDGET);
+  const ctx = contextOf(lib().buildOutput(worstHeaderFacts(index, { event: 'SubagentStart', agentType: 'x', keptMissing: KEPT })));
+  assert.ok(ctx.includes(index), 'the index was left out');
+  assert.ok(ctx.length <= 9800, `printed ${ctx.length} characters`);
+  assert.ok(ctx.includes(NOTE_BOTH));
+});
+
+test('ALLOW (7f): the no-kept-worktree line prints whole while it fits, shortens before it drops, and keeps its place', () => {
+  const B = lib().INDEX_PRINT_BUDGET;
+  const roomy = lib().buildOutput(worstHeaderFacts(indexOf(1000), { keptMissing: KEPT }));
+  const full = roomy.split('\n').find((l) => l.startsWith(KEPT_FULL_START));
+  assert.ok(full && full.includes(KEPT), 'control: with room the full line prints');
+  assert.ok(full.length > KEPT_SHORT.length, 'control: the short form is shorter');
+
+  // The budget is the printed text; SessionStart's stdout adds one trailing newline after it.
+  const exact = lib().buildOutput(worstHeaderFacts(indexOf(B - full.length), { keptMissing: KEPT }));
+  assert.equal(exact.replace(/\n$/, '').length, 9800, 'control: this index leaves exactly the room the full line needs');
+  assert.ok(exact.includes(full), 'the full line dropped though it fit');
+
+  const tight = lib().buildOutput(worstHeaderFacts(indexOf(B - full.length + 1), { keptMissing: KEPT }));
+  assert.ok(tight.includes('- P-fill: '), 'the index was left out');
+  assert.ok(!tight.includes(KEPT_FULL_START), 'the full line printed past the budget');
+  const lines = tight.split('\n');
+  const at = lines.indexOf(KEPT_SHORT);
+  assert.equal(at, 1, 'the short form is not on the line after the first line');
+  assert.ok(lines.indexOf(NOTE_BOTH) > at, 'the notes line moved above the kept-worktree line');
+  assert.ok(tight.length <= 9800);
+
+  const atBudget = lib().buildOutput(worstHeaderFacts(indexOf(B), { keptMissing: KEPT }));
+  assert.ok(!atBudget.includes(KEPT_SHORT) && !atBudget.includes(KEPT_FULL_START), 'at the budget the kept-worktree line is the one that gives way');
+});
+
+test('REFUSE (7f): no header line drops for an index that cannot fit anyway; it prints none of itself', () => {
+  const out = lib().buildOutput(worstHeaderFacts(indexOf(9800), { keptMissing: KEPT }));
+  assert.doesNotMatch(out, /^- P-fill/m, 'part of an index was printed');
+  assert.match(out, /too long to print here/);
+  assert.ok(out.split('\n').some((l) => l.startsWith(KEPT_FULL_START)), 'the kept-worktree line dropped for nothing');
+  assert.ok(out.includes(NOTE_BOTH), 'the notes line dropped for nothing');
+  assert.match(out, FETCH_NOTE, 'the fetch note dropped for nothing');
+  assert.ok(out.split('\n').includes(CONDUCTOR_LINE), 'an index too long to print must not take the instruction with it');
+});
+
 test('REFUSE: an index without the release-conductor instruction gets the hook\'s own line, once', () => {
   const out = lib().buildOutput(facts({ index: '- P-a: x' }));
   assert.equal(out.split('\n').filter((l) => l === CONDUCTOR_LINE).length, 1);

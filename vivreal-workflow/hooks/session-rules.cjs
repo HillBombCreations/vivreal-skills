@@ -55,7 +55,8 @@ const OUTPUT_BUDGET = 9800;
 // carries the release-conductor instruction, so the hook adds no line for it), for the origin/main
 // source the lint governs, pinned by a test that builds that header. A working-tree
 // source (an hq clone whose origin/main predates the rules) and the one-time no-kept-worktree line
-// are not reserved: there the index may fall back to its read command. INDEX_PRINT_BUDGET is the
+// are not reserved: there the optional header lines give way (fitBesideIndex), never the index; it
+// falls back to its read command only when it cannot fit beside the lines that never drop. INDEX_PRINT_BUDGET is the
 // number the lint's INDEX_BUDGET must not exceed; change one and the other moves with it. The
 // header was 570 until the process tune-up (design 10.4) cut its words, freeing the difference.
 const LIVE_BUDGET = 900;
@@ -180,6 +181,11 @@ function keptMissingLine(f) {
   );
 }
 
+/** The same fact in the fewest words, for a session whose index needs the room. */
+function keptMissingShort(f) {
+  return `No kept hq worktree at ${f.keptMissing} yet (vivreal-workflow:shared-standards, Path resolution).`;
+}
+
 /**
  * The exact output for one event, from facts alone. '' means print nothing.
  * @param {object} f
@@ -221,8 +227,15 @@ function buildOutput(f) {
   if (!indexText && (!live.ok || !f.sha || f.indexMissingAtOrigin === true)) return wrap(noIndexLine(f));
 
   const isHq = String(f.repo).toLowerCase() === HQ;
-  const lines = [firstLine(f.sha, f.source)];
-  if (f.keptMissing) lines.push(keptMissingLine(f));
+  // Each header line in print order. `keep` is the rank an optional line yields at when the index
+  // would not fit beside it (lowest yields first; a `short` form is tried before the line drops).
+  // The first line and the live lines are never dropped, and neither is the index: when one session
+  // hits every optional line at once (hq #193 B-1: no kept worktree on top of the reserved header),
+  // the optional lines give way, never the index (skills run 7f).
+  const parts = [{ text: firstLine(f.sha, f.source), keep: Infinity }];
+  if (f.keptMissing) {
+    parts.push({ text: keptMissingLine(f), keep: 1, short: keptMissingShort(f) });
+  }
   // One note line, not an error: the copy printed below holds either way, and the first line names
   // where it came from.
   const notes = [];
@@ -232,36 +245,59 @@ function buildOutput(f) {
     let tail = 'this copy wins.';
     if (!indexText) tail = "origin/main's wins: read its index with the command below.";
     else if (f.source !== 'origin') tail = 'this copy wins; fetch hq origin.';
-    lines.push(`This checkout: ${notes.join('; ')}; ${tail}`);
+    parts.push({ text: `This checkout: ${notes.join('; ')}; ${tail}`, keep: 4 });
   }
-  if (live.ok) lines.push(...live.lines);
-  else lines.push(`Live values unreadable (${live.why}); read them with ${showCmd(f)}${LIVE_PATH}`);
+  if (live.ok) parts.push(...live.lines.map((text) => ({ text, keep: Infinity })));
+  else parts.push({ text: `Live values unreadable (${live.why}); read them with ${showCmd(f)}${LIVE_PATH}`, keep: Infinity });
   if (f.fetchAgeHours === null || f.fetchAgeHours === undefined || f.fetchAgeHours >= STALE_FETCH_HOURS) {
     const when = typeof f.fetchAgeHours === 'number' ? `fetched ${Math.floor(f.fetchAgeHours)} h ago` : 'fetch time unknown';
-    lines.push(`hq ${when}; run git -C "${adviceOf(f)}" fetch origin first`);
+    parts.push({ text: `hq ${when}; run git -C "${adviceOf(f)}" fetch origin first`, keep: 3 });
   }
   const index = indexText ? stripIndex(indexText) : '';
+  const conductorLine = { text: `Load ${CONDUCTOR} before dispatching.`, keep: 2 };
+  const join = (list) => list.map((p) => p.text).join('\n');
   const withIndexLength = (head) => head.length + 2 + index.length;
-  const fits = (head) => Boolean(index) && withIndexLength(head) <= OUTPUT_BUDGET;
-  // hq's INDEX opens with the release-conductor instruction, so this line prints only when no
-  // printed index carries it: an unread index, one too long to print, or one without the line.
-  if (!subagent && !(fits(lines.join('\n')) && index.includes(CONDUCTOR))) {
-    lines.push(`Load ${CONDUCTOR} before dispatching.`);
-  }
+  const fits = (list) => Boolean(index) && withIndexLength(join(list)) <= OUTPUT_BUDGET;
 
-  let text = lines.join('\n');
+  const printed = fitBesideIndex(parts, index.includes(CONDUCTOR) || subagent ? [] : [conductorLine], fits);
+  if (printed) return wrap(`${join(printed)}\n\n${index}`);
+
+  // No index is printed: every header line stays, and hq's release-conductor instruction, which
+  // its INDEX would have carried, gets the hook's own line.
+  const all = subagent ? parts : [...parts, conductorLine];
+  let text = join(all);
   if (!indexText) {
     text +=
       '\nThe rules index could not be read here (a git read failed, timed out or came back empty); ' +
       `read it now with ${showCmd(f)}${INDEX_PATH} before the first dispatch.`;
-  } else if (fits(text)) {
-    text = `${text}\n\n${index}`;
   } else {
     text +=
       `\nThe rules index is too long to print here (${withIndexLength(text)} characters, budget ${OUTPUT_BUDGET}; ` +
       `hq standards-lint must keep INDEX.md within ${INDEX_PRINT_BUDGET}); read it now with ${showCmd(f)}${INDEX_PATH}`;
   }
   return wrap(text);
+}
+
+/**
+ * The header lines to print above the index, or null when the index cannot fit even beside the
+ * lines that never drop. Optional lines yield lowest `keep` first, each to its `short` form before
+ * it drops, and only as far as the index needs; print order never changes.
+ */
+function fitBesideIndex(parts, extra, fits) {
+  const list = [...parts, ...extra].map((p) => ({ ...p }));
+  if (fits(list)) return list;
+  if (!fits(list.filter((p) => p.keep === Infinity))) return null;
+  const order = list.filter((p) => p.keep !== Infinity).sort((a, b) => a.keep - b.keep);
+  let current = list;
+  for (const p of order) {
+    if (p.short) {
+      p.text = p.short;
+      if (fits(current)) return current;
+    }
+    current = current.filter((q) => q !== p);
+    if (fits(current)) return current;
+  }
+  return current;
 }
 
 /** True when the checkout's tracked docs/standards/ files differ from `sha`'s, by content. */
