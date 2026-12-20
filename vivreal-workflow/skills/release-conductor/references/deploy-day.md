@@ -1,8 +1,8 @@
 # Deploy day: lanes, records, the machine and the alarms
 
 The main thread's steps while release engineers run a release's deployments in lanes, from release
-C's deploy day (2026-11-24). Each rule is a slip; the lesson id names it in release C's `progress.md`
-Lessons table. The release engineer's own half is in `vivreal-workflow:release-engineer`, "Deploy day
+C's deploy day (2026-11-24) and release D's. Each rule is a slip; the lesson id names it in that
+release's `progress.md` Lessons table. The release engineer's own half is in `vivreal-workflow:release-engineer`, "Deploy day
 in lanes".
 
 - **Watch a run record by its line count, not with `tail -F`** (L-C-25). On Windows, Git Bash
@@ -11,6 +11,15 @@ in lanes".
   `NEED-MT` waited 1 hour 40 minutes. Poll instead: keep the last handled line number, read
   `wc -l < <run-record>` on each tick, print the new lines with `sed -n '<last+1>,$p'`, and read the
   file by hand at every re-arm.
+- **A watcher that polls GitHub polls only the repos in flight, at 120 s or slower, prints every
+  failed read, and is never left running after its Monitor expires** (release D, L-D-57). The shared
+  core API limit (one login for every agent) ran out three times on D-day and stalled D7's proofs:
+  11 copies of one watch script were polling, one per Monitor re-arm, because a Monitor's expiry
+  killed its outer shell but not the `bash <script>` it started, and the script hid its errors, so its
+  silence proved nothing. A Monitor runs its loop inline (or `exec bash <script>`); before each re-arm
+  list stray copies by command line and stop them. Briefs say `gh run watch --interval 30` and read
+  `gh api rate_limit` (free) before each merge; a 403 rate limit is a failed read, never a FAIL or
+  VOID proof.
 - **One heavy WSL build at a time across every lane** (L-C-25, P-heavy-runs). Two lanes' webpack
   builds at once took WSL's memory to 16 GB and hung it; `wsl --shutdown` itself hung, and only
   `wsl --shutdown --force` cleared it. A dispatch that builds in WSL names the lane that holds the

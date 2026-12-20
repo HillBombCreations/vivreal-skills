@@ -97,12 +97,14 @@ exception an owner must approve, never the plan's default.
    pickup-reminder did-not-run alarm read missing data as breaching over 3 x 3600 s, went to ALARM
    at its creation before the hourly sweep's first run, and paged the owners; its booking sibling
    did the same on 2026-10-30. The plan and its review check every new alarm for a creation-time
-   breach.
+   breach, and against the account's own alarm monitors (`references/plan-check.md`, L-E-03).
 6. **Check every plan before you run it:** its table of deployments per repo says at most 1 for
    every repo. More than 1 for any repo needs an owner's exception recorded in hq `decisions.md`;
    without it, send the plan back (the reviewer FAILs it too). It also carries the section "Help and
    marketing this release makes untrue or adds" (HELP-MKT-IN-PLAN), or goes back too:
-   `references/help-and-marketing.md`.
+   `references/help-and-marketing.md`. Then, before its GO, the checks in `references/plan-check.md`:
+   deploy-role coverage, zero-item proofs, gates on fixtures, and what prep reads (L-D-55, L-D-56,
+   L-D-59, L-D-63, L-E-12).
 
 ## 2. Slots: the check before every dispatch
 
@@ -150,10 +152,13 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   commands, full authority and any GO in the FIRST prompt, verified premises, a short report,
   done means pushed (vivreal-skills: committed on a local branch, one PR per batch, pushed only
   when ready to merge, P-skills-push-after-review). Pass the live `model` on every dispatch (P-model).
-- **One builder per repo per batch** (P-one-builder, BUILD-D-ONE-GO, L-D-11): it takes the repo's
-  whole list on one branch and one PR in one dispatch, keeps a progress file, and is resumed with
-  SendMessage rather than replaced. A plan's parts are an order inside that run, never a dispatch
-  or a review each. The whole planned PR is built, then reviewed once (P-build-then-review).
+- **One builder per repo per batch** (P-one-builder, BUILD-D-ONE-GO, L-D-11): one agent type on
+  one branch, one PR and one progress file (dispatch template field (1)). A plan's parts are an
+  order inside the batch, never a dispatch or a review each. Before the first dispatch, count the
+  rows and the reads each needs; a batch over the run budget is briefed up front as planned
+  continuation runs with row cards, each a fresh dispatch (L-E-08, `references/dispatch.md`).
+  SendMessage resumes the running builder for findings on its own batch and for routed finds. The
+  whole planned PR is built, then reviewed once (P-build-then-review).
 - **Route each find at once** to the running builder that owns that repo or area, by
   SendMessage ("after your current commit, do X in the same run, then report once"), including
   work that became ready because a dependency landed (P-route-finds). A new agent only when
@@ -172,7 +177,8 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   size its context can finish (L-D-34);
   no command that prints a credential (L-D-46); a named demo business checked absent from the live
   data, for a mockup (L-D-08); the owners' UI rules, for a screen (L-B-46); every WSL step changing
-  into the worktree first.
+  into the worktree first; for a second deploy of a stack, every owner rule that covered its first
+  (L-D-61); for a kit stage, the plan's head and hashes per stage (L-D-64).
 - **One inbox, one watch** (process tune-up W5; L-E-43, L-D-65, L-E-27). Every agent's hand-back
   is a file that hq's `vr-need` writes into `$VIVREAL_REPOS/_ops/inbox/<release-or-task>/`
   (`NEED-<agent>-<id>.md`, first line `<KIND> <id> <ISO-UTC>`, kind `NEED-OWNER`, `NEED-STACK`,
@@ -193,7 +199,9 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   (`$VIVREAL_REPOS/_ops/receipts/<repo>/<headSha>.json`). The reviewer answers each (keep, build
   now, or owner), re-testing old parking against the rules in force; before relaying the verdict,
   check every line has an answer, and never tell an owner an agent will decide something its brief
-  does not ask.
+  does not ask. No brief asks a reviewer, or a fix pass, for another full suite or a whole rerun of
+  a builder's committed deterministic gate: the one full gate is the builder's, at the end of the
+  batch, and the reviewer verifies its receipt (FULL-SUITE-ONCE, L-E-14; SWEEP-NO-RERUN, L-E-15).
 - **Pass 3** (P-three-passes as amended; THREE-PASS-FIX-FRESH-REVIEW, L-E-25): a blocker still open
   after the third pass gets the builder's narrow fix for that blocker and a fresh reviewer, with no
   earlier context, on that change only, in the same turn; never an owner question, never
@@ -262,8 +270,24 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   change was planned as a one-shot under the same GO, and its review stopped it (F541 B3).
 - **An owner-gated command** (a deploy-role change set, a typed confirmation) wants the owner's
   approval, not their typing: re-check its shape, then run it yourself (P-owner-gated-yourself).
+- **Before asking an owner anything, grep hq `decisions.md` and the plan's open-question table for
+  the subject's names** (release E, L-E-11), and name the records searched in the dialog's draft: a
+  question HOSTING-WOG-DOMAIN-MOVE had settled was asked again, answered twice, and the second answer
+  withdrew the first.
+- **A one-line confirmation of a multi-step ask covers only what its words say** (release D,
+  L-D-60): record those steps, or ask which were done. "Yep just did its all good" was recorded as
+  two sign-ins when the owner had done one, and a lane reads the run record as fact.
+- **Numbers relayed to an owner add up first** (release E, L-E-16): check a builder's counts sum to
+  the total it reports before relaying them; a sweep's 1,103 reads went out as 210 + 28 + 87.
+- **A fact in approved words changes only from its source record** (release E, L-E-07): before
+  editing a number or a date in owner-facing words, follow the citation to the record that measured
+  it, never a later document that cites it; a peak "corrected" from a citing document cost a review
+  pass.
 - Warn the owners before any Sentry test event or a probe that can trip a paging alarm
-  (P-sentry-warn). Report unusual CI, build or agent spend the first time it shows (P-flag-cost).
+  (P-sentry-warn); before dispatching any production run, read its runbook for alarm and paging
+  effects, warn first, and say in the brief that the warning was given (release E, L-E-10: a run
+  briefed "no probe that pages" found a throwaway app counted toward a paging alarm and stopped
+  before its first write, unwarned). Report unusual CI, build or agent spend the first time it shows (P-flag-cost).
   In a live support chat, type the reply and never press send (P-chat-drafts). No added WAF spend
   (P-no-waf-cost). No new QA users or businesses (P-no-new-qa-users).
 
@@ -483,7 +507,15 @@ entry was read in place of the runbook's list; a review caught it before a deplo
 - **A cleared STOP and the fresh release-engineer dispatch are one turn** (release D, L-D-53). When
   the ping arrives (the inbox watch, the deploy-day run-record watch or a completion notice), the
   main thread writes CLEAR and makes the fresh dispatch, quoting every GO, in that same turn;
-  section 2 has the slot plan the owners hear at the STOP.
+  section 2 has the slot plan the owners hear at the STOP. **A CLEAR is written only by the tool**
+  (release D, L-D-68): `vr-rr clear --record <path> --id <id> --stop-line <n> --note <decision>`
+  (`rr_clear` on a record kept by an older `rr.sh`), never a CLEAR line by hand, because the open-STOP
+  read matches a CLEAR to its STOP only by its stop-line field; then `vr-rr open-stops` must no
+  longer list that line. Two owner-cleared STOPs written by hand stayed open and stopped the next
+  release engineer at step 0.
+- **An interrupted or rejected outward command may already have run** (release E, L-E-30). After
+  a merge, push, deploy or write is interrupted or rejected, read its effect back first (the PR
+  state, the ref, the resource) and tell the owner what happened, before anything else.
 - **The same holds while it runs** (release B, L-B-24). A GO that widens a RUNNING release
   engineer's timing, scope or proof (a waived gate, a dropped watch) is never sent by message: it
   declines it and stops. Ask it to stop at a safe point (or let it reach one), then make a fresh
