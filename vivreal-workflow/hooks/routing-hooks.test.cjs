@@ -324,6 +324,43 @@ test('ALLOW: a named coder passes where no specialist owns the work', () => {
   }
 });
 
+// Skills review pass 1 N-1: from an hq main thread the guard judged hq only. A worktree is a git
+// checkout whose origin names the repo, as `_wt/` worktrees are.
+function worktreeOf(name, repo) {
+  const dir = path.join(root, '_wt', name);
+  fs.mkdirSync(dir, { recursive: true });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  for (const args of [['init', '-q'], ['remote', 'add', 'origin', `https://github.com/HillBombCreations/${repo}.git`]]) {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+  }
+  return dir.replace(/\\/g, '/');
+}
+const rendererWt = worktreeOf('renderer-hero', 'vivreal-site-renderer');
+const cmsWt = worktreeOf('cms-route', 'VR_CMS_API');
+fs.mkdirSync(hq, { recursive: true });
+
+const NAMED_REFUSE = [
+  ['the description names the renderer', { description: 'Fix the hero spacing in vivreal-site-renderer', prompt: 'Brief.' }, /sites-coder/],
+  ['the prompt names a renderer worktree', { description: 'Fix the hero spacing', prompt: `Worktree: ${rendererWt}, branch fix/hero.` }, /sites-coder/],
+  ['the description names the portal', { description: 'Fix the sidebar in Vivreal_Portal_Mobile', prompt: 'Brief.' }, /portal-coder/],
+];
+for (const [name, input, rx] of NAMED_REFUSE) {
+  test(`REFUSE (N-1): a named coder from an hq main thread when ${name}`, () => {
+    const r = run(GUARD, { cwd: hq, tool_input: { subagent_type: 'vivreal-principal:coder', ...input } }, { VIVREAL_REPOS: root });
+    assert.match(decisionOf(r.stdout).permissionDecisionReason, rx);
+  });
+}
+
+test('ALLOW (N-1): a named coder from hq for a CMS worktree whose brief mentions portal callers', () => {
+  const prompt = `Worktree: ${cmsWt}. Grep the callers in Vivreal_Portal_Mobile and vivreal-site-renderer.`;
+  for (const description of ['Fix the CMS route', 'Fix the docs lint in vivreal-hq']) {
+    const r = run(GUARD, { cwd: hq, tool_input: { subagent_type: 'vivreal-principal:coder', description, prompt } }, { VIVREAL_REPOS: root });
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, '', description);
+  }
+});
+
 test('ALLOW: named sites-coder and portal-coder dispatches pass in their own repos', () => {
   for (const [cwd, type] of [
     [renderer, 'vivreal-principal:sites-coder'],
