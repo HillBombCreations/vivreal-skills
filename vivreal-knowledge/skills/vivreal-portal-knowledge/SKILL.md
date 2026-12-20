@@ -252,6 +252,11 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 - **Lint & gates**: repo-wide ESLint is 0 errors/0 warnings; `react-hooks/*` is scoped off `e2e/**` only (Playwright's `use(page)` false-positive). There is **no CI**, husky pre-commit (lint-staged + vitest + coverage-map) and pre-push (eslint 0/0 + tsc + vitest + coverage-map --strict + e2e smoke) are the only automated gates. **How the owner runs them:** no full e2e gate for a release (2026-10-10): the release-head check is eslint, both `tsc` passes and every unit file the release added or changed, and the local QA walks replace the confidence the full run gave. After one green full gate, fix-ups run only the specs that touch the diff with `--no-verify` (2026-10-06; `portal-coder` FOLLOWUP mode). PARALLEL portal coders push `--no-verify` and leave the one gate to INTEGRATE. Outside those modes, do not bypass the hooks. The smoke binds machine-wide ports 3100 and 4600, so two full gates at once fail each other's unrelated specs.
 - **Rerun a failing list three ways before calling it yours:** the same list alone on the base, on the head, AND on `origin/stable`. Two sides say whether it is a regression; the third says whether it is yours at all.
 - **`npm run kit:validate` proves a kit locally:** registration, the live view at both widths and a real Studio edit walk. It is a heavy run, so it counts toward the heavy-run limit (owner rule P-heavy-runs).
+- **Every `<DndContext>` takes a stable `id`.** Without one, dnd-kit numbers its
+  `DndDescribedBy-<n>` id from a module counter that the long-lived server and a fresh browser
+  disagree on, so the page hydrates with a mismatch. `tests/unit/components/sites/dndContextStableIds.test.ts`
+  enforces it (read at `origin/stable` `647b0c80d`); a new sortable list copied from an old one
+  inherits whatever the old one did.
 - **Never replace `window.WebSocket` in an e2e spec.** The dev server's HMR socket is built through it, so the page stops hydrating; stub at the app's own socket seam instead.
 - **`--workers=1` makes the duplicate-page-tree flake MORE likely,** not less; the default worker count passes where a serial run fails.
 - **`freeYearSurvivesToCheckout` times out under full-suite load.** Re-run it alone before blaming the diff.
@@ -273,6 +278,7 @@ Each is a tag on `release/v0.37` promoted to `stable`; `git log --first-parent v
 - `src/proxy.ts` short-circuits ALL `/api/proxy/` matcher paths right after rate limiting, the proactive `active_ctx` refresh must never run on a proxy request, since rewriting `active_ctx` mid-flight desyncs the CSRF token (`HMAC(CTX_SECRET, 'csrf:' + active_ctx)`). Don't add a proxy POST path to the matcher expecting refresh behavior.
 - Manual proxy routes should unwrap upstream errors via the exported `extractUpstreamError()`/`extractUpstreamDetail()` from `_helpers/createProxyHandler` rather than a hand-rolled `data?.error` read, VR_Main_API sends bare-JSON-string error bodies, and that hand-rolled read is what silently killed the login error branches in prod.
 - **The portal's `package.json` name is `vivreal-templates`,** so npm banners make a portal run look like a Templates run. Check the folder, not the banner.
+- **Amplify refuses a build whose `.next` (less `.next/cache`) passes 230,686,720 bytes,** after a green compile; prod keeps the previous build. `amplify.yml` at `origin/stable` `647b0c80d` sweeps `*.map` files and `.next/trace` and prints `artifact bytes excluding cache:` in the job log, so read that line for headroom. Amplify builds with `NEXT_PRIVATE_STANDALONE=true`, so a local `next build` without it understates the artifact by the standalone `node_modules` copy; `outputFileTracingExcludes` in `next.config.ts` trims that copy.
 
 ## Deploy model: release train
 

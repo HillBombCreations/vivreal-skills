@@ -190,7 +190,10 @@ the extraction returns nothing. **Assert you parsed something before you assert 
 count the matches and assert the count first, and pair every "must not contain" with a "does
 contain" on the same input. The same family produced a phantom in the other direction:
 `from "../lib/sectionConfig.js"` matched the plain read pattern and minted a key called `js`
-which then sat in an audit's gap list as a real finding.
+which then sat in an audit's gap list as a real finding. A source-reading test **fails on a
+missing path, never skips it**: with `if (!existsSync(file)) return []`, moving four of its six
+files would shrink the sweep by two thirds and stay green. Collect the missing paths and assert
+that list is empty, as its own named test.
 
 **5. Prove a guard with a direct REFUSE test, never by reverting the source to watch it fail
 and restoring it.** Owner rule (2026-10-06): feed the bad input or bad object straight into the
@@ -257,6 +260,20 @@ layer hides exactly the failure it fakes". What each means for the tests I write
   `bulk-import-refuses-subscribers`, which times out on the first run after `npm ci`. Re-run on
   a quiet machine before chasing it into the diff, and check whether a sibling agent is running
   a suite in the same repo (`portal-testing-playbook.md` gotcha 14).
+
+### Runner traps that read as a verdict
+
+- **`jest.mock(name, factory, { virtual: true })` on a module that IS installed** can fail to
+  re-register after `jest.resetModules()` in a reused worker, so the subject's `require()` throws.
+  A subject that wraps that require in a try/catch fallback then binds its own no-op shim, and the
+  test fails with "the mock was never called" in some full runs only, while passing alone. Drop
+  `virtual` for an installed module, and when the subject has a fallback, first assert that the
+  mock is what got bound (VR_Outreach_API `tests/utils/sentry.test.js` at `origin/main` carries
+  the note).
+- **`node --test tests/` runs no tests.** Node 22 loads a directory argument as a module: exit 1,
+  `MODULE_NOT_FOUND`, `pass 0` (measured on v22.20.0, Windows, 2026-12-20). Name the files, or use
+  the package's own `npm test`, and read the pass count (above 0) with the runner's own exit
+  status, never through a pipe.
 
 ## Backend tests (Mocha + Chai + Sinon + NYC)
 

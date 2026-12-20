@@ -121,6 +121,13 @@ follows it.
   the "On your own web address (domain)" card because the filenames matched, and the new frame
   showed search settings instead. For every pairing, read the card's heading and body, then
   confirm the frame shows that thing.
+- **Two media keys can share a filename and hold different images.** `S44.jpg` under one folder
+  was a portrait app modal; under another it was a landscape homepage hero used on all 47 pages of
+  a site. Find candidate keys by filename, then open each and compare dimensions and content with
+  the shot you are replacing before you write it; an aspect ratio that does not match is a
+  different image. The size rungs `<key>.320|640|1280.<format>` share the base key and ARE written,
+  each at its own width, or narrow screens keep the old image through `srcset` (rungs read in
+  VR_CMS_API `src/shared/generateImageDerivatives.js` at `origin/stable` `07daf6cc`).
 - **No demo site has its own web address.** Every demo site lives on a `*.vivreal.io` subdomain,
   so no demo frame can show "your own web address" connected. For a custom-domain slot, use the
   connect-your-address flow (for example `point-your-address-computer.png`) or change the card's
