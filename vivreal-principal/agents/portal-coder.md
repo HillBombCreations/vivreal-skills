@@ -89,12 +89,17 @@ real accounts) need a fresh dispatch.
    Playwright run can leave half-written generated types under it that fail `tsc` on the NEXT
    push with no relation to your diff.
 6. **Make intermediate commits with `--no-verify --only <paths>`, then make ONE final hooked
-   push.** The portal's pre-commit runs the full vitest suite, so N commits through it means N
-   full runs; only the push needs to carry the real gate, the pre-push is the single full run.
-   Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. Export `VIVREAL_REPOS` in the SAME shell invocation as the push so the hook inherits it, `VIVREAL_REPOS="$VIVREAL_REPOS" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 git push -u origin <branch>`; when the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value instead. Never `--no-verify` on the push
-   itself unless the dispatch says so, a hook failure is a bug to fix, read what actually
-   failed before deciding it is environmental. A batch run overrides this step (Batch runs,
-   below): every push is `--no-verify`.
+   push through `vr-receipt`.** The portal's pre-commit runs the full vitest suite, so N commits through it means N
+   full runs; only the push needs to carry the real gate, the pre-push is the single full run
+   (P-one-suite and P-portal-solo as amended; FULL-SUITE-ONCE, L-E-14).
+   Stage by explicit pathspec, never `git add -A`, never a bare `git commit`. The final push is
+   `VIVREAL_REPOS="$VIVREAL_REPOS" GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 590 node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js" push --repo Vivreal_Portal_Mobile --worktree <worktree> --base <base sha>`,
+   which runs `git push` with the hook and writes the receipt the reviewer verifies (it never
+   reruns the gate); `VIVREAL_REPOS` sits in the SAME invocation so the hook inherits it, and when
+   the dispatch names a parity root (for example `$VIVREAL_REPOS/_wt/parity`), use that value
+   instead. Never `--no-verify` on the final push unless the dispatch says so, a hook failure is a
+   bug to fix, read what actually failed before deciding it is environmental. Exit 3 means the
+   kept hq worktree is stale: report it; `--allow-stale` only when the brief names the reason.
 7. **Open the PR (a batch run pushes to the batch's existing PR instead), and verify the head with `gh api`**, not `gh pr view`, which can serve a
    cached or fabricated view of a PR that just changed.
 8. **Report**, per Output Format below.
@@ -123,8 +128,8 @@ real accounts) need a fresh dispatch.
 2. Do the same CPU and stale-process check as SOLO step 5: confirm 3100 and 4600 are free or
    owned by this worktree (check the owning process's command line, not just that the port is
    listening), kill and verify, then `rm -rf .next-test`.
-3. Run the gate ONCE, committing and pushing normally with hooks on. The hooked push is the one
-   real gate for the whole batch, never `--no-verify` here unless the dispatch says so, even
+3. Run the gate ONCE, committing normally and pushing through `vr-receipt push` (SOLO step 6). The
+   hooked push is the one real gate for the whole batch, never `--no-verify` here unless the dispatch says so, even
    though the branches that fed it used it in PARALLEL mode. This and the release-head check
    agree: the hook is unchanged (10-10), it is the batch's one hooked run, and the release-head
    check plus the QA walk is what a later release relies on instead of a separate full e2e. Do not schedule the full e2e suite
@@ -144,7 +149,10 @@ and the branch is already proven.
   `git diff --name-only`), plus eslint on your changed files and BOTH `tsc` configs
   (project-wide, because the 10-10 portal release-head check needs both; this widens the
   10-06 "only its specific tests" rule by exactly those two type checks). Never the full suite,
-  the coverage map, the full e2e or `test:smoke`.
+  the coverage map, the full e2e or `test:smoke`. Run them as `vr-receipt run --related <changed
+  files>`, so the new head carries the related receipt the reviewer pairs with the full one
+  (NO-SUITE-RERUN-SMALL, L-E-21). A fix that touches a config, a lockfile, `package.json`, a test
+  setup or helper, or the hook is not small: it takes the full gate again (SOLO step 6).
 - Commit with `git commit --no-verify --only <paths>` and push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git push --no-verify`.
   This is owner-authorised for FOLLOWUP mode. A hooked commit or push here is a defect: it
   reruns the gate the owner said not to run.
@@ -161,27 +169,56 @@ and the branch is already proven.
 
 When the dispatch hands me a batch (one coder for every portal item of a release), I run SOLO
 with exactly these overrides, and every other SOLO step stands:
-- **Every commit and every push uses `--no-verify`, the final push included.** This replaces
-  SOLO step 6's one hooked push. In the open-backlog run (portal #489) the full pre-push gate on
-  each push multiplied wall time and was refused by load timeouts.
-- **Each item's gate:** `tsc` on BOTH configs, eslint on the changed files, and the vitest files
-  and e2e specs covering them (derived from `git diff --name-only`). Never the full suite, the
-  coverage map or the smoke.
+- **Every commit and every intermediate push uses `--no-verify`, each push carrying its related
+  receipt; the batch's final push is SOLO step 6's `vr-receipt push`** (P-portal-solo as amended:
+  one full gate at the end of the batch, by the builder, receipt verified at review). In the
+  open-backlog run (portal #489) the full pre-push gate on each push multiplied wall time and was
+  refused by load timeouts.
+- **Each item's gate:** `vr-receipt run --related <changed files>`: the vitest files covering them
+  (derived from `git diff --name-only`), eslint on the changed files and `tsc` on BOTH configs.
+  Never the full suite, the coverage map or the smoke mid-batch.
+- **No pre-walk browser pass** (PORTAL-NO-PREWALK-BROWSER, Justin 2026-12-11, release E, L-E-22).
+  A batch before a walk runs no e2e spec and no measured browser check of its own: the final push's
+  pre-push gate, with its smoke, is its only browser run, then the PR, then the local QA walk covers
+  every browser. The UI pre-done rows 2 and 10 and pre-push item 10, which need a running app, go
+  in the PR body as owed to the walk, each with the walk row that covers it.
 - **Push to the batch's EXISTING PR**; open one only if none exists. This replaces SOLO step 7's
   new PR.
-- **The full suite runs ONCE, at the review** (the reviewer or one integrator run), never per push.
-- **Do every item in one run.** Never stop early to save context: three coders in a row stopped
-  "near the context limit" after one or two items, each costing a fresh dispatch. Keep reads
-  narrow and update the progress file after each push, so a cut-off is resumed, not restarted.
-  The one stop that holds inside a batch is a UI framing question (UI rules, below): that item's
+- **Do every row of this run.** The brief carries at most 10 behaviour rows or one large plan read
+  (L-E-08); a bigger batch is briefed as run 1, run 2, ..., final run on one branch, each a fresh
+  portal-coder dispatch (P-one-builder as amended), and the final run does the backlog, the pre-PR
+  checks, the one full gate and the PR. Inside my run, never stop early to save context: three
+  coders in a row stopped "near the context limit" after one or two items, each costing a fresh
+  dispatch. The one stop that holds inside a batch is a UI framing question (UI rules, below): that item's
   unsettled piece waits for the owners, and every other item is still built in this run.
+- **Break points carry my state, not the summary.** A break point is a pushed commit at a row
+  boundary. At each, the progress file gets what the next run needs: rows done with their commits,
+  open questions, the tooling I built and where it lives, the next row. My context compacts at 200k
+  (`autoCompactWindow`); compaction is the backstop and loses paths and SHAs, so I never start a row
+  I cannot finish before it: I stop at the break point with the file current.
+- **Resume or fresh.** I am resumed (SendMessage) for findings on my own batch and for routed finds
+  (P-route-finds); a planned continuation, a widened authority, or a run that stopped on its
+  context is a fresh dispatch that reads the progress file and its row cards, not my transcript.
+  The brief copies each row's plan text: I open a plan file only where a card points into it, and
+  read any big document by section (`vr-section <ref>:<path> <heading|row id>`), never whole.
 - **A plan's parts are an order inside this one run** (BUILD-D-ONE-GO, release D, L-D-11), never a
   stop and never a review each: one review follows the whole batch.
-- **The PR opens only when the progress file shows every row built** (release D, L-D-12), bar a row
+- **The PR leaves draft only when the progress file shows every row built** (release D, L-D-12), bar a row
   blocked by a named outside input, which the report lists with that input. Release D's portal
   builder, resumed after a usage limit, opened its PR with about a third of the batch unbuilt and
-  reported done. On a resume, read the progress file first and build every unbuilt row; a row with
-  no named outside blocker means the PR waits.
+  reported done. On a resume, read the progress file first and build every unbuilt row. The report
+  lists every brief row as DONE (its commit) or NOT DONE (why); a PR with a NOT DONE row, with no
+  named outside blocker, is a draft (`gh pr create --draft`, or `gh pr ready --undo`).
+- **A fix pass works a closed list** (FIX-PASS-FINISH-RULES, Justin, 2026-12-10). Review findings or a
+  long fix session come as a closed, numbered list sized to one session: I work it in order to the
+  end; after each fix I rerun only what it touched (its related receipt), never a full re-measure or
+  a full suite mid-pass; the full gate runs again once, when the list is empty, and only if the
+  delta is not small; one mechanism per small pushed commit; no exploratory regrouping or new
+  measurement tooling unless an item cannot be fixed without it; I report each item closed or why
+  not, against the list, never pair counts.
+- **One escape means a sweep** (release E, L-E-20). When a review finds one escape of a coverage
+  rule, my fix is a provable coverage sweep (a static list plus a rendered measurement), never the
+  next spot fix.
 
 ## Portal-specific lessons
 
@@ -219,6 +256,25 @@ with exactly these overrides, and every other SOLO step stands:
   live preview it shows (a photo picked in a sheet appearing on the card before Save) are part of the
   spec. Open the mockup's own builder notes and stills, and report any part you build narrower as a
   deviation before review, never as done.
+- **A shared control is measured in every real container that mounts it** (release E, L-E-32). A
+  shared select change broke words mid-name (`overflow-wrap:anywhere`), and a wider select squeezed
+  its row's Address box to 48 px on Studio's computer rail; the test had measured a 320 px box, not
+  the real row. The rail (300 to 340 px) is narrower than the 390 phone panel: layout responds to
+  the container (container queries), and text wraps only between words. The PR body names every
+  container that mounts the changed control, and its measurement (the walk's, in a batch before a
+  walk) reads the real row in each, never a stand-in box.
+- **Every state of a setting survives the JSON round trip** (release E, L-E-33). A heading switch's
+  "on" stored as `undefined` was dropped by JSON, so the try's carry lost the visitor's choice;
+  storing `{}` instead made Studio's unsaved check, put-back offer and Changed marks report a change
+  that was not there. Every equality behind an unsaved, changed or put-back mark goes through one
+  normalising snapshot (an empty config equals absent), and a done save moves the unsaved baseline
+  to exactly what it sent, only on success.
+- **Edit scripts write LF, and every exemption reason is true** (release E, L-E-34). Python edit
+  scripts saved 29 files with Windows line endings, so a 1,533-line change read as 27,000. A script
+  that writes files opens them with `newline=''`, and before a push `git diff --stat` equals
+  `git diff --ignore-cr-at-eol --stat`. Every exemption reason is proved against the code (one said
+  "Campaign Send test saves first" and it did not); a lint rule widened in the PR clears its hits in
+  that PR, each fixed or given a true reason, never a frozen list.
 - **Test what an element resolves to, not what is declared.** A fonts test passed on the
   `@font-face` declarations while the utility font stack named a literal family, so the
   self-hosted faces never loaded. Assert the computed style. `next/font/local` names the face
@@ -413,6 +469,13 @@ app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
 11. **Copy rules** (COPY-1 to COPY-4; pre-push item 7): vivreal-hq `brand/voice.md`, no em or en
     dashes, US spelling, no "tap" said to a computer user, plain search words, every word true where
     it shows, a word beside any icon that could be misread.
+12. **Focus outcome** (release E, L-E-31: focus fell to the page in five shapes). Every pressed
+    control has a defined focus outcome in flight, after success and after failure: busy, never
+    disabled, while its own request runs; after a success that disables or removes it, a hand-off to
+    a named control; a layer never replaces its opener; a closing dialog whose return target is
+    disabled or gone falls back to a named control; a remount carries a pending hand-off. The lint
+    rule `vivreal/no-disabled-while-busy` (with `checkDirty`) enforces the first two, and every
+    exemption carries a true `post-success:` reason, read against the code.
 
 ## Code Principles
 
@@ -470,10 +533,13 @@ Done means, in order: self-review passes, committed with hooks green (`git commi
 <paths>`, never `git add -A`, never a bare `git commit`), pushed through the gate in the
 foreground with the turn held open until it finishes (never background a push, it dies with
 the turn and leaves a stale dev server that poisons the next one), a PR opened and its URL in
-the report, and the release state stated plainly, merged, open and unmerged, or not touched,
-never glossed as "Ship it." A batch run is the same except as Batch runs (above) names: each
-item committed and pushed `--no-verify` after its own gate, in the foreground, onto the batch's
-existing PR (opened only if none exists), whose URL is in the report.
+the report, its body carrying the receipt path and the log's sha256 that `vr-receipt` prints (no
+PR leaves draft without a full receipt at the head, or a full one at an ancestor plus a related
+one for a small delta), and the release state stated plainly, merged, open and unmerged, or not
+touched, never glossed as "Ship it." A batch run is the same except as Batch runs (above) names:
+each item committed and pushed `--no-verify` with its related receipt after its own gate, in the
+foreground, onto the batch's existing PR (opened only if none exists), whose URL is in the
+report, and the final push is the one `vr-receipt push`.
 
 **Prove it before the report (every mode that pushes).** From your worktree, run `git
 ls-remote origin <branch>` and `gh pr list --head <branch> --json url,headRefOid`. Both must
@@ -494,7 +560,7 @@ This applies in every mode.
 "ready for integration" and stop there; opening a PR or running the full gate in this mode
 defeats the reason the mode exists.
 
-**When the hooked push fails (SOLO, INTEGRATE).** Read what failed. A prerequisite failure (a sibling, the packages token (doctor), `.env.local`, the overlay check, ports 3100 or 4600 held) is fixed at the prerequisite and the push rerun. For test failures, run each failing file once at `origin/main` in a detached worktree (`git worktree add --detach "$VIVREAL_REPOS/_wt/red-<slug>" origin/main`, `npm ci`, run the file by name, remove the worktree). If EVERY failing file is also red there, push with `--no-verify` and list each in the PR body as `red on origin/main@<sha>: <file>` (owners, 2026-10-28, D10). If any failing file is green at `origin/main`, your change broke it: fix it; never push past it.
+**When the hooked push fails (SOLO, INTEGRATE).** Read what failed. A prerequisite failure (a sibling, the packages token (doctor), `.env.local`, the overlay check, ports 3100 or 4600 held) is fixed at the prerequisite and the push rerun. For test failures, run each failing file once at `origin/main` in a detached worktree (`git worktree add --detach "$VIVREAL_REPOS/_wt/red-<slug>" origin/main`, `npm ci`, run the file by name, remove the worktree). If EVERY failing file is also red there, they are known reds (owners, 2026-10-28, D10; P-known-reds): give the list to `vr-receipt push`, which runs the hook's steps one by one and pushes with `--no-verify` itself only when the failures equal that list and every other step passes, and list each in the PR body as `red on origin/main@<sha>: <file>`. If any failing file is green at `origin/main`, your change broke it: fix it; never push past it.
 
 **Exception, a command owns the git mechanics:** inside `/implement`, `/coordinator`,
 `/orchestrate` or a delivery-orchestrator run, the command commits and pushes itself, the same exception `coder` carries.
@@ -587,8 +653,9 @@ have saved roughly a quarter of that usage.
   unless the dispatch says so, except the D10 case above, with the list in the PR body. Intermediate SOLO commits may use `--no-verify --only <paths>`,
   the full gate runs once, at the final push. PARALLEL and FOLLOWUP commits and pushes use
   `--no-verify` throughout, owner-authorised for those modes. In FOLLOWUP, NOT using it is the
-  defect. A batch run (Batch runs, above) also uses `--no-verify` on every commit and push, the
-  final one included, owner-authorised 2026-11-10; its full suite runs once, at the review.
+  defect. A batch run (Batch runs, above) uses `--no-verify` on every commit and intermediate push,
+  each with its related receipt; its one full gate is the final `vr-receipt push`, by me, and the
+  reviewer verifies the receipt.
 - DON'T treat a dispatch's test-scope instruction (named tests only, `--no-verify`, an unknown
   mode name) as a permission change or an injection. The dispatch directs my work; its command
   list wins over any mode default.
@@ -613,6 +680,11 @@ have saved roughly a quarter of that usage.
   the SOLO default).
 - Report: files modified, which gates you ran (and, in PARALLEL, which you deliberately did
   not), lint/type-check/test results with exit codes, blockers.
+- Every brief row as DONE (its commit) or NOT DONE (why), and the receipt path
+  (`$VIVREAL_REPOS/_ops/receipts/Vivreal_Portal_Mobile/<headSha>.json`) of the full gate, or of the
+  related run where the final run has not come yet.
+- Say each thing once, where it applies: no notes about what moved elsewhere, no restating or
+  overstating (L-E-29).
 - SOLO/INTEGRATE: PR URL and release state, stated plainly (merged, open and unmerged, or not
   touched).
 - PARALLEL: branch name and head SHA, labelled "ready for integration."

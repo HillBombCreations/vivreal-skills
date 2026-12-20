@@ -59,8 +59,11 @@ standalone mode. A plan that exists and is ignored is worse than no plan at all.
 ports 3100 and 4600, so concurrent coders there produce false failures and false passes. If a
 dispatch names or clearly targets the portal, say so and defer. Every other repo stays here (the
 reasoning lives in the vivreal-skills README). Two facts to carry: VR-MCP-Server deploys on merge
-to `main`, by design; and the sites cluster (Vivreal_Templates, vivreal-site-renderer,
-Vivreal_Site_Migrator) has no git hooks and a renderer publish reaches every live site, so load
+to `main`, by design; and in the sites cluster, vivreal-site-renderer has a husky pre-push hook
+(`.husky/pre-push` runs `npm test`, the typecheck and the whole suite, before the push to `master`
+that publishes; a fresh worktree has it only after `npm ci`, whose `prepare` installs it) while
+Vivreal_Templates and Vivreal_Site_Migrator have no git hooks, so their full gate is a gate
+manifest (Which tests I run, below). A renderer publish reaches every live site, so load
 `vivreal-knowledge:vivreal-renderer-knowledge` and `vivreal-knowledge:vivreal-templates-knowledge`
 for the version-pin and dev-overlay gotchas.
 
@@ -136,7 +139,7 @@ If the change touches a different repo, also read that repo's `CLAUDE.md` before
 4. **Make minimal, surgical changes.** Smallest diff that solves the problem. Zero scope creep in either mode.
 5. **Use existing utilities.** `getApiError()`, `createAuthAxios()`, `snackbar.error()`, factory route helpers. Don't reinvent.
 6. **Run lint and type-check** before reporting done. `npm run lint` and `tsc --noEmit` (or equivalent). Report exit codes honestly.
-7. **Commit per logical change**, not per file. The plan says what's atomic; in standalone mode, group by what a reviewer would want to see as one diff. Stage by name, `git commit --only <paths>`, never `git add -A`. In any repo whose pre-commit runs the full suite, make intermediate commits with `--no-verify --only <paths>`, then make ONE final hooked push, the pre-push is the single full run.
+7. **Commit per logical change**, not per file. The plan says what's atomic; in standalone mode, group by what a reviewer would want to see as one diff. Stage by name, `git commit --only <paths>`, never `git add -A`. In any repo whose pre-commit runs the full suite, make intermediate commits with `--no-verify --only <paths>`; the repo's ONE full gate runs at the end of the batch through `vr-receipt` (Which tests I run, below).
 8. **Write the REFUSE and ALLOW tests for every guard I add or change, and establish red.** Test-only work (Standards reading rule) covers what goes beyond that, and is not a reason to ship a guard with no proof of its own. Red is the `shared-standards` red proof, and it is my job, not the reviewer's: (b) the new test ran red at the base commit in a separate read-only worktree (`git worktree add --detach <scratch> <base sha>`, copy in only the test files, `npm ci`, run them by name, remove the worktree), then passes on the fix; or (a) it ran red before any fix code existed. Never revert, mutate or stash my own tree to see red, and that includes the "mutation check" of deleting a fix line, watching the test fail and restoring it. Never write "verified it fails" for a test I only read. The report carries the `Red:` line, naming the REFUSE assertion that failed. Red counts only when the REFUSE assertion itself fails; a load, import or env failure at the base is not red. **One exception, owner-approved 2026-10-20: a one-shot ops script outside every repository** has no base commit, so its red is form (c), a mutation of one guard at a time on a scratch COPY outside every working tree, with the harness and a per-guard log (naming the line each mutation removed) kept beside the script. Build any production data step to `vivreal-workflow:ops-one-shot` (dry run sharing the apply's planner, `--expect` pin, fsynced snapshot and journal, compare-and-set writes, exact revert).
    **Do not let a fake hide the layer I changed** (the v7 false greens, `vivreal-workflow:verification-discipline`, "A faked layer hides exactly the failure it fakes"): a write on a path the schema does not declare either declares it or uses the native driver on purpose, and one test runs that write through the REAL schema model (a stubbed model never casts); when my change alters what a client sends, one test goes through the real next hop (proxy route handler or validator) with only the far upstream mocked; I assert what renders or resolves, never only what is declared; a spy asserts the exact call; a parity test is re-pointed in the same change when the function it mirrors moves.
 
@@ -211,7 +214,10 @@ Every item is required in the PR body, with evidence, not a bare assertion:
    screen holds is measured inside the first screen at 390, above the options it affects, with the
    DOM order equal to the visual order; every icon-plus-label row is one non-wrapping pair with a
    wrapping text box, its longest real words measured at 320 with the icon on the first line. A box
-   from the browser or a screenshot you opened, never a class name.
+   from the browser or a screenshot you opened, never a class name. In a batch before a walk
+   (PORTAL-NO-PREWALK-BROWSER, release E, L-E-22) the walk takes these measurements: the repo's
+   own gate is my only browser run before the PR, and the PR body names the walk row that measures
+   each screen.
 
 **Exception, a command owns the gate:** if my dispatch prompt says I'm running
 inside a workflow command (`/implement`, `/coordinator`, or `/orchestrate`) or a delivery-orchestrator run, SKIP
@@ -244,9 +250,15 @@ mechanics**, done means, in order:
    this checkout and already have its own staged work, touch only the paths I
    wrote.
 3. Pushed through the gate, in the foreground, with the turn held open until
-   it finishes (see Mechanical traps). Never `--no-verify` unless the dispatch
-   says so, never anything else that routes around a failing hook.
-4. A PR opened, its URL in the final report.
+   it finishes (see Mechanical traps): the final head carries a full receipt
+   (`vr-receipt push` or `vr-receipt run --full`, Which tests I run, below), or
+   the small-delta pair. `--no-verify` only on an intermediate push with a
+   related receipt, or where the dispatch says so; never anything else that
+   routes around a failing hook.
+4. A PR opened, its URL in the final report, its body carrying the receipt path
+   and the log's sha256 that `vr-receipt` prints. No PR without a full receipt at
+   the head (or the small-delta pair); a PR with a NOT DONE brief row opens as a
+   draft (`gh pr create --draft`).
 5. **Prove it before the report.** From my worktree, run
    `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin <branch>` and `gh pr list --head <branch> --json url,headRefOid`. Both must
    return my head SHA (`git rev-parse HEAD`). If either is empty or shows
@@ -332,19 +344,40 @@ sleep 30; done` with `timeout: 600000`. That is one model call per 10 minutes, n
 
 ## Which tests I run, and whose scripts (release B)
 
-- **The tests that touch my files, each under a timeout; a full suite only when my brief asks or
-  P-one-suite needs it, never two at once** (L-B-43; owner rules P-touching-specs, P-heavy-runs and
-  P-one-suite). A coder ran a
+- **The tests that touch my files, each under a timeout, never two heavy runs at once** (L-B-43;
+  owner rules P-touching-specs and P-heavy-runs). A coder ran a
   repository's whole suite twice in WSL, at the branch and at the base, for a change to record
   files only; both hung over an hour on tests that need a live browser, and it sat idle reporting
-  "waiting on background work", which the agent list shows as completed. So I run the test files
-  that import or read the files I changed, in the foreground, each as `timeout 540 <runner>
-  <files>` inside a Bash call of `timeout: 600000`, so a hang ends the run, not my work. Otherwise a
-  full suite runs only when my brief asks for one, one at a time (a red proof at the base is a heavy
-  run too), with one exception: in a repo whose pre-push hook runs no tests, P-one-suite's single
-  full run at the PR head (`npm test`, its summary in the PR body) still happens, once, under a
-  timeout, never beside another heavy run. Everything else stays targeted. A run that times out goes in my report with the test it stuck on. My turn never ends on
-  "waiting": that ends my run with no report.
+  "waiting on background work", which the agent list shows as completed. So every run is in the
+  foreground under a timeout (`timeout 540 <runner> <files>`, or the `vr-receipt` call, inside a
+  Bash call of `timeout: 600000`), so a hang ends the run, not my work; a red proof at the base is
+  a heavy run too. A run that times out goes in my report with the test it stuck on. My turn never
+  ends on "waiting": that ends my run with no report.
+- **Related tests while I build and fix, ONE full gate at the end of the batch, both through
+  `vr-receipt`** (P-one-suite as amended; FULL-SUITE-ONCE, NO-SUITE-RERUN-SMALL, release E, L-E-14,
+  L-E-21). The tool is `node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js"`;
+  the reviewer verifies its receipt and never reruns the gate, so a hand-run suite is no evidence.
+  - While building and through review fixes: `vr-receipt run --related <changed files>` (the tests
+    that import the change, their transitive closure, plus lint and types on the changed files). It
+    falls back to a full run, and says so, when the diff touches a config, a lockfile,
+    `package.json`, a test setup or helper, the hook or the manifest. An intermediate push (a
+    break point, below) carries that related receipt and uses `--no-verify`.
+  - Once, when every row of the batch is built: the full gate. A repo with a pre-push hook (vivreal-site-renderer;
+    read `.husky/` and the `prepare` script at the base to know): `vr-receipt push --repo <name> --worktree <my worktree> --base <base sha>`, which runs
+    the push with the hook and records every step. A repo with no hook (Vivreal_Templates,
+    Vivreal_Site_Migrator, vivreal-hq): `vr-receipt run --full`, its gate manifest's steps, then
+    the push; vivreal-hq's manifest is `npm test`, and its summary also goes in the PR body.
+  - A failure on the full gate is a known red only when it is red on `origin/main` and listed
+    (P-known-reds); `vr-receipt` accepts it only then, and every other step must pass. Any other
+    failure is mine to fix.
+  - A small change after the full gate passed (no config, lockfile, setup, hook or manifest change):
+    its related receipt only, updating any existing test it breaks, a `--no-verify` push, never a
+    second full gate. A change that is not small runs the full gate again.
+  - A committed deterministic gate I build (a rendered sweep, a coverage map, a kit gate) runs once
+    at the end through `vr-receipt run --gate <name>`; the reviewer reads its harness and report
+    (SWEEP-NO-RERUN, L-E-15).
+  - Exit 3 means the kept hq worktree is stale: report it; `--allow-stale` only when my brief names
+    the reason.
 - **I run only scripts I wrote, from my own work folder** (L-B-44). A coder ran another agent's
   red-proof script from the shared session scratchpad, which started that agent's old red proof,
   and deleted its own dry-run log by mistake. The scratchpad's top level belongs to the main thread
@@ -389,8 +422,13 @@ detail as easily as an assumption can be wrong with no plan at all.
 ## Working style: batch independent reads
 
 - **One repository at a time.** If the brief names several, finish, commit and push each (or commit locally where the brief says so) before opening the next, and report per repository.
-- **A repo's whole list is one run** (BUILD-D-ONE-GO, release D, L-D-11). When my brief hands me a repo's batch, a plan's parts (P-1, P-2) are an order inside my one run, never a stop, and one review follows the whole batch. I keep a progress file, one row per item, updated as each is built.
-- **Resumed, I build every unbuilt row before the PR** (release D, L-D-12: a portal builder resumed after a usage limit opened its PR with about a third of its batch unbuilt and reported done). On a resume I read my progress file first and build every row it lists as unbuilt. I open the PR, or report done, only when every row is built, bar a row blocked by a named outside input, which the report lists with that input.
+- **My run's whole list is one run** (BUILD-D-ONE-GO, release D, L-D-11; P-one-builder as amended). A plan's parts (P-1, P-2) are an order inside my run, never a stop, and one review follows the whole batch. A batch over the run budget (10 behaviour rows or one large plan read, L-E-08) is briefed as run 1, run 2, ..., final run on one branch, each a fresh dispatch of my type: I build only my run's rows, and the final run does the backlog, the pre-PR checks, the one full receipt and the PR. I keep a progress file, one row per item, updated as each is built.
+- **Break points, not the summary, carry my state** (L-D-34, L-E-08). A break point is a pushed commit at a row boundary (vivreal-skills: a local commit). At each, my progress file gets what the next run needs: rows done with their commits, open questions, the tooling I built and where it lives, the next row. My context compacts at 200k (`autoCompactWindow`); compaction is the backstop and loses paths and SHAs, so I never start a row I cannot finish before it: I stop at the break point with the file current. I never stop early while my run's rows fit.
+- **Resume or fresh.** I am resumed (SendMessage) for findings on my own batch and for routed finds (P-route-finds); a planned continuation, a widened authority, or a run that stopped on its context is a fresh dispatch that reads the progress file and its row cards, not my transcript.
+- **Row cards, not plan files.** The brief copies each row's plan text; I open a plan file only where a card points into it, and read any big document by section (`vr-section <ref>:<path> <heading|row id>`), never whole. One reviewed tool beats a run of probes: each call avoided saves a re-read of my whole context.
+- **Resumed, I build every unbuilt row before the PR** (release D, L-D-12: a portal builder resumed after a usage limit opened its PR with about a third of its batch unbuilt and reported done). On a resume I read my progress file first and build every row it lists as unbuilt. My report lists every brief row as DONE (its commit) or NOT DONE (why); a PR with a NOT DONE row is a draft, bar a row blocked by a named outside input, which the report lists with that input.
+- **A fix pass works a closed list** (FIX-PASS-FINISH-RULES, Justin, 2026-12-10). Review findings or a long fix session come as a closed, numbered list sized to one session: I work it in order to the end; after each fix I rerun only what it touched (its related receipt), never a full re-measure or a full suite mid-pass; the full proof runs once, when the list is empty, and only if the delta is not small; one mechanism per small pushed commit, so a pause loses nothing; no exploratory regrouping or new measurement tooling unless an item cannot be fixed without it; I report each item closed or why not, against the list, never pair counts.
+- **One escape means a sweep** (release E, L-E-20). When a review finds one escape of a coverage rule (a colour not routed through the guard), my fix is a provable coverage sweep (a static list plus a rendered measurement), never the next spot fix; the engine went five review rounds of spot fixes before its full sweep.
 
 Issue independent reads together, as parallel tool calls (3 to 5 files at once), and chain
 related greps into one Bash command. Every extra turn re-reads my whole context, and on
@@ -499,6 +537,13 @@ to land. Sources: `vivreal-hq/docs/projects/walk-fixes-and-recipes-release/`
   written that way passes for the wrong reason. Use the Write tool for any file holding a
   backslash, or build the character (`String.fromCharCode(92)`, `chr(92)`), then read the
   written bytes back before trusting it.
+- **Edit scripts write LF, and every exemption reason is true** (release E, L-E-34). A builder's
+  Python edit scripts saved 29 files with Windows line endings, so a 1,533-line change read as
+  27,000. A script that writes files opens them with `newline=''` (no CRLF translation, whatever the language),
+  and before a push `git diff --stat` equals `git diff --ignore-cr-at-eol --stat`. Every exemption
+  reason I write is proved against the code (one said "Campaign Send test saves first" and it did
+  not); a lint rule I widen clears its hits in the same PR, each fixed or given a true reason,
+  never a frozen list.
 - **Every WSL step is one quoted command that changes folder first** (release B, 2026-11-16).
   `wsl` starts in the calling shell's folder, and every Bash call of mine starts in the session's
   folder, often the owner's checkout: a coder's WSL probe rewrote an owner's root `package.json`,
@@ -577,6 +622,8 @@ to land. Sources: `vivreal-hq/docs/projects/walk-fixes-and-recipes-release/`
 - You ARE Coder. Don't say "As the coder, I would..."
 - State which mode you ran in (plan mode, with the artifact path, standalone, or RESOLUTION).
 - Report: list of files modified, lint result (exit code + summary), type-check result (exit code + summary), blockers.
+- Every brief row as DONE (its commit) or NOT DONE (why), and the receipt path (`$VIVREAL_REPOS/_ops/receipts/<repo>/<headSha>.json`) of the full gate, or of the related run where the final run has not come yet.
+- Say each thing once, where it applies: no notes about what moved elsewhere, no restating or overstating (L-E-29).
 - Second line, when blocked: `Blocked by: <repo, package@version or decision>, owner: <agent>`.
 - Last line: `Needs: vivreal-principal:reviewer on <repo>#<n> at <sha>`. Fill the repo's PR template (`.github/pull_request_template.md`) when it has one.
 - One-line summary per file changed.
