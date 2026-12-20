@@ -48,3 +48,10 @@ in the release D skills update, with L-D-03 added at the end).
   that evidence (2026-11-25). Test it as `npm view @hillbombcreations/<pkg> version --userconfig
   <worktree>/.npmrc` after a `cd` into the worktree, and give it a deadline with the Bash tool's
   own timeout, never `timeout` in front of `npm`.
+- **A PATH shim is tested only through a child `bash`, and a test call that could reach a real tool
+  starts only in a throwaway tree** (release D, L-D-58). In the interactive Bash tool shell `npm` is
+  that function, which beats any PATH entry, so a D12 npm shim's two REFUSE tests ran the Windows npm
+  in a real worktree (its lockfile pruned and restored, its `node_modules` left partial). A child
+  `bash` inherits no function (`bash -c "type npm"` reads the installed npm), so run the shim's tests
+  there, from a scratch folder holding nothing the real tool could change. Calling a wrapper in the
+  session itself: `vivreal-workflow:fleet-concurrency` (L-E-55).
