@@ -333,6 +333,9 @@ close it in the pre-roll of every portal take; give a dismiss helper both labels
   sound from a capture browser only reaches the owner's speakers: on 2026-11-11 a test browser
   played a Studio sample video at him while he worked. Pass `--mute-audio` in the launch args of
   every Chromium you start (your own Playwright scripts, `launchPwaDevice`'s `extraArgs`).
+- **No commercial music in what you hand over.** Music in our social videos is owned or licensed for
+  business use (`vivreal-content:content-planner`, A12): flag a ripped commercial track in any
+  footage or reference you are given, and never add one.
 - **Text scans are case-sensitive.** A scan for a label or a plan figure misses it when the screen
   writes it in another case. Scan for the words exactly as the product prints them, or lower-case
   both sides when the case does not matter.

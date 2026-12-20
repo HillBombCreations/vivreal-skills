@@ -66,6 +66,10 @@ social row never requests one: a row with no existing tutorial uses screenshots 
   `youtube-editor` as "later"). Human records, human uploads. You still write the brief, the
   chapter list, and the thumbnail spec.
 - **Trending audio** is always picked by a human on the posting day, in the app.
+- **Music in our social videos is owned or licensed for business use** (owner, 2026-11-05; process
+  tune-up design 10.1, A12). A brief names each track's source and licence; a ripped commercial
+  track in a draft, a reference cut or a shared footage file is flagged in the report and never
+  planned into a post.
 - **Posting.** Everything ships as a draft. Humans publish.
 
 **Never dispatch a producer yourself.** You have no `Agent` tool on purpose: planning must not
