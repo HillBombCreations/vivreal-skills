@@ -15,10 +15,11 @@ before the review that would pass it, never on the night it runs.
 - **A new alarm is checked against the account's own alarm monitors** (release E, L-E-03). An alarm created
   with its actions off is safe only if no other monitor counts it as a fault: Secure's alarm verifier pages
   for any actions-off alarm missing from its hold list (Secure code, which deploys once), the daily
-  stuck-alarm digest reads it, and the alarm push bridge pushes every ALARM transition whatever
-  `ActionsEnabled` says. Release E's plan shaped seven actions-off alarms against their own first
-  datapoint, never named the verifier, and four deployed before the hold list would. The plan orders the
-  hold entry or the flip before the alarm exists (`vivreal-infra:vivreal-observability`).
+  stuck-alarm sweeper reads it, and the alarm push bridge skips an actions-off alarm only when its
+  `ActionsEnabled` read succeeds (release E OC-1; a failed read pushes). Release E's plan shaped seven
+  actions-off alarms against their own first datapoint, never named the verifier, and four deployed
+  before the hold list would. The plan orders the hold entry or the flip before the alarm exists
+  (`vivreal-infra:vivreal-observability`).
 
 ## Proofs and gates
 

@@ -153,6 +153,25 @@ writes one `alarm.verify.sweep_complete` line (VR_Secure_API `src/alarmVerifier/
 sweep line, so a log filter on it reads a false zero (it did on 2026-11-19, while the sweep line
 itself read 0 failing). Filter on the event name and read `alarms_failing`.
 
+**An actions-off alarm is safe only if no other monitor counts it as a fault** (release E, L-E-03).
+Release E's plan shaped seven actions-off alarms against their own first datapoint and never named
+the verifier; four would have deployed before Secure's hold list, which is Secure code
+(`src/alarmVerifier/holdList.js`: named, dated entries, each ending within 45 days) and deploys once.
+So a new alarm is checked against every monitor that reads alarms, not only its own topic: the
+verifier's hold list, its stuck-alarm sweeper (`src/alarmVerifier/services/findStuckAlarms.js`, at
+`origin/stable` `8a3b3291`),
+and the staff push bridge (VR_OnCall_Webhook `src/alarmPushBridge.js`), which since release E's OC-1
+reads the alarm's `ActionsEnabled` and skips an actions-off alarm, but pushes when that read fails
+(fail open, read at `origin/main` `38b7e18`). The hold entry or the flip is ordered before the alarm
+exists. The plan check is `vivreal-workflow:release-conductor`, `references/plan-check.md`.
+
+**An alarm's description follows the function's failure path** (release E, L-E-06, the Outreach API
+review pass 1, B2). Outreach API #112 made its SNS consumers throw on a database outage so a new
+failure queue keeps the event, and four existing alarms on those functions still said the event was
+lost, though all four fire beside the new alarm in that outage. A change to how a function fails (a
+swallow made a throw, a retry or a failure destination added) re-reads every alarm on that function
+and its log metrics, and a test pins that no description states a consequence the code no longer has.
+
 ## What v7 deployed (2026-10-20), and how to check it
 
 The estate grew in the v7 release. These are pointers to the templates and checks, not a roster;
@@ -316,6 +335,17 @@ own error handling, Sentry included, sees a refusal. So:
   2026-11-19) skips it in two route rules and adds the headers to all of them
   (`vivreal-knowledge:vivreal-main-api-knowledge`, the WAF bullets).
 - **Prove it with the app's real `Origin`** (next section).
+
+**A wildcard record on one distribution blocks every name it covers on another** (release E, L-E-45).
+Once a zone's wildcard DNS record points at one CloudFront distribution, CloudFront refuses to add any
+name in that zone to ANOTHER distribution ("an incorrectly configured DNS record that points to another
+CloudFront distribution"). Release E's T+10 re-move rolled one customer subdomain back to its old
+Amplify host after the wildcard existed: Amplify's re-add went FAILED, the restored CNAME pointed at a
+distribution that never came up, and the site was down about 10 minutes until the record was deleted
+so the wildcard answered. A move tool or runbook that adds a wildcard treats a later rollback of a
+covered name as fix-forward (delete the exact record, let the wildcard answer), never a re-add of the
+alias, and its read-back waits cover the old distribution letting go of the alias, so first-try
+rollbacks stay rare.
 
 ---
 

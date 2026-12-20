@@ -139,6 +139,15 @@ loop.
   **A runtime-only change moves no alias** unless the function sets `AutoPublishAliasAllProperties:
   true` (`vivreal-infra:vivreal-lambda`): the stack updates, `$LATEST` reads the new runtime, and
   every request still runs the old version, which only step 1 shows.
+- **A rollback is not proven by the stack status** (release D, L-D-55). CMS's D2 rolled back on a
+  deploy-role refusal and its stack read `UPDATE_ROLLBACK_COMPLETE`, but the role could not
+  `codedeploy:StopDeployment`, so four CodeDeploy traffic shifts finished after the rollback and
+  four live aliases served v2.27.0 beside v2.26.0 until they were restored by hand. After any
+  rollback of an aliased stack, read each alias's version and its qualified `CodeSha256` (step 1)
+  against the version recorded before the deploy, never only the stack status. The role has held
+  that action since then (Sid `CodeDeployStopDeployment`, hq `deploy-role-permissions.yaml` at
+  `origin/main` `3e7d34f4d`, added `64b5cc0e4`); the plan's deploy-role coverage table is
+  `vivreal-workflow:release-conductor`, `references/plan-check.md`.
 - **The artifact.** `aws lambda get-function --function-name <fn>[:live] --query Code.Location`
   returns a presigned URL; download and unzip it. Read `node_modules/<pkg>/package.json` for a pinned
   package, and grep the bundle for a string that exists only after the change. Bundlers inline JSON
@@ -202,6 +211,20 @@ stopped on a DLQ event source mapping shown as Replacement True, plus Dynamic ro
    rule (b)).
 4. **Read the normal view** of `describe-change-set`. `--include-property-values` hides the form
    rows (46 rows where the normal view showed 102), so it is a cross-check only.
+
+**A preview never exercises the deploy role** (release D, L-D-55): every Added or Modified resource
+type and name prefix is read against the role's statements before the window
+(`vivreal-workflow:release-conductor`, `references/plan-check.md`, which holds the table).
+
+**A template that publishes Lambda versions is exercised for its first deploy** (release E, L-E-44,
+STOP-B6, Templates #238). Two `AWS::Lambda::Version` resources publishing one function fail the first
+deploy whenever both carry the same build: PublishVersion answers unchanged code with the existing
+version, the second resource claims version 1 again, and CloudFormation refuses it and rolls back.
+Unit tests, the preview and the local walk never run that first deploy against real Lambda, so the
+first-deploy case (equal builds) is previewed AND exercised against a real account before release
+day. Any step that reads a stack's or a resource's absence tolerates only the named does-not-exist
+error and stops on every other. The shared site origin's form of this is
+`vivreal-knowledge:vivreal-templates-knowledge`.
 
 ## Release-train traps that look like deploy failures
 
