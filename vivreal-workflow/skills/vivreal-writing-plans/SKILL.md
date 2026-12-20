@@ -134,6 +134,10 @@ row's count is at most 1:
   each row ending in a `HANDOFF` line (L-C-33); and the deploy day holds the machine's keep-awake
   from the first deploy to the last lane's end (L-C-28; `vivreal-workflow:release-conductor`,
   `references/deploy-day.md`).
+- **Release E's runbook rows**, in `references/runbook-rows.md`: only a deploy's landed proof gates
+  the next step and each step verifies by a targeted read (L-E-38), a fallback setting gets a
+  read-back row (L-E-56), a QA business read sits inside its audience (L-E-61), and the plan meets
+  every row of release-conductor's plan check (L-D-56, L-E-12, L-E-47, L-E-54, L-E-59).
 
 ## Help and marketing this release makes untrue or adds (REQUIRED in a release plan)
 
@@ -168,8 +172,10 @@ added these:
   rows; a fix touching a file no row lists stops it with "uncovered file", and the planner adds a
   row (a plan delta, reviewed by changed section). A row with an empty or unqualified `files:` entry
   fails review.
-- **The plan names an end smoke lane**: one row per lane, walked at the end of every generated
-  re-walk round to catch a regression outside the fixed family.
+- **The walk plan follows `vr-walk-phase`'s contract**, laid out in `references/walk-plan-template.md`:
+  row tables with `Lane` and `files:` columns, a `## PRs` table, `## Files no row walks`, and one
+  NOT WALKED table. The tool adds each lane's first not-yet-walked row as the round's end smoke lane,
+  so each lane's broadest check goes first.
 
 Release D added these:
 
@@ -202,8 +208,8 @@ Release C added these:
   re-walk round is a phase `vr-walk-phase` generates from the reviewed plan (the failed rows, every
   row whose `files:` meets the fixes' diff, the end smoke lane), never a hand-written phase file or
   brief, and it needs no review of its own (O-8).
-- **The NW list is one table** the walk briefs copy word for word: each not-walkable row with the
-  reason and its named proof. A row that needs a Sentry event (the local portal sends none) or a
+- **The NW list is one table** under a NOT WALKED heading, each line `NW-<n>` naming its row, which
+  the walk briefs copy word for word: each not-walkable row with the reason and its named proof. A row that needs a Sentry event (the local portal sends none) or a
   key-mode Stripe event (`stripe listen --forward-connect-to` forwards only connected accounts'
   events) is on it, or has a harness path, before the walk GO. So is a row whose list read comes from
   the portal's own cache, unless it starts from a fresh profile.
@@ -240,6 +246,10 @@ with no tripwire".
    under a floor set with zero headroom, so CI would refuse the deploy in the middle of an incident.
    Run every stop and rollback action through the repository's gates (coverage floors, size checks,
    required checks) on paper or by dry run, and write the companion change it needs into the action.
+4a. **A standalone-migration gate kept inside a release that changes sites on purpose** (release E,
+   L-E-02). "Every site equals its old answer" stops a correct release. When the migration joins a
+   release, re-derive the gate: equal except the planned changes, listed per site; an unplanned
+   difference still stops.
 
 **Rows that drift from settled answers**
 5. **A settled precondition whose design still says the old one.** When a precondition settles (a
@@ -257,6 +267,10 @@ with no tripwire".
    review, NEW CLASS). Read hq `decisions.md` to its last line before writing a rule into the plan,
    and cite the newest entry on that rule: a plan read the record only to an earlier line and routed
    walk finds by origin when the owners had just said "fix what fails the walk".
+8b. **An owner decision that lands after the design was approved** (release E, L-E-01). Check every
+   "unchanged" or "stays as it is" claim in the design against it. TOKEN-FIX-WITH-HOSTING (12-04)
+   needed the parking path working; the approved design (12-03) kept parking on Amplify with no pool
+   app, so the first site-less purchase would have failed.
 
 **Guards that lose their fail-safe**
 9. **A guard narrowed to one read with no tripwire** (release C F222 design review, 2026-11-18, NEW
@@ -358,7 +372,8 @@ prompt: Review the plan at docs/projects/<slug>/plan.md in ARTIFACT mode against
   (FAIL a plan that deploys a repo more than once in the release unless an owner exception
   is recorded in hq decisions.md, a release plan without the help and marketing section,
   a walk plan whose click, focus, touch or keyboard rows have no WebKit leg, a walk plan row
-  with no repo-qualified `files:` entry, a plan with a
+  with no repo-qualified `files:` entry, a walk plan `vr-walk-phase` cannot parse, a runbook row
+  that misses a row of references/runbook-rows.md, a plan with a
   row still waiting on a design or an answer, and a fold revision that dropped passed lines). Verdict PASS or
   FAIL with section citations. Write to
   docs/projects/<slug>/plan-review-N.md.
