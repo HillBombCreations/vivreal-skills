@@ -171,6 +171,11 @@ Written as the state after D12 (pending: live once that step's deploy is proven)
   W4: `lambda:InvokeFunction` on VR_Main_API's LifecycleScanFunction only (its name from the stack parameter
   `MainLifecycleScanFunctionName`), the payload exactly `{ kind: 'upgTestSend', pieceId, version, to }` with `to` the
   signed-in operator's own address; Main sends only to an address on its allow list.
+- **An Upgrades switch sends its approval only with a state change** (release E, L-E-62; read at
+  `origin/deploy/admin-app` `e8e7bc227`). `saveState` in `src/components/Upgrades/PieceEditor.tsx` (and in
+  `CodeEditor.tsx`) returns before any call when the chosen state equals the stored one, so a GO reference or a
+  below-floor approval typed for a piece already On is never recorded. Read the editor's save conditions before planning
+  a flip on a live piece: release E's F1 needed Pause, then On with the GO reference.
 - **Marketing figures the app's tags fed are retired** (F454, D454-W9): Secure's `appTagsLeft` (the ISO time from the A14
   annotation) marks such a figure `retired` for a range starting on or after that day (`src/lib/marketing/deriveView.ts`);
   an annotation is drawn only inside its own range (F635).

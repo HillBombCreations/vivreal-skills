@@ -26,7 +26,15 @@ that way and to prove it.
    capture has moved ahead of their committed row). No GO, or a GO that does
    not name the kits or the head, means STOP and say what is missing. A resumed message never widens
    what the first GO named; a new kit or a new head needs a fresh dispatch.
-2. **The head is pinned:** `Vivreal_Site_Migrator` `origin/master@<sha>`, read with
+2. **The brief pins each stage's head and hashes, never "master"** (release D, L-D-64: a K1 brief said
+   "from origin/master", a later merge had changed all four kits, so master could not give the GO's
+   hashes and the stage stopped with nothing staged). The brief names, for each stage, the SHA the plan
+   pins (a merge SHA reachable from `origin/master`, not always its tip) and the content hash planned for
+   each kit. A brief that names a branch, or no hashes, is a STOP that says what is missing. For a SHA
+   behind the tip, the worktree is made at that SHA (`worktree add --detach <path> <sha>`) and
+   `git merge-base --is-ancestor <sha> origin/master` must pass; the `ls-remote` equality below applies
+   when the brief pins the tip. Step 2's planned hash for each kit must equal the brief's, or STOP.
+   **The head is pinned:** `Vivreal_Site_Migrator` `origin/master@<sha>`, read with
    `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git ls-remote origin master` in that fresh worktree, made first with the one-off form
    (`GCM_INTERACTIVE=never timeout 300 git -C "${VIVREAL_REPOS}/Vivreal_Site_Migrator" fetch origin && git -C "${VIVREAL_REPOS}/Vivreal_Site_Migrator" worktree add --detach "${VIVREAL_REPOS}/_wt/kitstage-<date>" origin/master && GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 60 git -C "${VIVREAL_REPOS}/_wt/kitstage-<date>" ls-remote origin master`),
    and equal to the SHA in the GO. Work in that fresh worktree at that SHA under `${VIVREAL_REPOS}/_wt/`, never in a shared checkout, and stop if `git status
@@ -102,7 +110,14 @@ the WSL rules are `vivreal-workflow:shared-standards`, `references/wsl.md`):
    <id> --industry <industry> --variation-key <key> --label <label> [--blurb <blurb>] --bucket
    vivreal-site-templates --out <run>/out/<id>` with no `--execute`; each exits 0. Record each
    planned content hash. A kit whose planned hash differs from its live row's is CHANGED; one whose
-   hash is equal is UNCHANGED and is never executed. A refusal is a STOP with its exit code named:
+   hash is equal is UNCHANGED and is never executed. **Each planned hash equals the capture's own**
+   (release E, L-E-48: a gate that edited the blueprint in place staged 10 kits with their page bodies
+   gone): a script in the run folder computes `computeContentHash` (`src/publish/canonical.js`) of the
+   capture's `blueprint.json` parsed with the loader's `SiteBlueprint`, as
+   `tests/kit-gate-reads-a-clone.test.js` does, and any difference is a STOP. Before the dry runs,
+   `node --test tests/kit-gate-reads-a-clone.test.js tests/kit-wordmark-one-text.test.js` passes at the
+   head (L-E-58: a kit logo with a second `<text>` drew a kit word over every owner's name;
+   `vivreal-knowledge:vivreal-migrator-knowledge`, "Release E kit traps"). A refusal is a STOP with its exit code named:
    3 a seedable copy names its own brand or town, 4 a media source only this machine can fetch, 5 a
    capture folder that is not the template id's own, 6 an address the renderer reserves, 7 a map or
    embed item with no link (`vivreal-knowledge:vivreal-migrator-knowledge`, publish-time kit checks).

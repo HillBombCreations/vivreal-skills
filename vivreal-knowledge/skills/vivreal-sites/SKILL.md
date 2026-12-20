@@ -41,6 +41,13 @@ A **site** is a Mongo document (`sites` collection, in the group's tenant DB) ho
 - **`/privacy` and `/terms` 404 on a site that stores no policy page** (v6, owner 2026-10-14: no invented legal text); a stored policy page resolves like any other.
 - **Shops (release B, live 2026-11-17).** Each shop has a sales tax switch, "Collect sales tax at checkout", off until its owner turns it on, and turned on only when Stripe Tax (or Square's catalog tax) is ready; checkout then asks the provider to add tax. A product with options and ONE stock number holds one shared count for every option, in the bag, at checkout and when an order is paid. The rules: `vivreal-knowledge:vivreal-product-rules`.
 - **Help lives at vivreal.io/help** since the help move (FIN-A11, 2026-11-20): the help centre's own app (base path `/help`; `vivreal-templates-knowledge`, base path sites) serves it behind the vivreal.io front door, and help.vivreal.io forwards every address there with one redirect. Before the move help.vivreal.io served it and vivreal.io/help redirected there. Link, read and check help pages at vivreal.io/help; the portal's help links name it too.
+- **A hosting change must not serve a site nobody asked to publish** (release E, L-E-46). Shared hosting serves a site
+  from its row in the address register through a wildcard, so it also served rows the old model never gave an address:
+  at S-29, 42 never-published sign-up sites went public (some with spam names, two showing the sign-up email), found by
+  an owner's question, not by the design or its review. A hosting design lists what was NOT served before and keeps it
+  unserved (serve only a site its owner asked to publish), and its review asks what newly answers. Hiding a row by a
+  register state the resolver refuses also stops it publishing (AttachHost needs `active`), so such a hide needs a
+  reopen path until the rule ships. The design checklist is `vivreal-principal:architect` self-check 20.
 - **Live-site media is CloudFront-SIGNED** (`media.vivreal.io`; unsigned URLs 403; the signed-URL TTL defaults to 24 h and VR_Client_API signs at request time; JSON-LD/OG embeds strip the signature via `unsignMediaUrl`). Content must be read through the signed `currentFile.source`/`srcset` fields, never hand-built CDN URLs. Detail: `vivreal-templates-knowledge` + `vivreal-client-stack-knowledge`.
 
 ## Every page is buildable from Blank (owner rule)

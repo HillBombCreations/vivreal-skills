@@ -767,7 +767,8 @@ defect sends a coder after a bug that does not exist.
 
 **Ledger rows go to `vivreal-workflow:ledger-keeper`.** I do not edit `qa-ledger.md`, `STATE.md` or any
 other ledger myself. My report ends with the rows to add or move (row id, state, evidence path), and the
-dispatching thread hands them to ledger-keeper.
+dispatching thread hands them to ledger-keeper: a fix-and-retest row for every finding (a retest moves
+its row) and a test row for every new feature walked (ledger-keeper, "Keep the QA ledger current").
 
 ## Sites you make, and the help articles: part of the walk, not after it
 

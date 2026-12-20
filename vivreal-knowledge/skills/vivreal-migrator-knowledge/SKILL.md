@@ -139,6 +139,27 @@ The merged tree equals the release C head `431fc5b` first read here, compared fi
   rows into `publish-out/` and empties `PENDING_REPUBLISH`. The stager's gates accept the loader the worker runs when
   the rows move and a known earlier stable pin with its open pin move named (its definition, Hard gates 3 and step 1b).
 - **No unit test reaches the network or real AWS** (F160).
+- **A picker tile says what it shows** (FL-8, L-C-42). With examples seeded as drafts (F539), a new site's live address
+  shows no sample lists while Studio shows them, so a tile shot from the live address looked empty and was misread as
+  "the kit seeds no show". A tile reshoot states its basis (the site as Studio shows it, samples kept, owners'
+  FL8-CHALKBOARD-A) and is shot from the local preview stack at the live blueprint
+  (`commands/shoot-template-tile.js http://localhost:3000 ...`), never from the live address while examples are drafts.
+
+## Release E kit traps (read at `origin/master` `383b57f`)
+
+- **A check handed the publish object reads a copy** (L-E-48, #113). MIG-KIT-GATE (`src/kit/kitReadability.js`, run by
+  `commands/publish-template.js` step 2c) converted pages with the loader's `convertPages`, which deletes
+  `labels.content` in place, on the blueprint itself before step 4 hashed it, so the planned content hash and the
+  upload lost the body of every content page in 10 kits. The gate now converts a clone, and
+  `tests/kit-gate-reads-a-clone.test.js` holds the gate read-only and the planned hash equal to the capture's own
+  (`computeContentHash`, `src/publish/canonical.js`). Any pre-publish check mutates nothing it was handed; the stager
+  proves the planned hash equals the capture's (`vivreal-site-migrator:kit-stager`, step 2).
+- **A kit's wordmark is one `<text>`** (L-E-58, DEFECT-K-1-D1, #114). VR_Secure_API makes an owner's logo with
+  `rebrandWordmark` (`src/shared/kitIdentity.js`, `origin/stable` `8a3b3291`), which swaps only the first `<text>` and
+  sizes the box by it, so Fernlowe's second `<text>` drew "Therapy" over every owner's name. The renderer floor, the
+  blueprint hash and the worker checks all passed; only the picker build caught it.
+  `tests/kit-wordmark-one-text.test.js` refuses a kit logo SVG with more than one `<text>`, and a kit publish check
+  renders the logo with a long owner name (the `sites-coder` long-name fixture).
 
 ## Live-site restyle tooling (the third mode)
 

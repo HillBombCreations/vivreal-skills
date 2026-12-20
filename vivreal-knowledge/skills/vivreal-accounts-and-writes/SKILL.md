@@ -47,7 +47,10 @@ vivreal-hq `docs/filming-hygiene.md`).
 How a browser script stays read-only and still sees the product as an owner does (guard the
 context, the POST reads to let through, signing in in process, script mechanics, selectors, the
 `X-App-Source` header on direct calls) is in `references/walk-harness.md`. Read it before writing
-or changing any walk, capture or proof script.
+or changing any walk, capture or proof script. The local walk stack starts only through
+`walk/start-stack.js`, which unsets the session's `MDB_MCP_CONNECTION_STRING*` and refuses on a
+dead run's leftover Stripe TEST objects (release E, L-E-40; `vivreal-workflow:release-conductor`,
+`references/walks.md`, "Start the stack reboot-safe").
 
 ## The write protocol
 
@@ -60,10 +63,18 @@ Every one runs the same eight steps, or not at all, except the kept add below:
 
 1. **Named approval.** Quote it in the manifest entry.
 2. **One item.** One site, one booking, one invite. Never a batch.
-3. **Snapshot first.** Read the exact fields the write will touch from the product's own read
-   route, and save that JSON before the first press. A still is not a snapshot.
+3. **Snapshot first.** Read the whole object the write can change (a list with its fields, and
+   its items when the leg touches them) from the product's own read route, and save that JSON
+   before the first press, never a hash or a projection of the fields you expect to change. A
+   still is not a snapshot (release D, L-D-67: a snapshot that kept a hash meant a field the leg
+   removed by mistake had to be rebuilt from a twin list).
 4. **Write through the product UI**, never behind it. A direct database write skips the site's
-   revalidate webhook and the timestamps, so it is not what an owner does.
+   revalidate webhook and the timestamps, so it is not what an owner does. **Press a remove,
+   delete or archive control only inside the target row's container**, asserting the row's key
+   before and after, and never chain an optional confirm matched across the whole page (L-D-67: an
+   "if the editor asks, confirm" step pressed the first row's "Remove field" and the save removed
+   a second field). A walk script does both through `scopedPress` and `walk/list-snapshot.js`
+   (`vivreal-workflow:release-conductor`, `references/walks.md`).
 5. **Read back from a fresh process** (a new browser context or a new script), never from the page
    that wrote.
 6. **Restore**, the same way.

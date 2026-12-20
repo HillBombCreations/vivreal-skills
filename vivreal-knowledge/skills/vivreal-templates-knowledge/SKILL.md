@@ -232,6 +232,21 @@ A site can show the owner's synced social posts. `src/lib/api/collections/social
   matching rule wins, proven on Next 16.4.5), a test that it is the last match, and a served-header
   read on one rebuilt site.
 - **`node_modules` here may hold only Linux natives,** so on Windows the dev server answers 500 and the build fails. Fix it with `npm ci`, never `npm install`.
+- **The shared site server's blue and green slots share one Lambda version while their builds are equal** (release E,
+  L-E-44, STOP-B6, #238; read at `origin/stable` `e05f912`). Lambda's PublishVersion answers unchanged code with the
+  existing version, so two `AWS::Lambda::Version` resources publishing one build failed the first deploy, which
+  CloudFormation refused and rolled back. `infra/vivreal-sites-origin.yaml` keeps `GreenVersion` only while the slot
+  hashes differ (`GreenOwnVersion`) and keeps blue live while they are equal (`EqualSlotsBlueLive`); promote-stable's
+  `build-idle` publishes both slots on a stack with no server yet, and refuses a build equal to the live slot's. Unit
+  tests and the local walk never ran a first deploy against real Lambda: a change to this template exercises the
+  equal-hash first-deploy case against a real account before release day (the general rule for versioned templates is
+  `vivreal-infra:vivreal-deploy-proof`'s).
+- **A guard that needs "at least one item read" turns permanent once a cleanup removes every item** (release E, L-E-52,
+  STOP-PS-18, #241). promote-stable's `release-frontdoors` refused every run once the old per-site apps were deleted,
+  because its autobuild read counted `READ >= 1` and the list then held only the two front doors. It now passes only
+  when the list holds both front-door ids, every other app of this repository was read with autobuild off, and none
+  builds (kept mutation `autobuild-read-doors-unproven`, `scripts/guard-mutations.mjs`). Prove a read by a positive
+  control that survives the cleanup, never by a non-zero count.
 
 ## Lambda and MongoDB checklist (ported from the retired sites expert agent, 2026-10-20)
 

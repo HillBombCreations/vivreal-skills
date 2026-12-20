@@ -129,6 +129,15 @@ The renderer is a published npm package; a publish reaches every deployed custom
 5. **Bump consumers.** Pin the new version in each consumer's `package.json` and TEXT-PATCH the lockfile entry (version, resolved, integrity) rather than running `npm install`, which on Windows prunes the Linux-only optional dependencies the Amplify build needs; prove it with `npm ci --dry-run`. Templates, Secure (exact pin plus a re-vendored worker manifest) and the portal each had a "surgically patched lockfile" commit for every 1.7x/1.8x adoption.
 6. Deploy: the portal ships via its release train, NOT a merge to `main` (`vivreal-infra:vivreal-lambda` `references/deploy.md`); Templates releases via the **promote-stable** workflow (main→stable FF, then release builds for the `live` build tier only; demo sites catch up weekly), merging Templates `main` alone releases nothing. Expect a rollout wave across live sites after promote-stable.
 
+**Tests while building, and probes** (release E, L-E-13, L-E-14, L-E-21; read at `origin/master` `872a9de`).
+The pre-push hook (`.husky/pre-push`, installed by `prepare`) runs the whole `npm test`, about 8,900
+tests and several minutes, on every push, and engine 1.106.0 ran it about five times across fix
+passes. While a change is built and through its review fixes, run only the related tests, push
+intermediate commits past the hook with that related receipt, and run one full gate at the end; a small
+change after it runs only its related tests. A probe, watcher or compose script under test runs on
+fixtures, never against live sites, even report-only. The exact `vr-receipt` commands are the dispatch
+template's field (5) (`vivreal-workflow/references/dispatch-template.md`) and `vivreal-principal:sites-coder`.
+
 **Comparing a pack with the registry: pack on WSL's own disk, never on `/mnt/<drive>`.** A publish is
 proved by comparing the registry tarball byte for byte with a pack of the reviewed head, and that only
 holds when both were packed the same way. `npm pack` run in WSL on a Windows-mounted folder records

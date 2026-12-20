@@ -388,8 +388,8 @@ The owners kept catching the same UI misses in portal builds (release B, L-B-40)
 row of its own, cards of different heights and casing, bare selects and inputs beside the styled
 ones, hand-built tabs, a sheet that would not scroll, a page that froze after a save, posts that
 did not look like their platform. Each catch is now a rule, with the shared component that does it
-right, in `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md` (82 rules in 14
-themes, from the owners' record, vivreal-hq `docs/standards/portal-ui-feedback.md`, their framing
+right, in `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md` (85 rules in 14
+themes plus the customer-site UI floor, section 15, from the owners' record, vivreal-hq `docs/standards/portal-ui-feedback.md`, their framing
 answers of 2026-11-19, and the corrections since).
 
 - **Before any UI work** (anything an owner sees: a screen, a sheet, a card, a form, a page top, a
