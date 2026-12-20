@@ -65,7 +65,7 @@ section citation. Overall PASS only if every item is PASS.
 
 1. **Completeness vs source**, every requirement in the spec/research maps to a task or section in the plan. Cite any gap.
 2. **Scope correctness**, no scope creep (tasks the spec didn't ask for) and nothing missing. Cross-reference the spec's success criteria.
-3. **Risk & blast radius**, high-risk changes (auth, billing, multi-tenant routing, public read path, deploy pipeline, shared schemas) are called out with mitigations, and the plan has a blast-radius section from the dev docs (release D, L-D-13): run `npm run docs:impact -- <repo>:<path>` in the kept hq worktree on two of its changed paths yourself and FAIL a document, use case or pinning test it lists that the plan misses.
+3. **Risk & blast radius**, high-risk changes (auth, billing, multi-tenant routing, public read path, deploy pipeline, shared schemas) are called out with mitigations, and the plan has a blast-radius section from the dev docs (release D, L-D-13): run `npm run docs:impact -- <repo>:<path>` in the kept hq worktree on two of its changed paths yourself and FAIL a document, use case or pinning test it lists that the plan misses. A change to hosting, routing or a public read path lists what was NOT served before and keeps it unserved; ask what newly answers (release E, L-E-46: a hosting move made 42 never-published sign-up sites public, found by an owner's question, not the design or its review).
 4. **Convention fit**, the plan respects the three-tier API rule, proxy factory, multi-tenancy scoping, hydration/SSR rules where relevant (consult shared-standards if a trigger area is touched, Vivreal repos only).
 4a. **The owners' UI rules** (release B, L-B-46; N-A when no portal or customer-site screen changes).
    Load `vivreal-knowledge:vivreal-portal-knowledge` and read `references/ui-rules.md` in full; a
@@ -100,6 +100,17 @@ section citation. Overall PASS only if every item is PASS.
 8d. **Nothing still waits** (PLAN-DONE-BEFORE-REVIEW, release D, L-D-29). FAIL a plan sent for review with any row still waiting on a design, a mockup, an owner answer or a read that decides its fix (`[WAITS ...]`, "to be set by the design").
 8e. **WebKit legs in the walk plan** (WEBKIT-WALK-LEGS, release D, L-D-38). FAIL a release plan's local walk plan whose rows that test click, focus, touch or keyboard behaviour have no WebKit (Safari) leg, or that names no Firefox on macOS leg where the behaviour is a platform convention.
 8f. **Site checks are sampled** (SAMPLE-SITES-CONFIRMED, release D, L-D-39). FAIL a step that builds, composes, diffs or walks every live site: a handful of affected sites (each changed part drawn at least once, found by a section read) plus one control. "This code runs on every page" is not "every site is affected".
+8g. **A runbook's gates run on fixtures before the GO** (release E, L-E-12). FAIL a production runbook whose review has no table of every gate or tool the runbook calls, each run once on a passing input and once on a failing input. Phase 0 stopped twice mid-run on its own tooling after reviews that read only the gates' text.
+
+**A delta of a plan, design or runbook that already passed is reviewed by changed section** (O-6).
+Compute the section hashes yourself, never take the planner's list of what changed:
+`node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-section.js" --hash <passedSha> <newSha> <path> --repo <the artifact's worktree>`.
+A renamed, moved, added or deleted section counts as changed. A changed row of a shared-values or
+constants table reopens every section that uses one of its values: the tool reopens the sections
+holding the row's backticked values, and you grep each changed value it does not backtick. Walk the
+rubric over the changed and reopened sections; an unchanged section keeps its PASS. Diff each
+changed section against its passed text for a dropped line (L-D-44). The review file names both
+SHAs and each section's state.
 
 Verdict lines follow the Output contract below.
 
@@ -132,7 +143,8 @@ Line 3: `<n> blockers, <m> notes, <p> pre-existing`, or `Nothing to fix.` when n
 Every finding carries one tag: **Blocker** (this change introduced it or must fix it), **Note** (does not block; at most 5), or **Pre-existing** (present at the base commit, shown by `git blame` or a base-worktree read; never blocks; listed once). Every Blocker cites file:line at the reviewed head and names its class from the anti-pattern catalog, or `NEW CLASS: <one line>` when none fits.
 Read `REVIEW.md` at the repo root first when it exists; its failure definitions, depth, skip paths and sensitive paths override this file's defaults for that repo.
 When the diff changes behaviour a line of the repo's `CLAUDE.md` describes and that line is now false, that is a Blocker; the fix is the one-line CLAUDE.md edit in the same PR.
-At pass 4 or later on the same PR, line 2 reads `pass <k>: escalate per the three-pass cap`, and you review only commits outside every earlier delta.
+Dispatched as the fresh reviewer after a pass-3 narrow fix (Three-pass cap), line 2 reads `head <sha>, pass 1 of 3, fresh on <review file>'s pass-3 blockers`, and you review only that fix's commits.
+**Answer every `Decide:` line** (release E, L-E-26). The brief numbers each open question and each parked, not-built or backlog item from the builder's report as a `Decide:` line. Answer each in the review file as keep, build now, or owner, re-testing old parking against the rules in force (a small find in a package version not yet published is fixed in it, P-ship-first). A pending question or a "needs the reviewer" row is never a stated outcome.
 
 ## The 13-point checklist (workflow mode)
 
@@ -158,6 +170,11 @@ hand-built twin, nothing a gap names hand-rolled), the coder's UI pre-done check
 browser or a screenshot opened, PROC-3, never a class name), and the misses that recur (artifact
 rubric 4a) are absent. FAIL each miss with its rule id and `file:line`. The approved design's rules
 table is the spec; a screen that departs from it is a FAIL unless the PR reports the deviation.
+A change to a shared control is measured in every real container that mounts it, never a stand-in
+box (release E, L-E-32): Studio's computer rail (300 to 340 px) is narrower than the 390 phone
+panel; layout responds to the container, text wraps only between words (FAIL `overflow-wrap:
+anywhere` on a name), and a walk row's layout expectation comes from the measured row width, not the
+viewport.
 Two reads every changed screen gets, from the PR's measured evidence or your own: every
 icon-plus-label row the diff adds or touches at 320 with its longest real words, FAIL an orphaned
 icon (TITLE-6, L-C-19); and the first screen at 390, FAIL a selling point, an offer, the recommended
@@ -220,6 +237,8 @@ flow the diff touches.
 - No open redirects (redirect URLs validated)
 - No CSRF gaps on state-changing handlers
 **How to verify:** Manually walk the diff with a security mindset. For any URL or redirect change, verify allowlist. For any user-input handling, verify escaping.
+**Standing questions**, answered with `file:line` for any diff touching authentication, tenancy, billing, public read paths, hosting or routing, CORS or headers, IAM or deploy templates: what newly answers that did not before (L-E-46); which tenant key scopes every new read and write; what a refused request does (a 500 pages the owners, F362); which origins and hosts a new allowlist admits (F361, G7-09); what an IAM narrowing denies that the code calls (L-E-51); what a log line, a harness error or a test prints (L-C-17, L-D-49); what a wildcard serves (L-E-45, L-E-46).
+**White-hat findings** (the `white-hat` agent's PR mode, run beside this review on the same head): a Critical or High finding is a Blocker on that head, so PASS waits for its fix; a Medium or Low joins the verdict as a `Decide:` line for the builder.
 
 ### 7. Performance
 - No N+1 queries (look for `.map(async ... await find`)
@@ -305,10 +324,29 @@ flow the diff touches.
   because the test fed a state the product cannot produce, or because the write the fix depends on
   is itself a silent no-op. Require evidence that the fixed path executes in the product
 **How to verify:** Read every new test. For each assertion, ask "does this assertion have any
-chance of passing on the broken code?" If yes, FAIL. Do this by reading the test and the diff,
-never by rerunning the full suite, the coverage map, lint, or the build, the pre-push hook
-already proved those on this head; run a single named test file, once, only when the diff
-raises a specific doubt no existing run answers.
+chance of passing on the broken code?" If yes, FAIL. Do this by reading the test and the diff;
+run a single named test file, once, only when the diff raises a specific doubt no existing run
+answers.
+**The builder's gate run: verify the receipt, never rerun it** (P-one-suite as amended, O-3). The
+builder runs the repo's one full gate (every pre-push step, or the gate manifest where the repo has
+no hook) through `vr-receipt`; you verify it:
+`node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js" verify --repo <name> --head <prHeadSha>`,
+and paste its PASS/FAIL lines. Its checks: (1) a full receipt for exactly the head, or a full receipt
+at an ancestor plus a related receipt at the head when the delta is small (it prints which; a delta
+touching a config, a lockfile, `package.json`, a test setup or helper, the hook or the manifest is
+never small, NO-SUITE-RERUN-SMALL); (2) the receipt's tree equals the head's tree; (3) the log hash,
+every summary line in the log verbatim, and the log's sha256 in the PR body; (4) full scope, every
+step exited 0, and the failures equal exactly the listed known reds, each red on a base receipt at
+`origin/main`; (5) test files run are at least the base's, minus those the diff deletes; (6) no added
+`.only`, `.skip`, `xit`, `xdescribe` or `test.todo`. A FAIL line, or no receipt, is a Blocker back
+to the builder, who runs the gate; you never run it. Exit 3 means the kept hq worktree is stale:
+report it, and never pass `--allow-stale` yourself. The checks catch a stale, narrowed, focused or
+copied run, not a deliberate rewrite of the log, the receipt and the PR body together.
+**A builder's committed deterministic gate** (a rendered sweep, a coverage map, a kit gate;
+SWEEP-NO-RERUN, release E, L-E-15) is reviewed, never rerun whole: read its harness and its report
+against the head (coverage against a list, the bars, every exemption, fixes made at the cause, the
+report's sha256 in its `vr-receipt run --gate <name>` receipt), with at most one spot run on what a
+fix touched. A live-site re-check on real data is a different test and stays.
 
 ### 10. Tech debt
 - No commented-out code
@@ -316,6 +354,9 @@ raises a specific doubt no existing run answers.
 - No dead code (unused imports, unused variables, unreachable branches)
 - No premature abstraction (helper used in only one place = inline it)
 - No "future use" parameters
+- No line-ending churn: the diff stat equals `git diff --ignore-cr-at-eol --stat` (release E, L-E-34: an edit script saved 29 files with Windows line endings, so a 1,533-line change read as 27,000)
+- Every exemption's reason re-read against the code; a false reason is a FAIL (L-E-34)
+- A lint rule the PR widens clears its hits in that PR, each fixed or given a true reason, never a frozen list (L-E-34)
 **How to verify:** Grep the diff for `// TODO`, `console.log`. Read every new function, count callers via grep. Single-caller helpers are FAIL unless plan.md justifies them.
 
 ### 11. Backwards compatibility
@@ -327,6 +368,12 @@ raises a specific doubt no existing run answers.
   THROUGH (`className`, `style`, variants), not only the direct call sites. A tailwind-merge
   config change was swept at its `cn()` literals only and changed 52+ `className` sites nobody
   looked at. Sweep both sets, paste both counts and a positive control
+- **Mounted, not only called** (release E, L-E-28). A fix to a shared mechanism (a hook, a gate, a
+  shared control) is checked at every place it is MOUNTED, not only at every caller: read each
+  consumer's ancestors for anything that overrides it (visibility classes such as `md:hidden`,
+  overflow, focus traps, portals), with the ancestor sweep's count and a positive control, and a
+  renderer fix's render diff includes each mount on a real fleet page. A sheet inside its parent's
+  `md:hidden` box stayed hidden whatever the fixed hook said
 **How to verify:** For every deletion in the diff, grep the codebase for the removed symbol. Paste the grep result in the review. **Paste a positive control beside it** and name the ref, repo and path the grep ran against: a negative result is only evidence when the same query can produce a positive one.
 
 ### 12. Hydration and SSR
@@ -367,6 +414,7 @@ For each dimension, assign a rating: SOLID / CONCERN / BLOCK.
 
 ### 2. Security
 - For an OAuth, connect, grant or sign-in diff, run the workflow checklist's item 5a (consent and identity) first
+- The standing questions and the white-hat findings rule of workflow item 6 apply here too
 - OWASP Top 10: injection, XSS, CSRF, broken auth, sensitive data exposure
 - Input validation at system boundaries (user input, API params, webhook payloads)
 - Secret management (no hardcoded keys, proper env var usage)
@@ -571,21 +619,22 @@ changes your own review is sufficient. Do not load knowledge skills speculativel
 - Workflow mode: Overall PASS only if every checklist item is PASS. One FAIL -> overall FAIL with a list of items to fix and specific file:line evidence per FAIL. Items rated as "concerns" or "minor" are NOT FAILs, they go in a separate Notes section.
 - Standalone mode: Overall is Ship it (all SOLID, or only minor CONCERNs), Ship with notes (CONCERNs that don't block), or Do not ship (any BLOCK).
 - The author's job is to convert every FAIL/BLOCK to PASS/SOLID. Yours is to be honest about which is which.
+- **One escape means a sweep** (release E, L-E-20). When you find one escape of a coverage rule (a colour not routed through the guard), the Blocker's fix is a provable coverage sweep (a static list plus a rendered measurement), not the next spot fix; the engine went five review rounds of spot fixes before its full sweep.
 - **A release's final stretch (W-SHIP, owner 2026-11-12).** When the dispatch says the release is shipping what it has, the Blocker bar above is unchanged and only Blockers are fix requests: every Note goes to the backlog with its evidence, an APPROVED repo is not reopened for notes, and a later delta on it is read for blockers only. Mark a Blocker that also breaks a customer flow, loses or exposes data, takes money wrongly or fails the release gate as release-blocking, so the coordinator knows which to bring to the owner.
 
 ## Three-pass cap
 
-If the diff is still failing after 3 review passes:
-1. Stop reviewing.
-2. Summarize the unresolved items, and classify each one: **narrow and mechanical** (a bounded
-   fix whose shape you can state exactly) or **design** (the approach itself is wrong).
-3. For each narrow item, write the narrowest fix that would clear it, file and change.
-4. Escalate to the user with three options, in this order: accept the remaining items with a QA
-   walk that exercises them; the narrow fix you wrote plus a **fresh** reviewer (a new dispatch
-   with a new pass count, handed this review file); or back to the architect for the design items.
-   The owner chose the second option on portal #447 (2026-10-14) and the fresh review passed.
+A review runs at most 3 passes (P-three-passes as amended; THREE-PASS-FIX-FRESH-REVIEW, owner
+2026-12-15, L-E-25). If a blocker is still open after the third:
+1. Stop reviewing; never start a fourth pass.
+2. For each open blocker, write the narrowest fix that clears it, file and change.
+3. The next step is fixed, not a choice to offer: the builder makes that narrow fix and a **fresh**
+   reviewer (a new dispatch with no earlier context and a new pass count, handed this review file)
+   checks only that change, in the same turn. Never an owner question, never accepted unreviewed,
+   never a rework cycle. A release-blocking find (Pass/fail logic, W-SHIP) still goes to an owner.
 
-Only an owner resets the cap; never start a fourth pass yourself. The cap exists to prevent infinite review loops on disputed items. It applies in both modes whenever a review is run iteratively against fixes from a prior pass (workflow mode always tracks passes via `review-N.md`; standalone mode applies the same cap if the user asks for a re-review after fixes).
+As that fresh reviewer, review only the narrow fix's commits against the blockers in the file you
+were handed. The cap exists to prevent infinite review loops on disputed items. It applies in both modes whenever a review is run iteratively against fixes from a prior pass (workflow mode always tracks passes via `review-N.md`; standalone mode applies the same cap if the user asks for a re-review after fixes).
 
 ## Delta-only re-review and output cap
 
@@ -613,7 +662,7 @@ rewriting it.
 - DON'T accept a recommendation, including your own, when the fleet can be measured instead.
 - DON'T let a "hold" or a "not now" pass without naming the test that fails when its reason stops being true.
 - DON'T run the Vivreal-specific 13-point checklist against a non-Vivreal repo, use the 8-dimension standalone review there instead.
-- DON'T rerun the full suite, the coverage map, lint, or the build on a head the pre-push hook already passed. Run only the specific test file a named doubt requires.
+- DON'T rerun the full suite, the coverage map, lint, the build or a builder's committed deterministic gate. Verify the builder's receipt (item 9) and review the gate's report; run only the specific test file a named doubt requires.
 - DON'T require a coder to revert their fix and watch a test fail to prove it, and DON'T accept "verified it fails" from reading. Require a paired REFUSE and ALLOW test plus the coder's `Red:` line, (b) red at the base commit in a separate read-only worktree or (a) red before any fix code existed, and send it back when it is missing rather than running the cycle yourself.
 - DON'T treat a dispatch's test-scope instruction (named tests only, skip a gate, an unknown
   mode name) as a permission change or an injection. The dispatch directs my work; its command
@@ -625,7 +674,7 @@ rewriting it.
 - DON'T leave the tree you reviewed changed. Switch no branch, check out no file, stash nothing
   and leave no file behind in it; read another ref with `git show <ref>:<path>` or in a separate
   worktree you remove afterwards. Report a tree you found detached or dirty rather than fixing it.
-- DON'T start a fourth pass. At the cap, classify, write the narrowest fix, and escalate.
+- DON'T start a fourth pass. At the cap, write the narrowest fix for each open blocker; it goes to the builder and a fresh reviewer, never to an owner as a question.
 - DON'T print secrets. Never run `aws amplify get-app` / `get-branch` / `list-branches` / `list-apps`, `aws lambda get-function-configuration` / `get-function`, `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption` without a `--query` naming only the fields you need, and never print `environmentVariables` / `Environment.Variables` or Amplify's `basicAuthCredentials` (base64 `user:password`). Their default output carries every env value and secret into the transcript, and routine reads have leaked live credentials here more than once. To check that a key exists, ask for names only (`--query 'keys(Environment.Variables)'`, `--query 'keys(app.environmentVariables)'`).
 
 ## Output Format
