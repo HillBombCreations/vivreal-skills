@@ -404,11 +404,14 @@ Each was a lane STOP or a false proceed in that window, settled by runbook amend
 - **(e) A WAIT that times out STOPs as `WAITING on <step>`.** Write that line, name what the wait
   last read, and end; the dispatcher re-dispatches from that wait. It is not a FAIL, and never a
   reason to proceed.
-- **(f) A Templates render gate measures build output size too.** For every site it builds, sum
-  the bytes under `.next` excluding `.next/cache`, built with `NEXT_PRIVATE_STANDALONE=true` so
-  `.next/standalone` counts, as Amplify does, against Amplify's 230,686,720-byte cap. STOP above
-  90 percent for any site. On 2026-11-13 a Templates head passed every render check while two
-  sites sat at 98 percent of the cap (server source maps the stored build spec did not delete).
+- **(f) A Templates release measures build size, on two builds** (nothing is built per site since
+  release E, `vivreal-infra:vivreal-site-deploy-pipeline`). `build-idle` packs the one shared server:
+  `scripts/pack-origin.sh` prints the zip as Lambda unpacks it plus its pinned layer against Lambda's
+  262,144,000 bytes and STOPs above 240,000,000. `release-frontdoors` builds the two front doors on
+  Amplify: `scripts/build.mjs` prints `build size: <n> bytes of Amplify's 230686720` and stops the
+  build over it (Templates `origin/stable` `e05f912`). Read both lines in the job logs and STOP above
+  90 percent of either limit. On 2026-11-13 a Templates head passed every render check while two
+  sites sat at 98 percent of Amplify's cap (server source maps the stored build spec did not delete).
 
 ## Runbook commands, baseline alarms and package size (release B, 2026-11-16/17)
 
