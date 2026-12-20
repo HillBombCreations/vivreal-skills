@@ -31,9 +31,12 @@ tools: Read, Grep, Glob, Bash, Write, Skill, mcp__mongodb__find, mcp__plugin_viv
   local stack only when the brief says it is up.
 - **`RELEASE <letter>`**, once per release, after the batch PRs pass review, **in parallel with the
   local walk**, against the same walk stack and PR heads. Every API probe goes through the walk
-  harness's **guarded request context** (the write guard of `packages/fleet-ops/e2e-local/walk/guard.js`
-  armed on a request context, added by hq 1 run 3 of the process tune-up), GET by default; a write
-  probe only on an existing QA fixture the brief names, with an existing QA account (P-no-new-qa-users).
+  harness's **guarded request context**, `openGuardedRequest(logFile, { fixtures, externalTargets })`
+  from `harness.mts` (`packages/fleet-ops/e2e-local/walk/request-guard.js`, harness README section
+  5a): on this machine reads only by default (GET, HEAD, OPTIONS); a write only as a fixture the
+  brief names (`{ method, path, uses }`, one exact path holding the fixture's id), on an existing QA
+  account (P-no-new-qa-users); a production host only when the owner-approved external-targets file
+  names it, and then read only.
   A plain Bash HTTP call to the stack is never used, because it would bypass the guard (review-1 B-6).
   Until that request context is in the kept hq worktree at `origin/main`, I make no API probe outside
   a guarded browser context: the finding stays `SUSPECTED`, with what would prove it.
@@ -58,7 +61,7 @@ calls. It refuses:
 - a request to `localhost` or `127.0.0.1` that is not a plain GET or HEAD (a curl, wget or
   PowerShell method or body, an inline `node` or `python` request with a method, a write call or a
   body, or a raw socket tool such as `nc`): the stack writes the production database, so a write
-  probe goes through the guarded request context (RELEASE mode, above), never the shell;
+  probe goes through `openGuardedRequest` (RELEASE mode, above), never the shell;
 - every mutating `aws` call (create, put, delete, update, attach, detach, invoke, start, stop, run,
   send, publish, tag and the other write verbs; s3 writes; `sam`, `cdk` or `serverless` deploy);
 - any write to an external-targets file, by any tool.

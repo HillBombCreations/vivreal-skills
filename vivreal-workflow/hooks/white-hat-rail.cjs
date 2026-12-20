@@ -25,7 +25,8 @@
 //      PowerShell `-Method` other than GET or HEAD, `-Body`, `-InFile`; an inline node or python
 //      request with a method other than GET or HEAD, a `.post/.put/.patch/.delete(` call or a body;
 //      and a raw socket tool (nc, ncat, netcat, telnet, socat, s_client), whose bytes it cannot read.
-//      A method it cannot see (`-X "$M"`) is refused. Writes go through the guarded request context.
+//      A method it cannot see (`-X "$M"`) is refused. Writes go through the guarded request context
+//      (`openGuardedRequest`, hq `packages/fleet-ops/e2e-local/walk/request-guard.js`).
 //
 // The scan reads the whole command text, wrappers and quoted inner shells included (`timeout 60
 // curl`, `bash -lc 'aws lambda invoke ...'`), so it over-refuses rather than misses: a `grep curl`
@@ -299,7 +300,7 @@ function decide({ toolName, toolInput, approved }) {
   if (hosts.some((h) => LOCAL_HOSTS.has(h))) {
     const why = localWrite(command, calls);
     if (why) {
-      return { refuse: true, reason: `a request to the local stack that is not a plain GET or HEAD (${why}). The local stack writes the production database (P-local-stack-real-posts) and a shell request skips the walk guard: send it through the walk harness's guarded request context (packages/fleet-ops/e2e-local/walk/guard.js), on an existing QA fixture the brief names.` };
+      return { refuse: true, reason: `a request to the local stack that is not a plain GET or HEAD (${why}). The local stack writes the production database (P-local-stack-real-posts) and a shell request skips the walk guard: send it through the walk harness's guarded request context (openGuardedRequest, packages/fleet-ops/e2e-local/walk/request-guard.js), as a fixture the brief names.` };
     }
   }
   return { refuse: false };
