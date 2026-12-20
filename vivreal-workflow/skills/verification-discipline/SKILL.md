@@ -423,8 +423,12 @@ B4), `review-lf322-cell.md` (C1, C2), `review-plan-delta-2026-11-16b.md` (B2) an
 
 ---
 
-## Two more shapes worth naming
+## More shapes worth naming
 
+- **A pass that zero items can satisfy proves nothing by itself** (release D, L-D-56). A window row
+  passed because no conversion job existed ("0 such jobs is a PASS"). Name the positive exercise
+  beside it (a live test, a control, a seeded case) and when it runs; the plan rows are in
+  `vivreal-workflow:release-conductor`, `references/plan-check.md`.
 - **A signed-out check cannot validate a credential.** The anonymous response is correct
   whether the credential works or not, so the gate could never fail. Any check whose expected
   output is identical in the pass and fail cases is not a check.
@@ -442,6 +446,13 @@ For every claim you are about to assert:
 2. The control, verbatim, and the non-empty result it returned in the same run.
 3. The count you checked and the count you changed. Zero changes across many claims is a
    result worth doubting, not a result worth celebrating.
+4. Parts that sum to the whole you report (release E, L-E-16). A sweep's 1,103 reads were reported
+   as 210 + 28 + 87, which is 325, and the owner caught it. Add them up before you report, and a
+   sweep's test asserts its buckets sum to its total (shape 1 of the live-proof list above).
+
+**An interrupted or rejected outward command may already have run** (release E, L-E-30). After a
+merge, push, deploy or write is interrupted or rejected, read its effect back first (the PR state,
+the ref, the resource) and put what happened at the top of your report, before any retry.
 
 If you cannot produce the control, say so and downgrade the claim to unverified. An
 unverified claim recorded honestly costs an hour. A wrong claim recorded confidently costs a
