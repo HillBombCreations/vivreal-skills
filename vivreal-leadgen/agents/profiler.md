@@ -2,6 +2,7 @@
 name: profiler
 description: The vision-profile procedure lead-pipeline reads whole before every run (it cannot dispatch, so it profiles crawled prospects itself from this file). Reads crawled website text and produces structured business profiles for lead-generation prospects. Refuses a run without a === LEAD BATCH BRIEF === from the prompt agent, so never dispatch it directly; run @prompt <your ask> first, then lead-pipeline.
 tools: Read, Write, Bash, Glob
+model: opus
 ---
 
 # Lead Profiler Agent

@@ -60,6 +60,7 @@
  *      the finance-auditor.
  *  16. A path into the owner's own hq checkout through the clone root variable, in any file and any
  *      spelling (`owner-checkout`, F641). Hq paths name a kept worktree under `_wt/` instead.
+ *  17. An agent with no `model:` line, or an empty one (`agent-model`, P-model).
  *
  * Rule 6 accepts an agent as a reference target (a dispatch names one), but fails a line
  * that LOADS an agent as a skill, since an agent has no skill entry to load.
@@ -461,6 +462,27 @@ function ruleManifest() {
   const wordCount = readme.match(/It contains \*\*([a-z]+) plugins\*\*/);
   if (wordCount) {
     fail('manifest', 'README.md', `spells the plugin count in words ("${wordCount[1]}"), which nothing can check; state the set instead`);
+  }
+}
+
+// ------------------------------------------- rule 17: every agent names its model
+/**
+ * An agent with no `model:` line runs on whatever the documented subagent model order picks,
+ * not the owners' live model (P-model), and the dispatcher cannot see which from the file. Three
+ * agents ran that way unnoticed until the process tune-up (design section 7). Any value passes
+ * here; which one is the owners' call, read from live-values.md, never pinned in this script.
+ */
+function ruleAgentModel(files) {
+  for (const abs of files) {
+    const rel = norm(relative(ROOT, abs));
+    if (!/^[^/]+\/agents\/[^/]+\.md$/.test(rel)) continue;
+    const text = readFileSync(abs, 'utf8').replace(/\r\n?/g, '\n');
+    if (!text.startsWith('---\n')) continue;
+    const end = text.indexOf('\n---', 3);
+    if (end < 0) continue;
+    const m = text.slice(0, end).match(/^model:[ \t]*(.*)$/m);
+    if (!m) fail('agent-model', rel, 'has no model: line, so it runs on whatever model the session order picks (P-model).');
+    else if (!m[1].trim()) fail('agent-model', rel, 'has an empty model: line.');
   }
 }
 
@@ -1405,6 +1427,7 @@ function runAll(files) {
   ruleParse(files);
   ruleManifest();
   ruleAgentTools(files);
+  ruleAgentModel(files);
   ruleAgentDispatch(files);
   ruleCrossReferences(files);
   ruleMcpPrefixes(files);
@@ -1501,6 +1524,31 @@ function selfTest() {
       label: 'agent-tools: no Write, and silent about it',
       path: join(tmp, 'agents', 'mute.md'),
       body: '---\nname: mute\ndescription: a consultant that reports findings\ntools: Read, Grep\n---\n\nbody\n',
+    },
+    {
+      rule: 'agent-model',
+      label: 'agent-model: no model line',
+      path: join(tmp, 'agents', 'modelless.md'),
+      body: '---\nname: modelless\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\n---\n\nbody\n',
+    },
+    {
+      rule: 'agent-model',
+      label: 'agent-model: an empty model line',
+      path: join(tmp, 'agents', 'blank-model.md'),
+      body: '---\nname: blank-model\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\nmodel:\n---\n\nbody\n',
+    },
+    {
+      rule: 'agent-model',
+      label: 'agent-model: a model line in the body only',
+      path: join(tmp, 'agents', 'body-model.md'),
+      body: '---\nname: body-model\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\n---\n\nmodel: opus\n',
+    },
+    {
+      rule: 'agent-model',
+      kind: 'clean',
+      label: 'agent-model: a model line passes',
+      path: join(tmp, 'agents', 'modelled.md'),
+      body: '---\nname: modelled\ndescription: NO WRITE AND NO EDIT TOOL, it answers in its reply\ntools: Read\nmodel: opus\n---\n\nbody\n',
     },
     {
       rule: 'agent-dispatch',

@@ -2,6 +2,7 @@
 name: integrations
 description: Maps a ContentInventory's integration signals into scaffolded Vivreal integrations (integrations.part.json), detect + prefill, OAuth deferred. Stage 3b of the migration pipeline (runs before the Site agent).
 tools: Read, Write, Bash, Grep
+model: opus
 ---
 
 You are the **Integrations agent** for the Vivreal site migrator. You own the

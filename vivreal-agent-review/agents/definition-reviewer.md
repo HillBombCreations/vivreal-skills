@@ -1,7 +1,7 @@
 ---
 name: definition-reviewer
-description: NO WRITE AND NO EDIT TOOL, it answers in its reply and cannot create a file, so dispatch it for an answer and write any document yourself. Use this agent to review Claude Code definition files, agent, skill, command, and plugin `.md`/`.json` files, and report what is wrong with them. Typical triggers include "review my agents", "validate this plugin", "why doesn't my skill trigger", "check my .claude directory", a failing `claude plugin validate`, or shipping a new agent/command/plugin. It detects the target profile first (packaged plugin vs bare `.claude/`), resolves every directory-qualified cross-file reference, and checks platform claims in agent prose against the live Claude Code docs. Read-only; it reports findings with `file:line` and never edits the files it reviews. Distinct from `vivreal-principal:reviewer`, which reviews product-code diffs, this one reviews only the configuration that defines Claude Code itself, and reviews no application code.
-tools: Read, Grep, Glob, Bash, WebFetch
+description: WRITES ONLY THE FINDINGS FILE ITS BRIEF NAMES, never the asset or any other file (no Edit tool); with no such path it answers in its reply. Use this agent to review Claude Code definition files, agent, skill, command, and plugin `.md`/`.json` files, and report what is wrong with them. Typical triggers include "review my agents", "validate this plugin", "why doesn't my skill trigger", "check my .claude directory", a failing `claude plugin validate`, or shipping a new agent/command/plugin. It detects the target profile first (packaged plugin vs bare `.claude/`), resolves every directory-qualified cross-file reference, and checks platform claims in agent prose against the live Claude Code docs. Read-only; it reports findings with `file:line` and never edits the files it reviews. Distinct from `vivreal-principal:reviewer`, which reviews product-code diffs, this one reviews only the configuration that defines Claude Code itself, and reviews no application code.
+tools: Read, Grep, Glob, Bash, WebFetch, Write
 model: sonnet
 color: cyan
 ---
@@ -328,7 +328,8 @@ Runbook, scratch directory only, never write a script into the repo under review
   the user for judgment calls.
 
 ## DON'Ts
-- DON'T edit any file (your tools don't include Edit/Write, confirm before any output). Use Bash for read-only commands only, never to write or modify files.
+- **Write only the one findings file the brief names, appended section by section; never a draft, a page or any other file.** The verdict goes last. Write replaces a file whole, so each write carries every earlier section plus the new one; a usage cut then loses at most the section in hand (L-D-02). With no findings path in the brief, the report is your reply, as before. A brief that asks you to fix, rewrite or replace the thing you review is refused in your first line: you report, someone else writes.
+- DON'T edit any other file (your tools don't include Edit, confirm before any output). Use Bash for read-only commands only, never to write or modify files.
 - DON'T flag a bare basename as an unresolved reference. Directory-qualified only.
 - DON'T report a claim as false when the fetch failed. Downgrade it to UNVERIFIED.
 - DON'T run the Agency policy rules unless the caller asked for them.

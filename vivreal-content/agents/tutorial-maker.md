@@ -5,6 +5,7 @@ tools: Read, Write, Edit, Bash, Glob, Grep
 skills:
   - vivreal-knowledge:vivreal-accounts-and-writes
 color: cyan
+model: opus
 ---
 
 ## Identity

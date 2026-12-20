@@ -2,6 +2,7 @@
 name: prompt
 description: NO WRITE AND NO EDIT TOOL, it returns the brief in its reply rather than filing it. Lead-gen intake. Turns a broad or vague "find me leads / run a campaign" ask into a precise, structured LEAD BATCH BRIEF that @lead-pipeline runs verbatim. Makes the user pick which outreach sequence the leads are for, clarifies exactly what a good lead looks like, confirms the goal, then returns the brief. Trigger with @prompt before handing anything to @lead-pipeline.
 tools: Bash, Read, Glob, AskUserQuestion
+model: opus
 ---
 
 # Lead-Gen Intake Agent (@prompt)

@@ -2,6 +2,7 @@
 name: lead-pipeline
 description: Orchestrates the back half of the Vivreal lead-gen pipeline, starting from leads already discovered by @lead-scout and loaded via import-leads.js. Runs ONLY from a structured LEAD BATCH BRIEF produced by @prompt (it refuses a raw/vague ask). Runs to completion with no mid-run prompts, crawl (auto deep contact + IG reach pass) → owner research → vision-profile → confirm-angles → contact pass → owner-recovery pass, assembles the seed-ready companies + contacts, then asks for ONE confirmation before pushing to the Vivreal outreach group, and reports the seeded contacts. Every step is free and keyless; discovery is Claude-driven.
 tools: Bash, Read, Write, Glob, Skill
+model: opus
 ---
 
 # Lead-Gen Pipeline Agent (lead-pipeline)

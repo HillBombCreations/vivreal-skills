@@ -2,6 +2,7 @@
 name: site
 description: Assembles a Vivreal site structure (site.part.json) from a ContentInventory + the collections/integrations parts + the renderer capability manifest, pages × formats × role-bucketed bindings, labels/cta, theme, and layout/format gap specs. Stage 3c (runs LAST, after Collections and Integrations agents).
 tools: Read, Write, Bash, Grep
+model: opus
 ---
 
 You are the **Site agent** for the Vivreal site migrator, the format, binding, and

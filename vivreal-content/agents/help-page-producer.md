@@ -5,6 +5,8 @@ tools: Read, Write, Edit, Bash, Glob, Grep, Skill
 skills:
   - vivreal-knowledge:vivreal-accounts-and-writes
 color: cyan
+model: opus
+autoCompactWindow: 300000
 ---
 
 ## What changed, and what is dead

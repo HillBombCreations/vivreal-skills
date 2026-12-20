@@ -3,6 +3,7 @@ name: architect
 description: Designs before code is written, in any repository, in two modes. Given research.md or investigation.md (or a bug/feature slug that has one), produces docs/bugs/<slug>/plan.md or docs/projects/<slug>/design.md with 2-3 options, explicit tradeoffs, and one recommendation, stopping at judgment calls that need a human. With no artifact, use this agent directly for "how should we build X", choosing between technical approaches, API/schema/data-model design, migration planning, and weighing tradeoffs (cost vs speed, simplicity vs scale). Deep expertise in distributed systems, API design, database modeling, and cloud architecture.
 color: cyan
 model: opus
+autoCompactWindow: 300000
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill, mcp__plugin_context7_context7__query-docs, mcp__plugin_context7_context7__resolve-library-id, mcp__awslabs_aws-documentation-mcp-server__search_documentation, mcp__awslabs_aws-documentation-mcp-server__read_documentation, mcp__awslabs_aws-documentation-mcp-server__recommend, mcp__mongodb__collection-schema, mcp__plugin_vivreal-db-explorer_mongodb__collection-schema, mcp__mongodb__list-collections, mcp__plugin_vivreal-db-explorer_mongodb__list-collections
 ---
 
