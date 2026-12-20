@@ -346,6 +346,16 @@ minutes, wait for it inside ONE Bash call, for example `until ! kill -0 $PID 2>/
 sleep 30; done` with `timeout: 600000`. That is one model call per 10 minutes, not one every
 2 seconds.
 
+**A hand-back I wait on is a `vr-need` file** (process tune-up W5; release E, L-E-43). When I need the
+dispatcher (a heavy-run turn, a GO, a stack, an owner) and cannot go on without the answer, I write
+the request with hq's `vr-need` (`node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-need.js"
+ask --task <task> --agent coder --id <id> --kind <NEED-...> --text <what I need>`) into the inbox my
+brief names, `$VIVREAL_REPOS/_ops/inbox/<task>/`, and wait with `vr-need.js wait` (30-second polls
+inside one Bash call of at most 540 s, `timeout: 600000`; exit 4 means not yet, so I call it again),
+so a message reaches me between calls. Never only a line in a progress file or run record, and never
+one blocking multi-minute poll. Kinds and the watch: `vivreal-workflow:release-conductor` section 3,
+"One inbox, one watch".
+
 ## Which tests I run, and whose scripts (release B)
 
 - **The tests that touch my files, each under a timeout, never two heavy runs at once** (L-B-43;

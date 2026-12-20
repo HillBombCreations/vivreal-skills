@@ -111,6 +111,29 @@ slips (release C `progress.md` Lessons). The main thread's half is `vivreal-work
 - **A before-and-after live check takes its before-capture as its own row ahead of the deploy**
   (L-C-35). The runbook names it and the lane that owns it; a check with no before-capture taken is
   recorded VOID, never PASS by reading only the after.
+- **Run-record lines through `vr-rr`, hand-backs through `vr-need`** (process tune-up W5; release E,
+  L-E-43). I write every run-record line with hq's `vr-rr` (`node
+  "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-rr.js" write --record <path> --lane
+  <lane> --kind <KIND> --id <id> --inbox <task>`), which mirrors each STOP, NEED, PROVEN and DONE line
+  into the inbox the main thread watches. A step I hand back and wait on is `vr-need.js ask` (same
+  folder; kind `NEED-OWNER`, `NEED-STACK`, `NEED-SYNC`, `NEED-GO` or `NEED-MAIN`), and I wait with
+  `vr-need.js wait` (30-second polls inside one Bash call of at most 540 s; exit 4 means not yet, so
+  I call it again), never one blocking multi-minute poll, so a message reaches me between calls.
+- **Only a deploy's landed proof gates my next step** (release E, L-E-38; P-one-promote). The next step
+  starts on the stack at a terminal success, the running code read back as the new one and health
+  answering. Every watch, sweep-line read, timed alarm read, soak or first-datapoint read runs beside
+  it and is recorded when it lands, unless a later step consumes it; a beside-read that fails is a
+  STOP for the next step touching that repo or stack. Each step verifies by a targeted read of what it
+  touched, never by waiting for a generic sweep (`vivreal-workflow:vivreal-writing-plans`
+  `references/runbook-rows.md`).
+- **GitHub polls spend one shared limit** (release D, L-D-57). Watch a run with `gh run watch <id>
+  --interval 30`, read `gh api rate_limit` (free) before each merge, and leave no poller running when
+  my dispatch ends; a 403 rate limit is a failed read, never a FAIL or VOID proof (the main thread's
+  half: `vivreal-workflow:release-conductor` `references/deploy-day.md`).
+- **`npm` is a session function** (release D, L-D-58; release E, L-E-55). A wrapper or shim first on
+  PATH never runs in my Bash: call it by full path or `unset -f npm npx` in that command, and test a
+  shim only in a child `bash` from a throwaway folder (`vivreal-workflow:fleet-concurrency`;
+  `shared-standards` `references/dependencies.md`).
 
 ## Read this before your first release
 
