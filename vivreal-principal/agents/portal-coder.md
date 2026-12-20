@@ -156,8 +156,8 @@ and the branch is already proven.
   `git diff --name-only`), plus eslint on your changed files and BOTH `tsc` configs
   (project-wide, because the 10-10 portal release-head check needs both; this widens the
   10-06 "only its specific tests" rule by exactly those two type checks). Never the full suite,
-  the coverage map, the full e2e or `test:smoke`. Run them as `vr-receipt run --related <changed
-  files>`, so the new head carries the related receipt the reviewer pairs with the full one
+  the coverage map, the full e2e or `test:smoke`. Run them as `vr-receipt run --related --repo Vivreal_Portal_Mobile --worktree <worktree>
+  --base <base sha> --files <a,b>`, so the new head carries the related receipt the reviewer pairs with the full one
   (NO-SUITE-RERUN-SMALL, L-E-21). A fix that touches a config, a lockfile, `package.json`, a test
   setup or helper, or the hook is not small: it takes the full gate again (SOLO step 6).
 - Commit with `git commit --no-verify --only <paths>` and push with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never timeout 300 git push --no-verify`.
@@ -181,7 +181,7 @@ with exactly these overrides, and every other SOLO step stands:
   one full gate at the end of the batch, by the builder, receipt verified at review). In the
   open-backlog run (portal #489) the full pre-push gate on each push multiplied wall time and was
   refused by load timeouts.
-- **Each item's gate:** `vr-receipt run --related <changed files>`: the vitest files covering them
+- **Each item's gate:** `vr-receipt run --related --repo Vivreal_Portal_Mobile --worktree <worktree> --base <base sha> --files <a,b>`: the vitest files covering them
   (derived from `git diff --name-only`), eslint on the changed files and `tsc` on BOTH configs.
   Never the full suite, the coverage map or the smoke mid-batch.
 - **No pre-walk browser pass** (PORTAL-NO-PREWALK-BROWSER, Justin 2026-12-11, release E, L-E-22).

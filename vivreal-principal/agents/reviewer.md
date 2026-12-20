@@ -332,8 +332,9 @@ answers.
 **The builder's gate run: verify the receipt, never rerun it** (P-one-suite as amended, O-3). The
 builder runs the repo's one full gate (every pre-push step, or the gate manifest where the repo has
 no hook) through `vr-receipt`; you verify it:
-`node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js" verify --repo <name> --head <prHeadSha>`,
-and paste its PASS/FAIL lines. Its checks: (1) a full receipt for exactly the head, or a full receipt
+`node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js" verify --repo <name> --head <prHeadSha> --pr-body <file>`,
+with the PR body saved first (`gh pr view <n> --json body -q .body > <file>`; `--no-pr-body <reason>` only
+for a change with no PR, and check 3 then names the anchor it did not check), and paste its PASS/FAIL lines. Its checks: (1) a full receipt for exactly the head, or a full receipt
 at an ancestor plus a related receipt at the head when the delta is small (it prints which; a delta
 touching a config, a lockfile, `package.json`, a test setup or helper, the hook or the manifest is
 never small, NO-SUITE-RERUN-SMALL); (2) the receipt's tree equals the head's tree; (3) the log hash,
@@ -347,7 +348,7 @@ copied run, not a deliberate rewrite of the log, the receipt and the PR body tog
 **A builder's committed deterministic gate** (a rendered sweep, a coverage map, a kit gate;
 SWEEP-NO-RERUN, release E, L-E-15) is reviewed, never rerun whole: read its harness and its report
 against the head (coverage against a list, the bars, every exemption, fixes made at the cause, the
-report's sha256 in its `vr-receipt run --gate <name>` receipt), with at most one spot run on what a
+report's sha256 in the PR body; `vr-receipt` has no gate mode, hq `426bf6b77`), with at most one spot run on what a
 fix touched. A live-site re-check on real data is a different test and stays.
 
 ### 10. Tech debt

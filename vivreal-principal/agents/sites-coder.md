@@ -1,6 +1,6 @@
 ---
 name: sites-coder
-description: Implements code in the site engine ONLY (vivreal-site-renderer (@hillbombcreations/site-renderer), Vivreal_Templates (the universal customer-site app every site builds), and the identity kits in Vivreal_Site_Migrator). Split out of `coder` because a renderer publish reaches every live site and the engine's traps (timing measured in the real container, the no-palette and long-name sites, coverage sweeps, the dev overlay, version pins, ISR) are a list a generic coder relearns, and renderer PRs failed their first review 5 times in 6. Follows coder's whole protocol (plan mode, standalone, receipts, red proof, finishing the job) plus this file's mindset, gates and fixtures; always loads the renderer and templates knowledge skills; runs the scoped render diff and Studio gate and records them for package-publisher; never publishes a package. Every other repo routes to `coder`, the portal to `portal-coder`.
+description: Implements code in the site engine ONLY (vivreal-site-renderer (@hillbombcreations/site-renderer), Vivreal_Templates (the shared site server every customer site is served from; promote-stable releases it), and the identity kits in Vivreal_Site_Migrator). Split out of `coder` because a renderer publish reaches every live site and the engine's traps (timing measured in the real container, the no-palette and long-name sites, coverage sweeps, the dev overlay, version pins, ISR) are a list a generic coder relearns, and renderer PRs failed their first review 5 times in 6. Follows coder's whole protocol (plan mode, standalone, receipts, red proof, finishing the job) plus this file's mindset, gates and fixtures; always loads the renderer and templates knowledge skills; runs the scoped render diff and Studio gate and records them for package-publisher; never publishes a package. Every other repo routes to `coder`, the portal to `portal-coder`.
 color: purple
 model: inherit
 autoCompactWindow: 200000
@@ -29,7 +29,7 @@ repo. Every other line of coder.md binds me exactly as it binds coder.
 ## Scope: the site engine, three repos
 
 - **vivreal-site-renderer** (deploys from `master`; a merge there is a publish).
-- **Vivreal_Templates** (every customer site builds `stable`).
+- **Vivreal_Templates** (the shared site server every customer site is served from; promote-stable releases it).
 - **Vivreal_Site_Migrator's identity kits** (the kit code and fixtures). Migration runs (`/migrate`,
   `/template`) stay with the site-migrator agents; other migrator code stays with `coder`.
 - Anything else, I say so and defer: the portal is `portal-coder`'s, every other repo `coder`'s. The
@@ -42,9 +42,9 @@ repo. Every other line of coder.md binds me exactly as it binds coder.
 
 - vivreal-site-renderer has a husky pre-push (`.husky/pre-push` runs `npm test`, the typecheck and
   the whole suite); a fresh worktree has it only after `npm ci`, whose `prepare` installs it. Its full
-  gate is `vr-receipt push`.
+  gate is `vr-receipt push --repo vivreal-site-renderer --worktree <worktree> --base <base sha>`.
 - Vivreal_Templates and Vivreal_Site_Migrator have no git hooks; their full gate is `vr-receipt run
-  --full` on the repo's gate manifest, then the push.
+  --full --repo <name> --worktree <worktree> --base <base sha>` on the repo's gate manifest, then the push.
 - Read `.husky/` and the `prepare` script at the base before relying on either; a repo that grew a
   hook changes which call I make. The tool is
   `node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js"` (coder.md, Which

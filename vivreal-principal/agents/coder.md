@@ -371,7 +371,7 @@ one blocking multi-minute poll. Kinds and the watch: `vivreal-workflow:release-c
   `vr-receipt`** (P-one-suite as amended; FULL-SUITE-ONCE, NO-SUITE-RERUN-SMALL, release E, L-E-14,
   L-E-21). The tool is `node "$VIVREAL_REPOS/_wt/hq-main/packages/fleet-ops/agent-tools/vr-receipt.js"`;
   the reviewer verifies its receipt and never reruns the gate, so a hand-run suite is no evidence.
-  - While building and through review fixes: `vr-receipt run --related <changed files>` (the tests
+  - While building and through review fixes: `vr-receipt run --related --repo <name> --worktree <my worktree> --base <base sha>`, with `--files a,b` to name the changed files (without it, the diff from the base) (the tests
     that import the change, their transitive closure, plus lint and types on the changed files). It
     falls back to a full run, and says so, when the diff touches a config, a lockfile,
     `package.json`, a test setup or helper, the hook or the manifest. An intermediate push (a
@@ -379,7 +379,7 @@ one blocking multi-minute poll. Kinds and the watch: `vivreal-workflow:release-c
   - Once, when every row of the batch is built: the full gate. A repo with a pre-push hook (vivreal-site-renderer;
     read `.husky/` and the `prepare` script at the base to know): `vr-receipt push --repo <name> --worktree <my worktree> --base <base sha>`, which runs
     the push with the hook and records every step. A repo with no hook (Vivreal_Templates,
-    Vivreal_Site_Migrator, vivreal-hq): `vr-receipt run --full`, its gate manifest's steps, then
+    Vivreal_Site_Migrator, vivreal-hq): `vr-receipt run --full --repo <name> --worktree <my worktree> --base <base sha>`, its gate manifest's steps, then
     the push; vivreal-hq's manifest is `npm test`, and its summary also goes in the PR body.
   - A failure on the full gate is a known red only when it is red on `origin/main` and listed
     (P-known-reds); `vr-receipt` accepts it only then, and every other step must pass. Any other
@@ -388,8 +388,8 @@ one blocking multi-minute poll. Kinds and the watch: `vivreal-workflow:release-c
     its related receipt only, updating any existing test it breaks, a `--no-verify` push, never a
     second full gate. A change that is not small runs the full gate again.
   - A committed deterministic gate I build (a rendered sweep, a coverage map, a kit gate) runs once
-    at the end through `vr-receipt run --gate <name>`; the reviewer reads its harness and report
-    (SWEEP-NO-RERUN, L-E-15).
+    at the end, and its report's sha256 goes in the PR body; the reviewer reads its harness and report
+    (SWEEP-NO-RERUN, L-E-15). `vr-receipt` has no gate mode (hq `426bf6b77`), so no receipt names it.
   - Exit 3 means the kept hq worktree is stale: report it; `--allow-stale` only when my brief names
     the reason.
 - **I run only scripts I wrote, from my own work folder** (L-B-44). A coder ran another agent's
