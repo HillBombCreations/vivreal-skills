@@ -324,8 +324,10 @@ test('ALLOW: a named coder passes where no specialist owns the work', () => {
   }
 });
 
-// Skills review pass 1 N-1: from an hq main thread the guard judged hq only. A worktree is a git
-// checkout whose origin names the repo, as `_wt/` worktrees are.
+// Skills review pass 1 N-1 and pass 2 B-13: from an hq main thread the guard judged hq only, and the
+// N-1 fix then judged every worktree a brief cited, refusing a CMS brief that cites portal and
+// renderer read worktrees. The guard now judges the session folder plus the brief's own Worktree
+// section, nothing else. A worktree is a git checkout whose origin names the repo, as `_wt/` ones are.
 function worktreeOf(name, repo) {
   const dir = path.join(root, '_wt', name);
   fs.mkdirSync(dir, { recursive: true });
@@ -337,29 +339,45 @@ function worktreeOf(name, repo) {
   return dir.replace(/\\/g, '/');
 }
 const rendererWt = worktreeOf('renderer-hero', 'vivreal-site-renderer');
+const portalWt = worktreeOf('portal-read', 'Vivreal_Portal_Mobile');
 const cmsWt = worktreeOf('cms-route', 'VR_CMS_API');
 fs.mkdirSync(hq, { recursive: true });
+const coderFrom = (cwd, description, prompt) =>
+  run(GUARD, { cwd, tool_input: { subagent_type: 'vivreal-principal:coder', description, prompt } }, { VIVREAL_REPOS: root });
 
-const NAMED_REFUSE = [
-  ['the description names the renderer', { description: 'Fix the hero spacing in vivreal-site-renderer', prompt: 'Brief.' }, /sites-coder/],
-  ['the prompt names a renderer worktree', { description: 'Fix the hero spacing', prompt: `Worktree: ${rendererWt}, branch fix/hero.` }, /sites-coder/],
-  ['the description names the portal', { description: 'Fix the sidebar in Vivreal_Portal_Mobile', prompt: 'Brief.' }, /portal-coder/],
+const OWN_WORKTREE_REFUSE = [
+  ['a `Worktree:` line', `Repo: renderer.\nWorktree: ${rendererWt}, branch fix/hero.`, /sites-coder/],
+  ['a list item with bold markers', `- **Worktree:** ${rendererWt} (fresh from origin/master)`, /sites-coder/],
+  ['a `## Worktree` heading', `## Worktree\n\n${rendererWt}\n\n## Task\nFix the hero.`, /sites-coder/],
+  ['a portal worktree on its Worktree line', `Worktree: ${portalWt}`, /portal-coder/],
 ];
-for (const [name, input, rx] of NAMED_REFUSE) {
-  test(`REFUSE (N-1): a named coder from an hq main thread when ${name}`, () => {
-    const r = run(GUARD, { cwd: hq, tool_input: { subagent_type: 'vivreal-principal:coder', ...input } }, { VIVREAL_REPOS: root });
-    assert.match(decisionOf(r.stdout).permissionDecisionReason, rx);
+for (const [name, prompt, rx] of OWN_WORKTREE_REFUSE) {
+  test(`REFUSE (B-13): a named coder from an hq main thread whose own worktree, on ${name}, is a specialist's`, () => {
+    assert.match(decisionOf(coderFrom(hq, 'Fix the hero spacing', prompt).stdout).permissionDecisionReason, rx);
   });
 }
 
-test('ALLOW (N-1): a named coder from hq for a CMS worktree whose brief mentions portal callers', () => {
-  const prompt = `Worktree: ${cmsWt}. Grep the callers in Vivreal_Portal_Mobile and vivreal-site-renderer.`;
-  for (const description of ['Fix the CMS route', 'Fix the docs lint in vivreal-hq']) {
-    const r = run(GUARD, { cwd: hq, tool_input: { subagent_type: 'vivreal-principal:coder', description, prompt } }, { VIVREAL_REPOS: root });
+// The review's B-13 case: a CMS brief citing the portal and renderer worktrees it reads callers from.
+const CMS_BRIEF = [
+  `Worktree: ${cmsWt}, branch fix/route.`,
+  `Read worktrees: portal callers at ${portalWt}, renderer callers at ${rendererWt}.`,
+  `Grep ${portalWt}/src for the route; it lives in Vivreal_Portal_Mobile and vivreal-site-renderer.`,
+].join('\n');
+const CITED_ALLOW = [
+  ['from hq, a CMS brief citing portal and renderer read worktrees', hq, 'Fix the CMS route', CMS_BRIEF],
+  ['from the CMS checkout, the same brief', cms, 'Fix the CMS route', CMS_BRIEF],
+  ['from the CMS worktree itself, the same brief', cmsWt, 'Fix the CMS route', CMS_BRIEF],
+  ['a description naming the portal and renderer (callers, not the repo)', hq, 'Fix the CMS route Vivreal_Portal_Mobile and vivreal-site-renderer call', CMS_BRIEF],
+  ['read worktrees cited before the Worktree line', hq, 'Fix the CMS route', `Callers: ${portalWt} and ${rendererWt}.\nWorktree: ${cmsWt}`],
+  ['a brief with no Worktree section, citing a renderer worktree', hq, 'Fix the docs lint', `Read ${rendererWt}/src/hero.tsx for the call.`],
+];
+for (const [name, cwd, description, prompt] of CITED_ALLOW) {
+  test(`ALLOW (B-13): ${name}`, () => {
+    const r = coderFrom(cwd, description, prompt);
     assert.equal(r.status, 0);
-    assert.equal(r.stdout, '', description);
-  }
-});
+    assert.equal(r.stdout, '', name);
+  });
+}
 
 test('ALLOW: named sites-coder and portal-coder dispatches pass in their own repos', () => {
   for (const [cwd, type] of [
