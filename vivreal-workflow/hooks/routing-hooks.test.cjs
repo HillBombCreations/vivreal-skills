@@ -255,6 +255,110 @@ test('ALLOW: "seed" no longer routes; tenant data setup stays on the main thread
   assert.equal(r.stdout, '');
 });
 
+// ---------------------------------------------------------------------------------------------
+// Process tune-up skills run 4 (design sections 5 and 6): the site engine's three repos route code
+// to sites-coder (the migrator only for kit work), and security probing routes to white-hat.
+const renderer = path.join(root, 'vivreal-site-renderer');
+const templates = path.join(root, 'Vivreal_Templates');
+const migrator = path.join(root, 'Vivreal_Site_Migrator');
+for (const dir of [renderer, templates, migrator]) fs.mkdirSync(dir, { recursive: true });
+
+test('REFUSE: a general-purpose code dispatch in the renderer or Templates names sites-coder', () => {
+  for (const [cwd, description] of [
+    [renderer, 'Fix the hero spacing on long owner names'],
+    [renderer, 'Add a no-palette fixture site'],
+    [templates, 'Build the ISR revalidate path'],
+    [templates, 'Patch the cart badge'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+    assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-principal:sites-coder \(site engine code/, description);
+  }
+});
+
+test('REFUSE: a migrator code dispatch about a kit names sites-coder; one with no kit word stays with coder', () => {
+  const kit = run(
+    GUARD,
+    { cwd: migrator, tool_input: { subagent_type: 'general-purpose', description: 'Fix the bakery identity kit header' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(kit.stdout).permissionDecisionReason, /^Route this to vivreal-principal:sites-coder \(identity kit code/);
+  const crawler = run(
+    GUARD,
+    { cwd: migrator, tool_input: { subagent_type: 'general-purpose', description: 'Fix the crawler timeout' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(crawler.stdout).permissionDecisionReason, /^Route this to vivreal-principal:coder \(code in any repo/);
+});
+
+test('REFUSE: a NAMED coder dispatch in the renderer is denied with sites-coder named (design section 6)', () => {
+  for (const [cwd, type, description] of [
+    [renderer, 'vivreal-principal:coder', 'Fix the hero spacing on long owner names'],
+    [templates, 'vivreal-principal:coder', 'Implement the per-site font loader'],
+    [migrator, 'coder', 'Build the florist kit'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: type, description } }, { VIVREAL_REPOS: root });
+    const reason = decisionOf(r.stdout).permissionDecisionReason;
+    assert.match(reason, /^Route this to vivreal-principal:sites-coder/, description);
+    assert.match(reason, /belongs to that specialist, not vivreal-principal:coder\.$/);
+  }
+});
+
+test('REFUSE: a NAMED coder dispatch in the portal is denied with portal-coder named (same door)', () => {
+  const r = run(
+    GUARD,
+    { cwd: portal, tool_input: { subagent_type: 'vivreal-principal:coder', description: 'Fix the sidebar' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-principal:portal-coder/);
+});
+
+test('ALLOW: a named coder passes where no specialist owns the work', () => {
+  for (const [cwd, description] of [
+    [cms, 'Fix the route'],
+    [migrator, 'Fix the crawler timeout'],
+    [renderer, 'Review the publish notes'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'vivreal-principal:coder', description } }, { VIVREAL_REPOS: root });
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, '', `${cwd}: ${description}`);
+  }
+});
+
+test('ALLOW: named sites-coder and portal-coder dispatches pass in their own repos', () => {
+  for (const [cwd, type] of [
+    [renderer, 'vivreal-principal:sites-coder'],
+    [templates, 'vivreal-principal:sites-coder'],
+    [portal, 'vivreal-principal:portal-coder'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: type, description: 'Fix the hero spacing' } }, { VIVREAL_REPOS: root });
+    assert.equal(r.stdout, '', type);
+  }
+});
+
+test('REFUSE: security probing routes to white-hat in any repo; a named white-hat passes', () => {
+  for (const [cwd, description] of [
+    [cms, 'Pentest the tenant routes on the PR head'],
+    [hq, 'White-hat RELEASE mode beside the walk'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+    assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-principal:white-hat \(security probing/, description);
+  }
+  const named = run(
+    GUARD,
+    { cwd: cms, tool_input: { subagent_type: 'vivreal-principal:white-hat', description: 'Pentest the tenant routes' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.equal(named.stdout, '');
+});
+
+test('session hook lists sites-coder inside the renderer, and not inside the CMS', () => {
+  const inRenderer = run(SESSION, { cwd: renderer }, { VIVREAL_REPOS: root, NODE_AUTH_TOKEN: '', CLAUDE_ENV_FILE: '' });
+  assert.match(inRenderer.stdout, /site engine code \(renderer\): vivreal-principal:sites-coder/);
+  const inCms = run(SESSION, { cwd: cms }, { VIVREAL_REPOS: root, NODE_AUTH_TOKEN: '', CLAUDE_ENV_FILE: '' });
+  assert.match(inCms.stdout, /Vivreal routing for VR_CMS_API/);
+  assert.doesNotMatch(inCms.stdout, /sites-coder/);
+});
+
 test('session hook prints nothing outside a Vivreal checkout (control)', () => {
   const r = run(SESSION, { cwd: elsewhere }, { VIVREAL_REPOS: root });
   assert.equal(r.status, 0);
