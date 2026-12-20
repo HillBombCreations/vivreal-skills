@@ -1,5 +1,5 @@
 ---
-description: Orchestrate the full bug fix workflow, research, plan, user approval, implement, strict review (max 3 passes), document, PR. Dispatches vivreal-workflow's delivery-orchestrator agent in bug mode.
+description: Orchestrate the full bug fix workflow, research, plan, user approval, implement, strict review (3 passes, then a narrow fix and a fresh reviewer), document, PR. Dispatches vivreal-workflow's delivery-orchestrator agent in bug mode.
 argument-hint: '<bug description, slug, "inbox #N" or a Sentry issue URL>'
 ---
 

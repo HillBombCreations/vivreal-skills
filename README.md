@@ -94,9 +94,9 @@ VR_Main_API, VR_Client_API, VR_Outreach_API, Vivreal_EventHandler, VR_Client_Aut
 pre-push of lint plus the full suite under a coverage threshold, and VR_Secure_API and
 VR-MCP-Server add a build, but none of them starts a server or binds a port: two coders pushing in
 the same one pay CPU contention, which is slower, not a false result, and `fleet-concurrency`
-already covers it (serialize the gate within a repo, parallelise across repos). The sites cluster
-(Vivreal_Templates, vivreal-site-renderer, Vivreal_Site_Migrator) carries no git hooks; its hazard
-is release blast radius, which `vivreal-knowledge:vivreal-renderer-knowledge` and `vivreal-knowledge:vivreal-templates-knowledge` cover.
+already covers it (serialize the gate within a repo, parallelise across repos). In the sites cluster,
+vivreal-site-renderer's pre-push runs `npm test` and Vivreal_Templates and Vivreal_Site_Migrator
+carry no git hooks; the cluster's hazard is release blast radius, which `vivreal-knowledge:vivreal-renderer-knowledge` and `vivreal-knowledge:vivreal-templates-knowledge` cover.
 Infra/CFN, vivreal-hq and this repository carry no hooks either. If a repo ever grows a gate shaped
 like the portal's (fixed ports, a browser, a dev server), split it out the same way.
 

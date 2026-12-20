@@ -365,8 +365,9 @@ prompt: Review the plan at docs/projects/<slug>/plan.md in ARTIFACT mode against
 ```
 
 - Surface the verdict to the user.
-- If FAIL: fix the flagged items in the plan and re-review. Cap at 3 passes; if
-  still failing, escalate to the user to adjudicate or send back to brainstorming.
+- If FAIL: fix the flagged items in the plan and re-review. Cap at 3 passes; a blocker still
+  open after the third gets the planner's narrow fix for that blocker and a fresh reviewer on
+  that change only (P-three-passes as amended), never a question to the user.
 - The plan is "done" only when the reviewer returns PASS or the user explicitly
   accepts remaining notes. **This auto-review IS the plan review.**
 
