@@ -175,7 +175,7 @@ P-accessible): the PR body holds the axe scan of each changed screen and state, 
 walk, names the walk row that takes it (a named owed row is no FAIL), and you read the diff for what a
 scan cannot see: a missing `autocomplete`, a message not tied to its field, movement with no pause, a
 state shown only by colour, a covering menu that skips the shared dialog shell. A violation the base
-shows too is a note, never a FAIL. The approved design's rules
+shows too is a note, unless the change touches its part (ACC-1). The approved design's rules
 table is the spec; a screen that departs from it is a FAIL unless the PR reports the deviation.
 A change to a shared control is measured in every real container that mounts it, never a stand-in
 box (release E, L-E-32): Studio's computer rail (300 to 340 px) is narrower than the 390 phone

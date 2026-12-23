@@ -418,7 +418,8 @@ outranks the plan on media). Leave every slot a placeholder. A band's phone and 
 share ONE alt text and ONE caption on the stored row, so write words true of both frames. Every
 picture has that alt text, saying what the reader should notice, never a file name; a video whose
 sound matters has captions, sounds included; a silent video that shows something has the same steps in
-words beside it; what only the picture shows is said in the sound too; headings go down one level at a time (P-accessible).
+words beside it; in a video with sound, what only the picture shows is
+said in the sound too; headings go down one level at a time (P-accessible).
 
 **The v1 media shape (plan section 14).** The renderer has no Phone / Computer switch yet,
 and an editorial band holds one image and NO video field (its body strips embeds). So:

@@ -117,7 +117,8 @@ Re-read at `origin/master` before you act on a row. Each rule is held by a commi
 - **"Default-absent" is proven against live data** (L-D-22 (4)): a read-only count of live site documents holding the
   field, beside a known-present field as the control, then a hydrated Templates diff of a real site; authoring captures
   prove nothing about live sites.
-- **The customer-site UI floor** (L-D-19; `PAGE-1TO1-PLAYBOOK.md` 5c, UI-F1 to UI-F8, and `docs/template-flow.md`): a kit
+- **The customer-site UI floor** (L-D-19; `PAGE-1TO1-PLAYBOOK.md` 5c, UI-F1 to UI-F8, and
+  UI-F9, accessibility, measured by the UI rules core section 16, and `docs/template-flow.md`): a kit
   clears it on a hydrated page served by Templates, at seven widths, before any owner sees it; a fail is a DEFECT
   (`vivreal-portal-knowledge` `references/ui-rules.md` section 15).
 

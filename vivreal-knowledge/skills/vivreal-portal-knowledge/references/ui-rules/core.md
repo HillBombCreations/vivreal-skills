@@ -268,9 +268,9 @@ WCAG failure.
 
 - **ACC-1. A scan with no new violation, in every state:** axe-core with the tags `wcag2a`, `wcag2aa`,
   `wcag21a`, `wcag21aa` and `wcag22aa`, plus the rules `heading-order`, `landmark-one-main`,
-  `page-has-heading-one` and `skip-link` (those tags leave them out), on each changed screen on a phone
-  and a computer, and again with its menu open, its dialog open and its error showing. Read the
-  `incomplete` list too: words over a picture land there. A violation the base shows too is listed in the
+  `page-has-heading-one`, `skip-link` and `aria-dialog-name` (those tags leave them out), on each
+  changed screen on a phone and a computer, and again with its menu open, its dialog open and its error
+  showing. Read the `incomplete` list too: words over a picture land there. A violation the base shows too is listed in the
   PR with the base's result and gets its own item, unless the change already touches its part. A clean
   scan finds only part of it: ACC-2 to ACC-13 are checked by hand as well. Until the shared scan tool
   exists, inject `axe-core/axe.min.js` from the portal's `node_modules`.
@@ -298,8 +298,9 @@ WCAG failure.
   password managers always work. No scan reports a missing one.
 - **ACC-5. A mistake is explained:** the message is in words beside its field, tied to it
   (`aria-invalid`, `aria-describedby`) and announced; sending an unfinished form names what is missing
-  and moves to it. A Send button is never greyed out without saying why. A result is announced too,
-  without moving the focus (saved, added to cart, 3 results).
+  and moves to the first. A Send button is never greyed out without saying why. A result is announced too
+  (saved, added to cart, 3 results), and the message never needs the focus; when the pressed control goes
+  away, the focus goes to a named place, never back to the top of the page.
 - **ACC-6. Movement can be stopped:** movement that starts by itself, runs beside other content and lasts
   over 5 seconds (a scrolling line, a turning badge, a background video, a slider that advances itself)
   has a visible pause button. Loading signs are exempt. It also stands still under reduced motion; that
@@ -310,8 +311,8 @@ WCAG failure.
   and a `listbox` holds `option`s. A slider's region role goes on a wrapper. Check the drawn list, not
   the JSX: a wrapper that animates each child (the engine's `ScrollReveal`) puts a `div` between `ul`
   and `li`.
-- **ACC-8. A label goes on something that can carry it:** `aria-label` on a control, a link, an image
-  role or a named region, never on a plain `div` or `span` (a star rating is `role="img"`). A control
+- **ACC-8. A label goes on something that can carry it:** `aria-label` on a control, a link, a dialog, an
+  image role or a named region, never on a plain `div` or `span` (a star rating is `role="img"`). A control
   says its state as well as its name (`aria-expanded`, `aria-pressed`, `aria-current`).
 - **ACC-9. One main area, one title:** each page has one `main`, a skip link first ("Skip to content";
   the portal's "Skip to main content" is fine), one `h1`, and no heading level skipped on the way down.
@@ -325,7 +326,8 @@ WCAG failure.
   its look with padding and an equal negative margin; measure its row at 320px with the longest list.
 - **ACC-11. A box that scrolls can be scrolled by keyboard:** a box that holds nothing Tab can reach (a
   wide table, a long text, a row of pictures) gets `tabIndex={0}`, a role, a name and a ring. A box that
-  holds a link or a control needs none: a sheet's body or a menu is never made a stop of its own. Chrome
+  holds a link or a control needs none, so a menu, or a sheet's body with a control in it, is not made a
+  stop of its own; a sheet's body that holds only long text is. Chrome
   makes a scrolling box a keyboard stop by itself and Safari does not, so a pass in Chromium proves
   nothing; `tabIndex={-1}` is not a stop.
 - **ACC-12. It survives zoom:** at 320px wide (a computer page at 400%) the page never scrolls sideways
@@ -335,8 +337,14 @@ WCAG failure.
 - **ACC-13. Pictures and video say what they show:** a picture that carries meaning has a short
   description and a decorative one an empty `alt`, never a file name; every screen that takes a picture
   asks for the description ("Describe the photo"); a video whose sound matters has captions, sounds
-  included; a silent video that shows something has the same steps in words beside it; what only the
-  picture shows is said in the sound too.
+  included; a silent video that shows something has the same steps in words beside it; in a video with
+  sound, what only the picture shows is said in the sound too.
+
+**In order.** A slider: a named region on a wrapper, a real list inside, back and next buttons, dots
+that mark the current one (`aria-current`), hidden slides `inert`, and a pause button if it moves by
+itself. A dialog: the shared shell, a name from its title, focus in, Tab kept inside, Escape, focus
+back. A form: a label and `autocomplete` on each box, a Send that can be pressed, each wrong box marked
+and told in words, the focus on the first of them, the result announced.
 
 **Never** add an accessibility overlay or widget, and never write that a page is "compliant" or
 "certified" in any copy: say what is done. A legal question goes to an owner, for a lawyer.
