@@ -138,6 +138,14 @@ Never put a customer name, id or address in this file.
     customers ask for it. Enforced by the portal, which has no X channel (removed from posting, the
     terms and the privacy page in portal v0.33.0, `vivreal-brand-voice`).
 
+## Accessibility (Justin, 2026-12-23)
+
+- **Everything we make works for people with disabilities** (vivreal-hq P-accessible): the portal, every
+  customer site and template, the help pages and vivreal.io. The rules are ACC-1 to ACC-13 in
+  `vivreal-knowledge:vivreal-portal-knowledge`, UI rules core section 16. An owner's own site is built on
+  our parts, so our parts make the pass the default, and a screen where an owner adds a picture or picks
+  a colour helps them keep it.
+
 ## Shops (release B, live 2026-11-17)
 
 28. **Sales tax is off until each owner turns it on** (owner, 2026-11-16T16:36:05Z, Q-TAX-1 to

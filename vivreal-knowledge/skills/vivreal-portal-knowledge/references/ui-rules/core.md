@@ -1,7 +1,7 @@
 # Portal UI rules, core: the owners' corrections, as standing rules
 
 **The split** (process tune-up design section 4, review-1 B-12). This core holds every rule more
-than one kind of screen keeps (sections 3, 4, 7, 8, 9, 11, 12 and 14), the framing below and the
+than one kind of screen keeps (sections 3, 4, 7, 8, 9, 11, 12, 14 and 16), the framing below and the
 gaps list; each kind of screen has its own topic file beside it, listed in the index
 (`../ui-rules.md`). Section numbers and rule ids are the ones the rules always had, so a citation
 such as PAGE-3 or "section 15" still finds its rule. `scripts/check-definitions.mjs` rule 18
@@ -29,8 +29,8 @@ each rule cite that record; the owners' own words live only there. Where an answ
 changed or settled a rule, the rule says "owners, 2026-11-19". An owner correction that came after
 the record carries its own date and its backlog row or lesson instead (PAGE-9, TITLE-6), making 82
 rules here; PAGE-3 carries a later owner broadening (L-C-23). Release D adds three from the owners'
-walk (SHEET-7, FORM-10, FORM-11; lessons L-D-21, L-D-25), making 85, and section 15, the floor every
-customer site clears (UI-F1 to UI-F8; L-D-19, L-D-36).
+walk (SHEET-7, FORM-10, FORM-11; lessons L-D-21, L-D-25), making 85. Beside them stand section 15, the
+floor every customer site clears (UI-F1 to UI-F9), and section 16, accessibility (ACC-1 to ACC-13).
 
 **Paths.** Every path is in `${VIVREAL_REPOS}/Vivreal_Portal_Mobile/`, read at `origin/stable`
 `9974e41b` (v0.46.0). Re-read a file at the current deployed line before you rely on it; a moved
@@ -257,6 +257,97 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   report the question to whoever dispatched you, who asks the owners; never pick. Framing is the look,
   the placement, the order and the shape per width; words are approved by the voice pass and the
   reviewer, never asked (L-C-02). (UF-112) Use: no component.
+
+## 16. Accessibility: every screen, for everyone (13)
+
+An owner's standing rule (Justin, 2026-12-23, vivreal-hq P-accessible): every portal and admin screen,
+customer site, template, help page and vivreal.io page keeps these from its first draft. The measure is
+WCAG 2.2, levels A and AA. Where a rule asks more (44px, one `h1`, no skipped heading, stillness under
+reduced motion, a Send button that is never grey) it is our own: report a miss by its ACC id, never as a
+WCAG failure.
+
+- **ACC-1. A scan with no new violation, in every state:** axe-core with the tags `wcag2a`, `wcag2aa`,
+  `wcag21a`, `wcag21aa` and `wcag22aa`, plus the rules `heading-order`, `landmark-one-main`,
+  `page-has-heading-one`, `skip-link` and `aria-dialog-name` (those tags leave them out), on each
+  changed screen on a phone and a computer, and again with its menu open, its dialog open and its error
+  showing. Read the `incomplete` list too: words over a picture land there. A violation the base shows too is listed in the
+  PR with the base's result and gets its own item, unless the change already touches its part. A clean
+  scan finds only part of it: ACC-2 to ACC-13 are checked by hand as well. Until the shared scan tool
+  exists, inject `axe-core/axe.min.js` from the portal's `node_modules`.
+- **ACC-2. Words stand out:** 4.5 to 1 against what is really behind them, 3 to 1 for large words
+  (24px, or 18.66px bold), for a border or icon that carries meaning, a field's edge and a focus ring.
+  Logos, decoration and switched-off controls are exempt: never recolour a customer's logo to pass.
+  Colour is never the only sign of a state, an error or a link. The colour comes from the contrast helper
+  (engine `src/lib/contrast.ts`; in the portal, the text tokens), never a raw brand colour or an opacity.
+  The ones that slipped: a small red error line, a footer credit, a half-transparent grey, a small
+  brand-blue label.
+- **ACC-3. A keyboard does everything:** every control is reached in an order that makes sense, shows a
+  ring that no sticky bar covers, and works with the keys its kind uses (Enter for a link, Enter or Space
+  for a button, arrows inside a radio group). What a drag or a swipe does, a button does too. A phone
+  menu, sheet or dialog that covers the page takes the focus, keeps Tab inside it, closes on Escape and
+  gives the focus back to its opener; a small dropdown is no trap. Use the shared dialog shell (engine
+  `src/chrome/dialogShell.ts`; in the portal, the sheets and dialogs of SHEET-2). Safari's Tab key skips
+  links, so a focus loop that watches only its first and last stop leaks there: prove a menu or window in
+  WebKit with real key presses, since Chromium and jsdom both passed the leak. The loop's last stop is
+  the last control a person can reach, and a panel that turns `inert` hands its focus on first, with
+  `preventScroll`. An `overflow-hidden` parent cuts a focus ring off, so measure the ring's pixels; the
+  class being there proves nothing.
+- **ACC-4. A field says what it is:** a visible label tied to it, and the right `autocomplete` value on
+  every box about the person typing (name, company, job title, email, phone, address, birthday, card,
+  user name, password), never on a box about someone else (an owner typing a customer's email). Paste and
+  password managers always work. No scan reports a missing one.
+- **ACC-5. A mistake is explained:** the message is in words beside its field, tied to it
+  (`aria-invalid`, `aria-describedby`) and announced; sending an unfinished form names what is missing
+  and moves to the first. A Send button is never greyed out without saying why. A result is announced too
+  (saved, added to cart, 3 results), and the message never needs the focus; when the pressed control goes
+  away, the focus goes to a named place, never back to the top of the page.
+- **ACC-6. Movement can be stopped:** movement that starts by itself, runs beside other content and lasts
+  over 5 seconds (a scrolling line, a turning badge, a background video, a slider that advances itself)
+  has a visible pause button. Loading signs are exempt. It also stands still under reduced motion; that
+  setting alone is not enough.
+- **ACC-7. Lists stay lists:** a `ul` or `ol` holds only `li`, a `dl` only its terms and answers (a `div`
+  may group one pair). A `ul` or `ol` takes no role that stops it being a list (`region`, `group`).
+  `role="list"` is right where the bullets are hidden, since some browsers then stop calling it a list,
+  and a `listbox` holds `option`s. A slider's region role goes on a wrapper. Check the drawn list, not
+  the JSX: a wrapper that animates each child (the engine's `ScrollReveal`) puts a `div` between `ul`
+  and `li`.
+- **ACC-8. A label goes on something that can carry it:** `aria-label` on a control, a link, a dialog, an
+  image role or a named region, never on a plain `div` or `span` (a star rating is `role="img"`). A control
+  says its state as well as its name (`aria-expanded`, `aria-pressed`, `aria-current`).
+- **ACC-9. One main area, one title:** each page has one `main`, a skip link first ("Skip to content";
+  the portal's "Skip to main content" is fine), one `h1`, and no heading level skipped on the way down.
+  On a customer site Vivreal_Templates draws the `main` from the deploy that carries engine 1.111.0:
+  never add one in the engine, and on an older deployed line leave the one an engine page has. A
+  `<header>` inside `<main>` is no banner and becomes a second one when the `<main>` goes, so read the
+  landmarks again after moving either.
+- **ACC-10. Targets:** PH-5's 44px box for every control. Two exceptions: a link inside a sentence, and a
+  row of slide dots, each a small dot inside a 32px button up to 9 dots and a 24px one from 10, so the
+  row stays short at 320px. 24px is WCAG's floor (2.5.8) and is used nowhere else. A bigger target keeps
+  its look with padding and an equal negative margin; measure its row at 320px with the longest list.
+- **ACC-11. A box that scrolls can be scrolled by keyboard:** a box that holds nothing Tab can reach (a
+  wide table, a long text, a row of pictures) gets `tabIndex={0}`, a role, a name and a ring. A box that
+  holds a link or a control needs none, so a menu, or a sheet's body with a control in it, is not made a
+  stop of its own; a sheet's body that holds only long text is. Chrome
+  makes a scrolling box a keyboard stop by itself and Safari does not, so a pass in Chromium proves
+  nothing; `tabIndex={-1}` is not a stop.
+- **ACC-12. It survives zoom:** at 320px wide (a computer page at 400%) the page never scrolls sideways
+  and nothing is cut; only a wide table, a map or an approved swipe gallery scrolls, inside its own box
+  (ACC-11). Zoom is never blocked (the portal still blocks it, `src/app/layout.tsx:70`, v0.49.2: a known
+  fault with its own item). Wider letter, word and line spacing cuts no words.
+- **ACC-13. Pictures and video say what they show:** a picture that carries meaning has a short
+  description and a decorative one an empty `alt`, never a file name; every screen that takes a picture
+  asks for the description ("Describe the photo"); a video whose sound matters has captions, sounds
+  included; a silent video that shows something has the same steps in words beside it; in a video with
+  sound, what only the picture shows is said in the sound too.
+
+**In order.** A slider: a named region on a wrapper, a real list inside, back and next buttons, dots
+that mark the current one (`aria-current`), hidden slides `inert`, and a pause button if it moves by
+itself. A dialog: the shared shell, a name from its title, focus in, Tab kept inside, Escape, focus
+back. A form: a label and `autocomplete` on each box, a Send that can be pressed, each wrong box marked
+and told in words, the focus on the first of them, the result announced.
+
+**Never** add an accessibility overlay or widget, and never write that a page is "compliant" or
+"certified" in any copy: say what is done. A legal question goes to an owner, for a lawyer.
 
 ## Gaps: no shared component yet; do not hand-roll; ask
 

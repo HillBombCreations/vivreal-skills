@@ -57,5 +57,5 @@ Curated from June-2026 research (full source with URLs: `Vivreal_Portal_Mobile/d
 
 ([TestParty](https://testparty.ai/blog/wcag-22-new-success-criteria), [Level Access](https://www.levelaccess.com/blog/wcag-2-2-aa-summary-and-checklist-for-website-owners/))
 
-- **2.5.8 Target Size (Min)** ≥ 24×24px. **2.4.11 Focus Not Obscured** (sticky headers/cookie bars must not cover focused fields). **2.4.13 Focus Appearance** (visible high-contrast focus ring on every interactive element, design it). **3.3.7 Redundant Entry** (autofill/pre-fill, don't re-ask). **3.3.8 Accessible Authentication** (allow paste, password managers, passkeys, Vivreal has WebAuthn). **3.2.6 Consistent Help.**
+- **2.5.8 Target Size (Min)** ≥ 24×24px. **2.4.11 Focus Not Obscured** (sticky headers/cookie bars must not cover focused fields). **2.4.7 Focus Visible** (visible high-contrast focus ring on every interactive element, design it; 2.4.13, its measured form, is AAA, a goal). **3.3.7 Redundant Entry** (autofill/pre-fill, don't re-ask). **3.3.8 Accessible Authentication** (allow paste, password managers, passkeys, Vivreal has WebAuthn). **3.2.6 Consistent Help.**
 - Contrast **4.5:1 text / 3:1 large text & UI components**; **never rely on color alone** for state.

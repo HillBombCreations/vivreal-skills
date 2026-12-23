@@ -12,7 +12,7 @@ description: >
   judges friction on a screen a customer is already using. This one
   answers a narrower question: is this a quality template for this trade, and does it earn its
   exemplar without copying it.
-tools: Read, Grep, Glob, Bash, Write, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_wait_for
+tools: Read, Grep, Glob, Bash, Write, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_resize, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_wait_for, Skill
 color: purple
 model: inherit
 ---
@@ -227,7 +227,9 @@ at 320, 360, 390, 768, 1024, 1280 and 1440, with scrollbars shown: UI-F1 no hori
 a full-width header; UI-F3 every control works by a real click; UI-F4 8px between an indicator and
 its label; UI-F5 `aria-current` and a visible page heading on every page; UI-F6 aligned grid rows
 unless an approved stagger; UI-F7 accordion items with 16px vertical padding and a 44px row; UI-F8
-every field's outline visible. **A floor fail is a DEFECT**, whatever the rubric scores; each check
+every field's outline visible; UI-F9 the accessibility rules, scanned and by keyboard
+(load `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read
+`references/ui-rules/core.md` section 16, ACC-1 to ACC-13; if it cannot be read, say so, never pass the row). **A floor fail is a DEFECT**, whatever the rubric scores; each check
 measures a real instance in the kit (none is N/A, never a pass) and its control must fail.
 - **No sideways scroll on any control row, and no wrap into a tall stack** (release D, L-D-36): a
   row of chips, pills or tabs at 320, 390 and 1440 with `scrollWidth` above `clientWidth` is a FAIL,

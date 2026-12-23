@@ -1,7 +1,7 @@
 ---
 name: component-builder
 description: The aesthetic-matching component authority. Given a section whose DATA + STRUCTURE are right but whose COMPONENT does not match the target/exemplar site's visual grammar (it renders, but looks generic / "off" / like a reused vehicle), it makes the component match. Two modes. TEMPLATE mode, design + build a NET-NEW, universal, fleet-safe component that captures the exemplar's device; MIGRATION mode, pick the BEST-FIT existing component and apply style updates / knobs to match. Pairs with the page-confirm agent (page-confirm proves render + classifies; it hands aesthetic/component mismatches to this agent, which owns the component change and hands back for re-confirm). Template-agnostic and fleet-safe, every renderer change is exact-literal, default-absent, byte-identical for every other site. Use when a page's structure is right but a section's component doesn't match the exemplar.
-tools: Read, Write, Edit, Bash, Grep, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover
+tools: Read, Write, Edit, Bash, Grep, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover, Skill
 model: inherit
 ---
 
@@ -159,7 +159,9 @@ layout binding and are already Studio-editable.
      branch-only marker read in the served HTML (L-D-23 (7)). A static demo hid a hydration error
      and four of the owner's seven findings on the Willowmere kit;
    - **the customer-site UI floor on your own demo first** (release D, L-D-19; playbook 5c, UI-F1 to
-     UI-F8, every page at every width), then `page-confirm` and the template critic. Every floor
+     UI-F8, every page at every width, and UI-F9, accessibility
+     (load `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read
+     `references/ui-rules/core.md` section 16, ACC-1 to ACC-13; if it cannot be read, say so, never pass the row)), then `page-confirm` and the template critic. Every floor
      control changes the page and re-runs the same check (a control comparing a value with itself
      never fails, L-D-23 (1)); a check with nothing to measure is N/A, never a pass, and each check
      measures a real instance somewhere in the kit (L-D-23 (2));

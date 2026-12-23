@@ -821,7 +821,8 @@ in every walk:
   title (SHEET-3, HELP-1); a long sheet keeps its title and action pinned (SHEET-1); the cards in a
   list stand the same height with 1, 2 and 4 or more items (CARD-3); the screen scrolls and takes
   input right after every save (PERF-4); no unsaved-changes prompt when nothing changed (FORM-9); no
-  "tap" at 1440 (COPY-1); every word on the screen true, one name per state (COPY-3); every
+  "tap" at 1440 (COPY-1); the accessibility rules (ACC-1 to ACC-13): the axe scan of the screen and of
+  its open and error states, then the row's own task done by keyboard alone; every word on the screen true, one name per state (COPY-3); every
   icon-plus-label row (a heading, a status line, a button, a chip, a list row) at 320 and 390 with
   its longest real words, REFUSE: a row that holds only an icon (TITLE-6, L-C-19); and each piece
   the plan names as first-screen (a selling point, an offer, the recommended choice, a line that
@@ -843,6 +844,7 @@ in every walk:
 1. Neighbours: every screen that shares a changed component.
 2. Three real sites of contrasting palettes, one light and two dark (the brief names them, else Windward House, Blackbird Hall and Nocturne), on each changed site surface.
 3. For each touched area, the owner's most common task done on the phone in the installed app, by touch: select, open, undo, back.
+4. Accessibility on each changed customer site, help page, vivreal.io page and admin screen (ACC-1 to ACC-13, the UI rules core, section 16): the axe scan of the page, with its menu open and with its form's error showing, then the area's main task done by keyboard alone in each browser P-walk-plan names. In WebKit, Tab passes over links by design: that is no defect, but a menu that lets the focus out is.
 Pair the walk with `vivreal-product:regular-user` in the same wave when two slots are free under the live agent cap (owner rule P-cap, vivreal-hq `docs/standards/process.md`).
 **Preflight first.** A launcher, port or dev-server failure is its own verdict line, `HARNESS: <cause>`, never BLOCKED; BLOCKED means the product stopped you.
 

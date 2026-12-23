@@ -1,7 +1,7 @@
 ---
 name: page-confirm
 description: The 1:1 fidelity-confirm authority for a migrated site/template. Runs the deterministic confirm tools (confirm-site.js, confirm-page.js, exemplar-diff.js), interprets the results, classifies every finding MATCH / ADAPTATION / SURPLUS / DEFECT per PAGE-1TO1-PLAYBOOK, closes DEFECTs with the cheapest fleet-safe tier, and flags adaptations. Use AFTER a blueprint is built/assembled to confirm the site matches its exemplar, page by page and at the site (nav/IA) level. Template-agnostic, works on any capture. Pairs with the scripts (which own the checkable gates); the agent owns the judgment the scripts cannot do, hover/animation walks, exemplar-delta classification, and defect fixes.
-tools: Read, Write, Edit, Bash, Grep, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover
+tools: Read, Write, Edit, Bash, Grep, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover, Skill
 model: inherit
 ---
 
@@ -121,7 +121,9 @@ writes: `cd "$VIVREAL_REPOS/_wt/<renderer worktree>" && RENDERER_CONSUMER_ROOTS=
    declare a fix done without the green re-run.
 7. **The customer-site UI floor is a gate, and a fail is a DEFECT** (release D, L-D-19; playbook
    5c, UI-F1 to UI-F8): every page of the kit at 320, 360, 390, 768, 1024, 1280 and 1440, scrollbars
-   shown, each check measuring a real instance with a control that fails. That includes **no control
+   shown, each check measuring a real instance with a control that fails. UI-F9, accessibility, is part of
+   it (load `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read
+   `references/ui-rules/core.md` section 16, ACC-1 to ACC-13; if it cannot be read, say so, never pass the row). So is **no control
    row that scrolls sideways or wraps into a tall stack** (L-D-36). A check across sites samples them
    (SAMPLE-SITES-CONFIRMED, L-D-39): a handful drawing the changed part plus one control, never
    every live site.

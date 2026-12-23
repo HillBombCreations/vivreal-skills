@@ -218,7 +218,9 @@ Every item is required in the PR body, with evidence, not a bare assertion:
    screen holds is measured inside the first screen at 390, above the options it affects, with the
    DOM order equal to the visual order; every icon-plus-label row is one non-wrapping pair with a
    wrapping text box, its longest real words measured at 320 with the icon on the first line. A box
-   from the browser or a screenshot you opened, never a class name. In a batch before a walk
+   from the browser or a screenshot you opened, never a class name. The accessibility rules hold there too
+   (P-accessible; the same skill's `references/ui-rules/core.md`, section 16, ACC-1 to ACC-13): the axe
+   scan of each changed screen and state, and the hand checks its parts call for. In a batch before a walk
    (PORTAL-NO-PREWALK-BROWSER, release E, L-E-22) the walk takes these measurements: the repo's
    own gate is my only browser run before the PR, and the PR body names the walk row that measures
    each screen.

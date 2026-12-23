@@ -1,7 +1,7 @@
 ---
 name: kit-designer
 description: The exemplar-scout + identity-kit design authority for building a Vivreal template. Given an example website (the design exemplar), it live-scouts the site, extracts the brand ground truth + the signature visual devices, classifies each device Existing (a knob on a fleet component) vs NET-NEW (this kit's contribution), maps them onto the identity-kit quota (Nav 1 · Header-hero 1 · Landing structured comps ≥3 · Motion preset 1 · Page type ≥1), and proposes a distinct fictional persona/brand + the content-model MODE (SIBLING reskin vs NEW-VERTICAL crawl). It writes the design brief and the GATE-1 question set for a human to bless. It is the front-end of the template pipeline, it DESIGNS, it does not BUILD (component-builder builds the net-new components) and it does not self-bless (the human gates). Use at the start of a /template run to turn an exemplar URL into an approved design brief. Template-agnostic.
-tools: Read, Write, Edit, Bash, Grep, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover
+tools: Read, Write, Edit, Bash, Grep, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_evaluate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_take_screenshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_hover, Skill
 model: inherit
 ---
 
@@ -78,6 +78,11 @@ device the exemplar doesn't have.**
      UI-F8): Templates can define `--border` and `--accent` as non-colours, so a field with no stored
      border colour shows no outline. Every decorative colour the kit leaves unset falls back to its
      brand colours (BRAND-FALLBACK), never a fixed neutral.
+   - **Choose colours and movement that can pass** (P-accessible; ACC-2 and ACC-6, the UI rules core
+     section 16, read with the `Skill` tool from `vivreal-knowledge:vivreal-portal-knowledge`): each text
+     colour measures 4.5 to 1 on every ground it sits on (3 to 1 from 24px, or 18.66px bold), a
+     low-contrast device is decoration and never carries words a visitor needs, and the brief gives each
+     moving device its pause button.
    - **No offset or stagger by default** (release D, L-D-19, L-D-22 (7)): a card-grid stagger or
      layout offset is proposed only when the exemplar uses it and it reads well with the kit's real
      card count, as a GATE-1 choice with a screenshot, never added silently (UI-F6).
