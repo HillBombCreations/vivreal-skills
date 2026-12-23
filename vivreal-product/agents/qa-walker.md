@@ -821,7 +821,8 @@ in every walk:
   title (SHEET-3, HELP-1); a long sheet keeps its title and action pinned (SHEET-1); the cards in a
   list stand the same height with 1, 2 and 4 or more items (CARD-3); the screen scrolls and takes
   input right after every save (PERF-4); no unsaved-changes prompt when nothing changed (FORM-9); no
-  "tap" at 1440 (COPY-1); every word on the screen true, one name per state (COPY-3); every
+  "tap" at 1440 (COPY-1); the accessibility rules (ACC-1 to ACC-13): the axe scan of the screen and of
+  its open and error states, then the row's own task done by keyboard alone; every word on the screen true, one name per state (COPY-3); every
   icon-plus-label row (a heading, a status line, a button, a chip, a list row) at 320 and 390 with
   its longest real words, REFUSE: a row that holds only an icon (TITLE-6, L-C-19); and each piece
   the plan names as first-screen (a selling point, an offer, the recommended choice, a line that

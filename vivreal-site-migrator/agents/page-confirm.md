@@ -121,7 +121,8 @@ writes: `cd "$VIVREAL_REPOS/_wt/<renderer worktree>" && RENDERER_CONSUMER_ROOTS=
    declare a fix done without the green re-run.
 7. **The customer-site UI floor is a gate, and a fail is a DEFECT** (release D, L-D-19; playbook
    5c, UI-F1 to UI-F8): every page of the kit at 320, 360, 390, 768, 1024, 1280 and 1440, scrollbars
-   shown, each check measuring a real instance with a control that fails. That includes **no control
+   shown, each check measuring a real instance with a control that fails. UI-F9, accessibility, is part of
+   it (`vivreal-knowledge:vivreal-portal-knowledge` UI rules core section 16, ACC-1 to ACC-13). So is **no control
    row that scrolls sideways or wraps into a tall stack** (L-D-36). A check across sites samples them
    (SAMPLE-SITES-CONFIRMED, L-D-39): a handful drawing the changed part plus one control, never
    every live site.

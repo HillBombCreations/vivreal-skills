@@ -415,7 +415,9 @@ Plan video: <video id from the plan>
 One `##` block per band, in the plan's order, each followed by its media blocks. A band
 with no slot in the plan gets no media blocks unless the dispatch names slots for it (the dispatch
 outranks the plan on media). Leave every slot a placeholder. A band's phone and computer pictures
-share ONE alt text and ONE caption on the stored row, so write words true of both frames.
+share ONE alt text and ONE caption on the stored row, so write words true of both frames. Every
+picture has that alt text, saying what the reader should notice, never a file name; a video with speech
+has captions; headings go down one level at a time (P-accessible).
 
 **The v1 media shape (plan section 14).** The renderer has no Phone / Computer switch yet,
 and an editorial band holds one image and NO video field (its body strips embeds). So:

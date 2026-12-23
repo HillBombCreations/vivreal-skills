@@ -7,7 +7,7 @@ design section 4, review-1 B-12), all in `references/ui-rules/`:
 
 | File | Sections | Read it when |
 |---|---|---|
-| `ui-rules/core.md` | the framing, paths and words rules; 3 Help marks and header rows; 4 Titles and long words; 7 Tabs and section switching; 8 Page layouts; 9 Performance and freezes; 11 Phone first; 12 Copy; 14 How UI work is done; the gaps | always, before any UI work |
+| `ui-rules/core.md` | the framing, paths and words rules; 3 Help marks and header rows; 4 Titles and long words; 7 Tabs and section switching; 8 Page layouts; 9 Performance and freezes; 11 Phone first; 12 Copy; 14 How UI work is done; 16 Accessibility; the gaps | always, before any UI work |
 | `ui-rules/cards-and-posts.md` | 1 Cards: products and orders; 10 Social post previews | a card or a list of cards, a product or an order, a social post |
 | `ui-rules/sheets.md` | 2 Dialogs and sheets | a sheet, a dialog, a blade, a view nested in a Studio panel |
 | `ui-rules/forms.md` | 5 Forms: shared controls only; 6 Selects and dropdowns | a field, a control, a select or filter, a settings form |

@@ -49,7 +49,9 @@ root, the main thread, the one-off clone form and the three fleets below. So eve
   (`cd "$VIVREAL_REPOS/_wt/hq-main" && test -z "$(git status --porcelain)" && git checkout --detach origin/main`);
   a tool that needs packages gets `npm ci` there. Writes (a plan, a release record,
   `docs/projects/<slug>/`, recorded footage) go in the hq worktree your brief names, on its branch,
-  written below as `${VIVREAL_REPOS}/_wt/<hq worktree>`. Every hq path in these skills means one of the two.
+  written below as `${VIVREAL_REPOS}/_wt/<hq worktree>`. A new hq worktree is made with
+  `GIT_LFS_SKIP_SMUDGE=1` in front of `git`: without it the checkout copies about 7 GB of recorded media (20 minutes
+  against 16 seconds, 2026-12-23); `git lfs pull --include "<path>"` then fetches a file you need. Every hq path in these skills means one of the two.
 - **The one thing a subagent runs in a clone: the one-off form.** `GCM_INTERACTIVE=never timeout 300 git -C "$VIVREAL_REPOS/<repo>" fetch origin`
   <!-- guard-check: skip, a syntax template with placeholders and alternatives; the real one-off form it describes is allowed -->
   and `git -C "$VIVREAL_REPOS/<repo>" worktree add [-b <branch> --no-track | --detach] "$VIVREAL_REPOS/_wt/<name>" <ref>`

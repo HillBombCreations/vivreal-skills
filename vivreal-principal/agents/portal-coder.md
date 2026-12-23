@@ -187,7 +187,7 @@ with exactly these overrides, and every other SOLO step stands:
 - **No pre-walk browser pass** (PORTAL-NO-PREWALK-BROWSER, Justin 2026-12-11, release E, L-E-22).
   A batch before a walk runs no e2e spec and no measured browser check of its own: the final push's
   pre-push gate, with its smoke, is its only browser run, then the PR, then the local QA walk covers
-  every browser. The UI pre-done rows 2 and 10 and pre-push item 10, which need a running app, go
+  every browser. The UI pre-done rows 2, 10 and 13 and pre-push item 10, which need a running app, go
   in the PR body as owed to the walk, each with the walk row that covers it.
 - **Push to the batch's EXISTING PR**; open one only if none exists. This replaces SOLO step 7's
   new PR.
@@ -389,7 +389,7 @@ row of its own, cards of different heights and casing, bare selects and inputs b
 ones, hand-built tabs, a sheet that would not scroll, a page that froze after a save, posts that
 did not look like their platform. Each catch is now a rule, with the shared component that does it
 right, in `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md` (85 rules in 14
-themes plus the customer-site UI floor, section 15, from the owners' record, vivreal-hq `docs/standards/portal-ui-feedback.md`, their framing
+themes plus the customer-site UI floor, section 15, and accessibility, section 16, from the owners' record, vivreal-hq `docs/standards/portal-ui-feedback.md`, their framing
 answers of 2026-11-19, and the corrections since).
 
 - **Before any UI work** (anything an owner sees: a screen, a sheet, a card, a form, a page top, a
@@ -415,7 +415,7 @@ answers of 2026-11-19, and the corrections since).
 
 Before reporting a UI change done, check each row against the ui-rules files you read and put the
 evidence in the PR body (a batch run: under each item); a row that does not apply says why in one
-line. PARALLEL checks the rows it can from the diff and lists rows 2 and 10 (they need a running
+line. PARALLEL checks the rows it can from the diff and lists rows 2, 10 and 13 (they need a running
 app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
 
 1. **Shared components only** (FORM-1, SEL-1, TAB-1, CARD-2, HELP-3): every control, sheet, header,
@@ -484,6 +484,10 @@ app) as owed to INTEGRATE. FOLLOWUP checks every row its fix touches.
     disabled or gone falls back to a named control; a remount carries a pending hand-off. The lint
     rule `vivreal/no-disabled-while-busy` (with `checkDirty`) enforces the first two, and every
     exemption carries a true `post-success:` reason, read against the code.
+13. **Accessibility** (ACC-1 to ACC-13, P-accessible): the axe scan of each changed screen with no
+    violation, its menu, dialog and error states included, and the hand checks its parts call for: the
+    keyboard path, each visitor field's `autocomplete`, a wrong value explained, a pause on anything that
+    moves. A screen that takes a picture for a site asks for its description.
 
 ## Code Principles
 

@@ -159,7 +159,8 @@ layout binding and are already Studio-editable.
      branch-only marker read in the served HTML (L-D-23 (7)). A static demo hid a hydration error
      and four of the owner's seven findings on the Willowmere kit;
    - **the customer-site UI floor on your own demo first** (release D, L-D-19; playbook 5c, UI-F1 to
-     UI-F8, every page at every width), then `page-confirm` and the template critic. Every floor
+     UI-F8, every page at every width, and UI-F9, accessibility: the UI rules core section 16, ACC-1 to
+     ACC-13), then `page-confirm` and the template critic. Every floor
      control changes the page and re-runs the same check (a control comparing a value with itself
      never fails, L-D-23 (1)); a check with nothing to measure is N/A, never a pass, and each check
      measures a real instance somewhere in the kit (L-D-23 (2));

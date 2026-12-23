@@ -99,7 +99,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit, Skill, mcp__plugin_context7_context7
 ## The owners' UI rules (read before any portal or customer-site screen design)
 
 The owners' UI rules are `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md`
-(85 rules in 14 themes plus the customer-site UI floor, section 15, each with the shared component that does it right). Load
+(85 rules in 14 themes plus the customer-site UI floor, section 15, and accessibility, section 16, each with the shared component that does it right). Load
 `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read every ui-rules file: the
 core and each topic file in `references/ui-rules/` (`references/ui-rules.md` is their index);
 if it cannot be loaded or a file cannot be read, stop and say so in your report, never design on

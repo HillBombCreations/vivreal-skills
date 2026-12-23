@@ -258,6 +258,53 @@ and keep building. Owners still decide features, behaviour, looks and mockups.
   the placement, the order and the shape per width; words are approved by the voice pass and the
   reviewer, never asked (L-C-02). (UF-112) Use: no component.
 
+## 16. Accessibility: every screen, for everyone (13)
+
+An owner's standing rule (Justin, 2026-12-23, vivreal-hq P-accessible): every portal screen, customer
+site, template, help page and vivreal.io page keeps these from its first draft. The measure is WCAG 2.2,
+levels A and AA, which holds 2.0 and 2.1. Each rule names a fault found that day on our own live pages,
+after their suites, reviews and walks had passed: the design rules named WCAG, and no builder or
+reviewer step checked it.
+
+- **ACC-1. A scan with no violation, in every state:** axe-core with the tags `wcag2a`, `wcag2aa`,
+  `wcag21a`, `wcag21aa` and `wcag22aa`, on each changed screen on a phone and a computer, and again with
+  its menu open, its dialog open and its error showing. A clean scan finds only part of it: ACC-2 to
+  ACC-13 are checked by hand as well.
+- **ACC-2. Words stand out:** 4.5 to 1 against what is really behind them, 3 to 1 for large words
+  (24px, or 18.66px bold) and for a border or icon that carries meaning. The colour comes from the
+  contrast helper, never a raw brand colour or an opacity. The ones that slipped: a small red error
+  line, a footer credit, a half-transparent grey, a small brand-blue label.
+- **ACC-3. A keyboard does everything:** every control is reached in reading order, shows a ring, and
+  works with Enter or Space. A menu, sheet or dialog takes the focus, keeps Tab inside it, closes on
+  Escape and gives the focus back to its opener. Use the shared dialog shell: one header with its own
+  menu let Tab into the page behind.
+- **ACC-4. A field says what it is:** a visible label tied to it, and the right `autocomplete` value on
+  every name, email, phone and address box about the visitor. No scan reports a missing one.
+- **ACC-5. A mistake is explained:** the message is in words beside its field, tied to it
+  (`aria-invalid`, `aria-describedby`) and announced; sending an unfinished form names what is missing
+  and moves to it. A Send button is never greyed out without saying why.
+- **ACC-6. Movement can be stopped:** anything that starts by itself and runs over 5 seconds (a
+  scrolling line, a turning badge, a background video, a slider) has a visible pause button, and stands
+  still under reduced motion. The reduced motion setting alone is not enough.
+- **ACC-7. Lists stay lists:** a `ul` or `ol` holds only `li`, a `dl` only its terms and answers, and
+  none of them carries a role. A slider's region role goes on a wrapper.
+- **ACC-8. A label goes on something that can carry it:** `aria-label` on a control, a link, an image
+  role or a named region, never on a plain `div` or `span` (a star rating is `role="img"`).
+- **ACC-9. One main area, one title:** each page has one `main`, a "Skip to content" link first, one
+  `h1`, and no skipped heading level. On a customer site Vivreal_Templates owns the `main` and the
+  engine renders none (engine 1.111.0 on; read the deployed line).
+- **ACC-10. Targets:** PH-5's 44px box; 24px is the law's floor and never the design. Slider dots are
+  the usual miss: a small dot inside a full-size button.
+- **ACC-11. A box that scrolls can be scrolled by keyboard:** `tabIndex={0}`, a role, a name and a ring.
+- **ACC-12. It survives zoom:** at 320px wide (a computer page at 400%) nothing scrolls sideways and
+  nothing is cut, zoom is never blocked, and wider letter and line spacing cuts no words.
+- **ACC-13. Pictures and video say what they show:** a picture that carries meaning has a short
+  description and a decorative one an empty `alt`, never a file name; every screen that takes a picture
+  asks for the description ("Describe the photo"); a video with speech has captions.
+
+**Never** add an accessibility overlay or widget, and never write that a page is "compliant" or
+"certified" in any copy: say what is done. A legal question goes to an owner, for a lawyer.
+
 ## Gaps: no shared component yet; do not hand-roll; ask
 
 - **G2, a shared searchable select** (SEL-3). The owners want one, for lists over about fifteen: a

@@ -227,7 +227,8 @@ at 320, 360, 390, 768, 1024, 1280 and 1440, with scrollbars shown: UI-F1 no hori
 a full-width header; UI-F3 every control works by a real click; UI-F4 8px between an indicator and
 its label; UI-F5 `aria-current` and a visible page heading on every page; UI-F6 aligned grid rows
 unless an approved stagger; UI-F7 accordion items with 16px vertical padding and a 44px row; UI-F8
-every field's outline visible. **A floor fail is a DEFECT**, whatever the rubric scores; each check
+every field's outline visible; UI-F9 the accessibility rules (ui-rules core section 16, ACC-1 to
+ACC-13), scanned and by keyboard. **A floor fail is a DEFECT**, whatever the rubric scores; each check
 measures a real instance in the kit (none is N/A, never a pass) and its control must fail.
 - **No sideways scroll on any control row, and no wrap into a tall stack** (release D, L-D-36): a
   row of chips, pills or tabs at 320, 390 and 1440 with `scrollWidth` above `clientWidth` is a FAIL,

@@ -170,7 +170,10 @@ it against every rule its themes hold: the shared component each rule names is t
 hand-built twin, nothing a gap names hand-rolled), the coder's UI pre-done checklist
 (`vivreal-principal:portal-coder`) is in the PR body with measured evidence (a box from the
 browser or a screenshot opened, PROC-3, never a class name), and the misses that recur (artifact
-rubric 4a) are absent. FAIL each miss with its rule id and `file:line`. The approved design's rules
+rubric 4a) are absent. FAIL each miss with its rule id and `file:line`. **Accessibility is one of them** (ACC-1 to ACC-13,
+P-accessible): the PR body holds the axe scan of each changed screen and state, and you read the diff
+for what a scan cannot see: a missing `autocomplete`, a message not tied to its field, movement with no
+pause, a role on a list, a menu that skips the shared dialog shell. The approved design's rules
 table is the spec; a screen that departs from it is a FAIL unless the PR reports the deviation.
 A change to a shared control is measured in every real container that mounts it, never a stand-in
 box (release E, L-E-32): Studio's computer rail (300 to 340 px) is narrower than the 390 phone
