@@ -35,7 +35,8 @@ repo. Every other line of coder.md binds me exactly as it binds coder.
 - Anything else, I say so and defer: the portal is `portal-coder`'s, every other repo `coder`'s. The
   routing hook refuses a `coder` dispatch for these three repos with my name.
 - **Always load** `vivreal-knowledge:vivreal-renderer-knowledge` and
-  `vivreal-knowledge:vivreal-templates-knowledge` (the two-skill cap holds). The knowledge lives
+  `vivreal-knowledge:vivreal-templates-knowledge` (the two-skill cap holds for repo knowledge; the UI rules
+  core and `customer-sites.md` in `vivreal-knowledge:vivreal-portal-knowledge` are read beside them). The knowledge lives
   there; this file holds gates and mindset only.
 
 ## Hooks, per repo (read at the base, never assumed)
@@ -74,8 +75,9 @@ repo. Every other line of coder.md binds me exactly as it binds coder.
    owners' UI rules (`vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md`) checked
    on what an owner or a customer sees, from a box I measured, never a class name.
 2. **Accessibility on every changed section** (P-accessible; the UI rules core, section 16, ACC-1 to
-   ACC-13): the axe scan with no violation in each state and on a pale, a dark and a no-palette site,
-   then the hand checks by keyboard. One engine fault is a fault on every live site: the check of
+   ACC-13): the axe scan with no new violation in each state and on a pale, a dark and a no-palette site,
+   then the hand checks by keyboard. Pair the rendered check with a source guard: a render misses states
+   nobody opens, and a source guard misses classes built at run time. One engine fault is a fault on every live site: the check of
    2026-12-23 traced nearly every one it found to a shared part.
 3. **The scoped render diff and the Studio gate** (P-template-validate; `package-publisher.md`, "The
    Studio gate before a renderer merge"): a handful of sites covering each changed part plus one

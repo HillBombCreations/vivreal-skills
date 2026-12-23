@@ -215,7 +215,9 @@ Release C added these:
   the portal's own cache, unless it starts from a fresh profile.
 - **Each changed screen's rules row** (`vivreal-knowledge:vivreal-portal-knowledge`,
   `references/ui-rules.md`) checks its icon-plus-label rows at 320 and 390 with the longest real
-  words, REFUSE: a row that holds only an icon (TITLE-6, L-C-19); and names each first-screen piece
+  words, REFUSE: a row that holds only an icon (TITLE-6, L-C-19); carries the accessibility check
+  (section 16): the scan with each state named, and the task done by keyboard alone; and names each
+  first-screen piece
   (a selling point, an offer, the recommended choice, a decision-changing line), measured inside the
   first screen at 390 and above the options it affects, REFUSE: below the fold or after the list,
   with the stacked order the design chose (PAGE-3, L-C-23).

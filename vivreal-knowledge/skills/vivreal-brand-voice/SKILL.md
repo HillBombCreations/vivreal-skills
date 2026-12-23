@@ -47,6 +47,7 @@ Defined on four dimensions ([Technotize](https://technotize.io/insights/brand-vo
 - **One observation, not a list.** Mention one thing. A second turns a helpful person into an auditor.
 - **Respect the competitor.** Name what they're genuinely good at, then win on product. Never punch down, their user is reading.
 - **Honesty floor.** Every claim must be one an owner would confirm is true. When in doubt, leave it out.
+- **Accessibility: say what we do, never a legal promise.** Not "ADA compliant", "meets WCAG", "certified" or "lawsuit proof". Yes to a true, plain line once it is checked, such as "works without a mouse, and a phone can read it out loud".
 
 ## Hard bans (any hit = rewrite)
 

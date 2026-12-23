@@ -11,7 +11,7 @@ The opinionated rules + REAL conventions for any Vivreal portal interface work. 
 
 ## The owners' rules come first
 
-The owners' UI rules are `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md` (the index of the core and five topic files in `references/ui-rules/`): 85 rules in 14 themes plus the customer-site UI floor (section 15), each the owners' own correction with the shared component that does it right. Read the core and the topic file for every kind of screen in play before any portal or customer-site screen is designed, built, reviewed or walked (the designer and the reviewer read every file); the designer, portal-coder, reviewer and qa-walker each check their screens against it and cite misses by rule id (release B, L-B-46). Where a craft rule below and an owners' rule differ, the owners' rule holds. This skill carries the tokens, the patterns and the craft; the rules file carries what the owners decided.
+The owners' UI rules are `vivreal-knowledge:vivreal-portal-knowledge`, `references/ui-rules.md` (the index of the core and five topic files in `references/ui-rules/`): 85 rules in 14 themes plus the customer-site UI floor (section 15) and accessibility on every screen (section 16, ACC-1 to ACC-13), each the owners' own correction with the shared component that does it right. Read the core and the topic file for every kind of screen in play before any portal or customer-site screen is designed, built, reviewed or walked (the designer and the reviewer read every file); the designer, portal-coder, reviewer and qa-walker each check their screens against it and cite misses by rule id (release B, L-B-46). Where a craft rule below and an owners' rule differ, the owners' rule holds. This skill carries the tokens, the patterns and the craft; the rules file carries what the owners decided.
 
 ## The strongest rules (internalize these even before opening a reference)
 
@@ -44,7 +44,7 @@ The owners' UI rules are `vivreal-knowledge:vivreal-portal-knowledge`, `referenc
 
 ## WCAG 2.2 AA musts (non-negotiable floor)
 
-- **2.5.8 Target Size** ≥ 24×24px (design to 44-48). **2.4.11 Focus Not Obscured** (sticky headers must not hide the focused field). **2.4.13 Focus Appearance** (design the focus ring; don't ship the browser default). **3.3.7 Redundant Entry** (pre-fill, don't re-ask). **3.3.8 Accessible Authentication** (allow paste/password managers/passkeys, the portal has WebAuthn, good). **3.2.6 Consistent Help.**
+- **2.5.8 Target Size** ≥ 24×24px (design to 44-48). **2.4.11 Focus Not Obscured** (sticky headers must not hide the focused field). **2.4.7 Focus Visible** (design the focus ring; 2.4.13, its measured form, is AAA, a goal). **3.3.7 Redundant Entry** (pre-fill, don't re-ask). **3.3.8 Accessible Authentication** (allow paste/password managers/passkeys, the portal has WebAuthn, good). **3.2.6 Consistent Help.**
 - Contrast **4.5:1** body text / **3:1** large text & UI components, verified against the actual token values. **Never** rely on color alone for state, pair with icon + text.
 - **Labels come from the one display map.** A platform or option label (X, not `Twitter`; Facebook, not `facebook`) comes from the one display map, never `capitalize(id)` or a raw stored value, and the accessible name (`aria-label`) uses the same label. A stored value spoken raw (`aria-label="x"`) or an id shown as a word is a defect.
 

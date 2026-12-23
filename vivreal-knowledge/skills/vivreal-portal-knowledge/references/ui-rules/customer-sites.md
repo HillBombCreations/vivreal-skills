@@ -29,9 +29,9 @@ is N/A, never a pass; **a fail is a DEFECT.**
   row.
 - **UI-F8. Every form field shows its outline,** at least 3:1 against its ground; a kit stores a real
   border colour, since Templates can define `--border` as a non-colour.
-
 - **UI-F9. Every page of the kit keeps the accessibility rules** (core, section 16, ACC-1 to ACC-13), in
-  the kit's own colours and with its menu open. Not in the playbook's 5c: the measure is section 16.
+  the kit's own colours, with its menu open and its form's error showing. The playbook's 5c does not hold
+  this row: the measure is section 16. Control: take the label off one field and the scan must fail.
 
 Who measures: `vivreal-site-migrator:component-builder` on its own demo, then `page-confirm` and
 `vivreal-product:template-critic`; a check across live sites samples them (L-D-39).

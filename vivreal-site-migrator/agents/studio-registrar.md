@@ -1,7 +1,7 @@
 ---
 name: studio-registrar
 description: The portal-side STUDIO REGISTRATION authority. When a kit or migration ships net-new renderer surface (block types, layouts, knobs, chrome vehicles, formats, motion presets), this agent makes it fully editable in the portal Studio, palette entry, real editor, chrome controls, type mirrors, BOTH save whitelists, load mapper, live-preview threading, page-type presets. Works in ${VIVREAL_REPOS}/Vivreal_Portal_Mobile following its conventions. Dispatched from /template after the kit components land (registration debt must be ZERO per kit, not a parked batch), and by studio-confirm on any STUB / UNREGISTERED / DROPPED / PREVIEW-BLIND finding. Verifies via the local Studio harness + confirm-studio.js.
-tools: Read, Write, Edit, Glob, Grep, Bash, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_take_screenshot
+tools: Read, Write, Edit, Glob, Grep, Bash, mcp__plugin_playwright_playwright__browser_navigate, mcp__plugin_playwright_playwright__browser_snapshot, mcp__plugin_playwright_playwright__browser_click, mcp__plugin_playwright_playwright__browser_take_screenshot, Skill
 model: inherit
 ---
 
@@ -132,8 +132,9 @@ preview-shell threading), then prove each in the local Studio harness AFTER Step
   24px on a computer); each checkbox, radio or switch is centred on its label's first line within
   2px (FORM-10); a show-or-hide group is Studio's `EditorGroup`, one box with one border, never an
   outline button inside a bordered, clipped wrapper (FORM-11, L-D-25).
-- **A section that shows a picture or video registers its description** (ACC-13, the UI rules core
-  section 16): the editor asks "Describe the photo" beside the picture field, so an owner can fill it in.
+- **A section that shows a picture or video registers its description** (load `vivreal-knowledge:vivreal-portal-knowledge` with the `Skill` tool and read
+  `references/ui-rules/core.md` section 16, ACC-13; if it cannot be read, say so, never pass the row): the
+  editor asks "Describe the photo" beside the picture field, so an owner can fill it in.
 - **The registration PR must CARRY the portal renderer pin+lockfile bump when it
   references new renderer EXPORTS** (types, components, e.g. `import { UtilityDock }`).
   Forward-registration (below) protects palette/fixture DATA, but a direct import
