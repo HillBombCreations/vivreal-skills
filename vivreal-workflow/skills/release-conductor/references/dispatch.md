@@ -24,16 +24,17 @@ site checks; Content and help.
   final run on one branch, saying so, so run 1 leaves its tooling for the next. Each run is a fresh
   dispatch that reads the progress file and the row cards the main thread copies verbatim from the
   plan, so it opens no plan file. Main E-B2, briefed that way as four runs, was the first.
-- **A long builder's brief keeps its context light** (post-release D and E, 2026-12-24; the measure is
-  `slots.md`, "Is it progressing?"). Tool output is what fills it: nearly half of the engine builder's
-  tool results were over 8,000 characters. The brief sends every test, sweep and build to a log and
-  prints the last 20 lines and any failures, never a sweep's rows. It names the parts to read: the
-  progress file's last handoff, open questions and rows for this run, and the one section needed from
-  an earlier brief. It never cancels a skill the agent's own definition says to load; it says: "Load
-  the skills your definition names, once, at the start. Load no others, and after a refill open only
-  the section you need." The run ends where its rows end, never on a refill count. The engine's run 2
-  was briefed with five rows and eight leftovers from run 1, then took five routed finds. Once a run is
-  full, a find still goes to the builder at once (P-route-finds), as a ROUTED-FIND row for the next run.
+- **A long builder's brief keeps its context light** (post-release D and E, 2026-12-24; the measure
+  is `slots.md`, "Is it progressing?"). Tool output is what fills it: nearly half of the engine
+  builder's tool results were over 8,000 characters. The brief sends every test, sweep and build to
+  a log and prints the last 20 lines and any failures, never a sweep's rows. It names the parts to
+  read: the progress file's last handoff, open questions and rows for this run, and the one section
+  needed from an earlier brief. It never cancels a skill the agent's own definition says to load; it
+  says: "Load a skill only when your own definition says to, and only once. After a refill, open
+  only the section you need." The run ends where its rows end, never on a refill count. The engine's
+  run 2 was briefed with five rows and eight leftovers from run 1, then took five routed finds. Once
+  a run is full, a find still goes to the builder at once (P-route-finds), as a ROUTED-FIND row for
+  the next run.
 - **Every long reader appends row by row, summaries last** (release D, L-D-02). A scope reader that
   wrote its file only at the end lost everything to a usage limit. Every brief for a long read,
   audit or build names a progress or output file the agent appends to as each row is done, with any

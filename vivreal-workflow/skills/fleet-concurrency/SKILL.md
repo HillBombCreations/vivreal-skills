@@ -198,8 +198,8 @@ finishes, however busy the machine is. If two are going and it stays there, the 
 agent that owns the one easiest to repeat to stop it by its own pid, never a release step or a timed
 run. On Windows, read the speed limit beside it
 (`\Processor Information(_Total)\% Performance Limit`): under 90 the machine is slowing itself down,
-from heat or power, and a timing or a timeout measured then proves nothing. On macOS `pmset -g therm`
-reports the same.
+from heat or power, and a timing or a timeout measured then proves nothing. On macOS,
+`pmset -g therm` may show a speed limit; if it shows none, skip this check.
 
 **Free memory before a long browser loop** (release C, L-C-43). Two help-publish read-back loops
 were killed by the harness for low memory (Windows' Optimize Drives held 6.4 GB, plus about 10 GB of

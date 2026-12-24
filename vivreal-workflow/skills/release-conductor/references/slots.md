@@ -111,13 +111,13 @@ up 17 times in 3.9 hours and lost only 4 minutes.
 
 1. **Measure pace:** the items finished and left on its list, and the minutes lost in the last hour.
    Each refill is a row with the subtype `compact_boundary` in the agent's transcript, the file
-   `subagents/agent-<id>.jsonl` of the session's transcript folder (Claude Code keeps one per session
-   id, under `projects` in its home folder, on every system). Its cost is
+   `subagents/agent-<id>.jsonl` of the session's transcript folder (Claude Code keeps it at
+   `projects/<working folder>/<session id>`, under its own home folder, on every system). Its cost is
    `compactMetadata.durationMs`, or the gap to the row before it when that is missing. In Bash, for
    every agent that wrote in the last 15 minutes:
 
    ```bash
-   node -e 'const fs=require("fs"),h=Date.now()-36e5;for(const f of process.argv.slice(1)){let n=0,ms=0;for(const l of fs.readFileSync(f,"utf8").split("\n")){if(!l.includes("compact_boundary"))continue;let r;try{r=JSON.parse(l)}catch{continue}if(r.subtype==="compact_boundary"&&Date.parse(r.timestamp)>h){n++;ms+=(r.compactMetadata||{}).durationMs||0}}if(Date.now()-fs.statSync(f).mtimeMs<9e5)console.log(f.slice(-23,-6),n,"refills,",(ms/6e4).toFixed(1),"min lost in the last hour")}' <transcript folder>/subagents/agent-*.jsonl
+   node -e 'const fs=require("fs"),h=Date.now()-36e5;for(const f of process.argv.slice(1)){let n=0,ms=0;for(const l of fs.readFileSync(f,"utf8").split("\n")){if(!l.includes("compact_boundary"))continue;let r;try{r=JSON.parse(l)}catch{continue}if(r.subtype==="compact_boundary"&&Date.parse(r.timestamp)>h){n++;ms+=(r.compactMetadata||{}).durationMs||0}}if(Date.now()-fs.statSync(f).mtimeMs<9e5)console.log(f.slice(-23,-6),n,"refills,",(ms/6e4).toFixed(1),"min lost in the last hour")}' "<transcript folder>"/subagents/agent-*.jsonl
    ```
 2. **Watch it from the first dispatch,** beside the inbox watch: every few minutes, for every running
    agent. Do not wait for an owner to ask.
