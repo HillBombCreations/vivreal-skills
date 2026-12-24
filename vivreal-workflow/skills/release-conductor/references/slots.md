@@ -4,8 +4,8 @@ The detail behind `release-conductor` section 2, which keeps the count line and 
 dispatch most often breaks. Each rule is a release B, C or D slip; the lesson id names it in that
 release's `progress.md` Lessons table.
 
-Contents, in order: Counting; Caps that change; A slot and its piece; The slot check
-(P-release-focus); Side work, in order (P-idle-slots).
+Contents, in order: Counting; Caps that change; A slot and its piece; The slot check (P-release-focus);
+Is it progressing? Answer with pace; Side work, in order (P-idle-slots).
 
 ## Counting
 
@@ -102,20 +102,29 @@ Before any dispatch that is not on the release's path:
 
 ## Is it progressing? Answer with pace
 
-A running agent whose files keep changing can still be losing half its time (post-release D and E,
-2026-12-24). The site engine's builder ran 7.2 hours and filled its context 68 times, about 3 of
-those hours spent summarising itself. Justin asked twice; the first answer had looked only at whether
-files were changing. The portal's builder lost 49 minutes in 11.4 hours the same way, unseen. The
-walker beside them filled up 17 times in 3.9 hours and lost 4 minutes, so count the minutes too.
+A running agent whose files keep changing can still be losing much of its time (post-release D and E,
+2026-12-24). The site engine's builder ran 7.2 hours and filled its context 69 times. Stopping to
+summarise took about 3 of those hours, and 41 minutes of its worst one. Justin asked twice; the first
+answer gave a fresh file change and fewer failing tests, but no pace. The portal's builder lost 49
+minutes in 11.4 hours the same way, unseen. Count minutes, not refills: the walker beside them filled
+up 17 times in 3.9 hours and lost only 4 minutes.
 
-1. **Measure pace:** the items finished and left on its list, and the refills and minutes lost in the
-   last hour. Each refill is a `compact_boundary` row in the agent's transcript
-   (`subagents/agent-<id>.jsonl` in the session's folder); its cost is the gap to the row before it.
+1. **Measure pace:** the items finished and left on its list, and the minutes lost in the last hour.
+   Each refill is a row with the subtype `compact_boundary` in the agent's transcript, the file
+   `subagents/agent-<id>.jsonl` of the session's transcript folder (Claude Code keeps one per session
+   id, under `projects` in its home folder, on every system). Its cost is
+   `compactMetadata.durationMs`, or the gap to the row before it when that is missing. In Bash, for
+   every agent that wrote in the last 15 minutes:
+
+   ```bash
+   node -e 'const fs=require("fs"),h=Date.now()-36e5;for(const f of process.argv.slice(1)){let n=0,ms=0;for(const l of fs.readFileSync(f,"utf8").split("\n")){if(!l.includes("compact_boundary"))continue;let r;try{r=JSON.parse(l)}catch{continue}if(r.subtype==="compact_boundary"&&Date.parse(r.timestamp)>h){n++;ms+=(r.compactMetadata||{}).durationMs||0}}if(Date.now()-fs.statSync(f).mtimeMs<9e5)console.log(f.slice(-23,-6),n,"refills,",(ms/6e4).toFixed(1),"min lost in the last hour")}' <transcript folder>/subagents/agent-*.jsonl
+   ```
 2. **Watch it from the first dispatch,** beside the inbox watch: every few minutes, for every running
    agent. Do not wait for an owner to ask.
-3. **Slow is 5 refills or 8 minutes lost in an hour.** Ask for a handoff note, let the agent end, and
-   start a fresh run on a short closed list (`dispatch.md`, "Shape and size"). Give the note a time
-   limit: its commits and progress file already hold the finished work.
+3. **Slow is 8 minutes lost in the last hour.** With more than about an hour of rows left, ask for a
+   handoff note, let the agent end, and start a fresh run in the same slot on a short closed list
+   (`dispatch.md`, "Shape and size"). With less, let it finish. Give the note 10 minutes, and have it
+   first commit or list what is uncommitted: the engine's builder held 19 such files.
 
 ## Side work, in order (P-idle-slots)
 

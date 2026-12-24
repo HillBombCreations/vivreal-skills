@@ -176,7 +176,7 @@ that is still running minutes later as a bug rather than as thoroughness.
 **At most TWO heavy local runs at once (owner rule P-heavy-runs), whatever the agent
 count.** Heavy: a full suite, a red proof, a fleet build, a render diff,
 `kit:validate`. Before starting one, sample the CPU over an interval (on Windows
-`Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 5 -MaxSamples 6`,
+`Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 5 -MaxSamples 18`,
 never one `LoadPercentage` read); if two heavy runs are already going, queue it or
 do light work first. A renderer fleet build and render diff run alone (W-FASTPUB,
 owner 2026-11-12). **Stop a walk's local stack as soon as nothing uses it**, and
@@ -190,11 +190,16 @@ two release lanes' webpack builds at once took WSL's memory to 16 GB and hung it
 machine take the WSL build turn one after another.
 
 **Keep room on the CPU** (Justin, 2026-12-24: "make sure ... that the cpu isn't throttled things
-won't work as well at full usage"). While agents run, watch the average over 90 seconds: at 85% or
-more, start nothing heavy and hold the next heavy run until it drops; if it stays there, pause the
-heavy run that is easiest to repeat. Read the speed limit beside it
+won't work as well at full usage"). Two heavy runs is the ceiling; a busy machine takes fewer. Before
+a heavy run, and while agents run, read the average over 90 seconds: the `Get-Counter` line above,
+`top -l 19 -s 5 -n 0` on macOS, or `vmstat 5 19` on Linux (100 minus the `id` column), skipping the
+first sample on those two. At 85% or more, start no other heavy run until it drops. A lone heavy run
+finishes, however busy the machine is. If two are going and it stays there, the main thread asks the
+agent that owns the one easiest to repeat to stop it by its own pid, never a release step or a timed
+run. On Windows, read the speed limit beside it
 (`\Processor Information(_Total)\% Performance Limit`): under 90 the machine is slowing itself down,
-from heat or power, and a timing or a timeout measured then proves nothing.
+from heat or power, and a timing or a timeout measured then proves nothing. On macOS `pmset -g therm`
+reports the same.
 
 **Free memory before a long browser loop** (release C, L-C-43). Two help-publish read-back loops
 were killed by the harness for low memory (Windows' Optimize Drives held 6.4 GB, plus about 10 GB of

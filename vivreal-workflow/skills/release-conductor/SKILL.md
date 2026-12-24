@@ -143,7 +143,8 @@ slot never reads as a stalled release.
 
 Read `references/slots.md` before the first dispatch of a session: recounting after a stop, the
 over-cap stop, a slot staying with its piece (and working on it while it waits, L-D-30), the
-five-step slot check (P-release-focus) with the slot held for a walk's fixes, and side work order.
+five-step slot check (P-release-focus) with the slot held for a walk's fixes, whether a running
+agent is progressing (minutes lost, not file changes), and side work order.
 
 ## 3. Dispatch
 
@@ -161,8 +162,9 @@ five-step slot check (P-release-focus) with the slot held for a walk's fixes, an
   whole planned PR is built, then reviewed once (P-build-then-review).
 - **Route each find at once** to the running builder that owns that repo or area, by
   SendMessage ("after your current commit, do X in the same run, then report once"), including
-  work that became ready because a dependency landed (P-route-finds). A new agent only when
-  nothing owns it and a slot is free. In a release's final stretch, P-ship-first decides instead,
+  work that became ready because a dependency landed (P-route-finds). Once
+  that run is full, the find still goes to the builder at once, as a ROUTED-FIND row for the next
+  planned run (`references/dispatch.md`). A new agent only when nothing owns it and a slot is free. In a release's final stretch, P-ship-first decides instead,
   except for a find in a package whose next version has not published yet, which that version
   fixes (L-D-48).
 - **A plan row closes as superseded only after reading the plan's rows**, never on a builder's word
