@@ -100,6 +100,23 @@ Before any dispatch that is not on the release's path:
    start to its end marker, the next slot that frees is held for the walk's fix loop, never given to
    side work; side work takes only the slots beyond it.
 
+## Is it progressing? Answer with pace
+
+A running agent whose files keep changing can still be losing half its time (post-release D and E,
+2026-12-24). The site engine's builder ran 7.2 hours and filled its context 68 times, about 3 of
+those hours spent summarising itself. Justin asked twice; the first answer had looked only at whether
+files were changing. The portal's builder lost 49 minutes in 11.4 hours the same way, unseen. The
+walker beside them filled up 17 times in 3.9 hours and lost 4 minutes, so count the minutes too.
+
+1. **Measure pace:** the items finished and left on its list, and the refills and minutes lost in the
+   last hour. Each refill is a `compact_boundary` row in the agent's transcript
+   (`subagents/agent-<id>.jsonl` in the session's folder); its cost is the gap to the row before it.
+2. **Watch it from the first dispatch,** beside the inbox watch: every few minutes, for every running
+   agent. Do not wait for an owner to ask.
+3. **Slow is 5 refills or 8 minutes lost in an hour.** Ask for a handoff note, let the agent end, and
+   start a fresh run on a short closed list (`dispatch.md`, "Shape and size"). Give the note a time
+   limit: its commits and progress file already hold the finished work.
+
 ## Side work, in order (P-idle-slots)
 
 The current release's post-release list, then research and planning for the next release. **Help

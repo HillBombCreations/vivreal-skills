@@ -189,6 +189,13 @@ two release lanes' webpack builds at once took WSL's memory to 16 GB and hung it
 `wsl --shutdown` hung too; only `wsl --shutdown --force` cleared it. Lanes sharing a
 machine take the WSL build turn one after another.
 
+**Keep room on the CPU** (Justin, 2026-12-24: "make sure ... that the cpu isn't throttled things
+won't work as well at full usage"). While agents run, watch the average over 90 seconds: at 85% or
+more, start nothing heavy and hold the next heavy run until it drops; if it stays there, pause the
+heavy run that is easiest to repeat. Read the speed limit beside it
+(`\Processor Information(_Total)\% Performance Limit`): under 90 the machine is slowing itself down,
+from heat or power, and a timing or a timeout measured then proves nothing.
+
 **Free memory before a long browser loop** (release C, L-C-43). Two help-publish read-back loops
 were killed by the harness for low memory (Windows' Optimize Drives held 6.4 GB, plus about 10 GB of
 cache), leaving groups written but not settled. A loop that settles or reads back runs one headless

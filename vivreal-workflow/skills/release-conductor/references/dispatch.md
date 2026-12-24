@@ -24,6 +24,12 @@ site checks; Content and help.
   final run on one branch, saying so, so run 1 leaves its tooling for the next. Each run is a fresh
   dispatch that reads the progress file and the row cards the main thread copies verbatim from the
   plan, so it opens no plan file. Main E-B2, briefed that way as four runs, was the first.
+- **A long builder's brief keeps its context light** (post-release D and E, 2026-12-24; the measure is
+  `slots.md`, "Is it progressing?"). It names what NOT to load or read whole: the large knowledge
+  skills, the earlier runs' briefs, the full progress file. It sends every test, sweep and build to a
+  log and prints the last 20 lines, never a sweep's rows. It ends the run itself after three refills
+  with items left: commit, a 30-line handoff, stop. The engine's run 2 grew from five rows to
+  thirteen by routed finds, so a find that would push a run past its size goes to the next run.
 - **Every long reader appends row by row, summaries last** (release D, L-D-02). A scope reader that
   wrote its file only at the end lost everything to a usage limit. Every brief for a long read,
   audit or build names a progress or output file the agent appends to as each row is done, with any
