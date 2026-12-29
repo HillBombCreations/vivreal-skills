@@ -23,7 +23,7 @@ const OVERRIDE_ID = 'example/prod/override';
 const FAKE_AWS = `
 const fs = require('fs');
 fs.appendFileSync(process.env.FAKE_AWS_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
-if (process.env.FAKE_AWS_FAIL) { process.stderr.write('fake aws: AccessDenied'); process.exit(255); }
+if (process.env.FAKE_AWS_FAIL) { process.stderr.write('fake aws: ' + process.env.FAKE_AWS_FAIL); process.exit(255); }
 process.stdout.write(process.env.FAKE_AWS_OUT || JSON.stringify({ CLUSTER_URL: ${JSON.stringify(CLUSTER)} }));
 `;
 const FAKE_NPX = `
@@ -187,11 +187,39 @@ test('(d) REFUSE: vivreal-hq without the private names file never reaches aws, a
 });
 
 test('ALLOW: an aws failure starts the server unconnected rather than not at all', () => {
-  const r = launch({ VIVREAL_REPOS: repos(), FAKE_AWS_FAIL: '1' });
+  const r = launch({ VIVREAL_REPOS: repos(), FAKE_AWS_FAIL: 'AccessDenied' });
   assert.equal(r.awsCalls.length, 1, r.stderr);
   assert.ok(r.server, 'the server never started');
   assert.equal(r.server.conn, null);
   assert.match(r.stderr, /could not read the database secret/);
+});
+
+// What AWS answers can carry a person's name and the account number, so only fixed words are printed.
+const ACCOUNT = '1'.repeat(12);
+
+test('REFUSE: an AWS key that was switched off is named as that, by both scripts, and AWS\'s own answer is not printed', () => {
+  for (const code of ['InvalidClientTokenId', 'UnrecognizedClientException']) {
+    for (const r of [launch, fallback].map((start) => start({ VIVREAL_REPOS: repos(), FAKE_AWS_FAIL: `(${code}) The security token of ${ACCOUNT} is invalid.` }))) {
+      assert.match(r.stderr, /the AWS key on this machine was switched off, deleted or mistyped; ask an owner for an AWS sign-in of your own, then `aws configure sso` .*Use no other key or profile meanwhile/, code);
+      assert.ok(!r.stderr.includes(ACCOUNT) && !r.stdout.includes(ACCOUNT), 'the aws CLI output was echoed');
+    }
+  }
+});
+
+test('ALLOW: a session that ran out, a missing right and anything else keep their own words, never that a key was switched off', () => {
+  for (const [answer, words] of [
+    ['(ExpiredTokenException) The security token included in the request is expired', /Sign in with your own identity \(`aws sso login`/],
+    ['Unable to locate credentials', /Sign in with your own identity \(`aws sso login`/],
+    ['Error loading SSO Token: Token for example does not exist', /Sign in with your own identity \(`aws sso login`/],
+    [`(AccessDeniedException) User: arn:aws:iam::${ACCOUNT}:user/somebody is not authorized`, /Your AWS identity has no right to read it; ask an owner/],
+    ['(ResourceNotFoundException) Secrets Manager can\'t find the specified secret.', /That secret does not exist/],
+    [`something new about ${ACCOUNT}`, /`aws sts get-caller-identity` shows what AWS answers/],
+  ]) {
+    const r = launch({ VIVREAL_REPOS: repos(), FAKE_AWS_FAIL: answer });
+    assert.match(r.stderr, words, answer);
+    assert.doesNotMatch(r.stderr, /switched off/, answer);
+    assert.ok(!r.stderr.includes(ACCOUNT), 'the aws CLI output was echoed');
+  }
 });
 
 test('REFUSE: shell metacharacters, from the override or the file, never reach aws or run', () => {

@@ -87,6 +87,25 @@ function resolveSecretId(env, starts = [env.CLAUDE_PROJECT_DIR]) {
   return { id, source };
 }
 
+/**
+ * What to do when the read failed, in fixed words. AWS's own answer is never printed: it can carry the
+ * person's name and the account number. A key that is off, a sign-in that ran out and a missing right
+ * each need another step, so each has its own sentence.
+ */
+function whyNotRead(res) {
+  const answer = String(res.stderr || '');
+  if (res.error && res.error.code === 'ENOENT') return 'The AWS CLI is not on PATH.';
+  if (/InvalidClientTokenId|UnrecognizedClientException/.test(answer)) {
+    return 'AWS key: the AWS key on this machine was switched off, deleted or mistyped; ask an owner for an AWS sign-in of your own, then `aws configure sso` (plain `aws configure` only if an owner gave you a key). Use no other key or profile meanwhile.';
+  }
+  if (/Unable to locate credentials|ExpiredToken|SSO session|SSO Token|token has expired|session has expired|could not be found/i.test(answer)) {
+    return 'Sign in with your own identity (`aws sso login` or `aws configure`).';
+  }
+  if (/AccessDenied/i.test(answer)) return 'Your AWS identity has no right to read it; ask an owner.';
+  if (/ResourceNotFoundException|can't find the specified secret/i.test(answer)) return 'That secret does not exist.';
+  return '`aws sts get-caller-identity` shows what AWS answers.';
+}
+
 /** CLUSTER_URL from the resolved secret, or an error. Never logs the URL. */
 function readClusterUrl(env, { onWindows = process.platform === 'win32' } = {}) {
   const resolved = resolveSecretId(env);
@@ -97,8 +116,7 @@ function readClusterUrl(env, { onWindows = process.platform === 'win32' } = {}) 
     { encoding: 'utf8', shell: onWindows, env },
   );
   if (res.status !== 0 || !res.stdout) {
-    const why = res.error ? res.error.message : (res.stderr || '').trim();
-    return { error: `could not read the database secret named in ${resolved.source} (aws CLI exit ${res.status}). ${why}` };
+    return { error: `could not read the database secret named in ${resolved.source} (aws CLI exit ${res.status}). ${whyNotRead(res)}` };
   }
   let secret;
   try {
