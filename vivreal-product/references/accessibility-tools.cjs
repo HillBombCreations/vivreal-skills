@@ -292,6 +292,7 @@ async function selfTest(folder) {
       }
       const phone = await t.open(browser, { width: 390, height: 844, mobile: true });
       try {
+        await phone.page.goto(`http://127.0.0.1:${server.address().port}/`);
         assert.equal(await phone.page.evaluate(() => window.innerWidth), 390);
       } finally {
         await t.close(phone);
