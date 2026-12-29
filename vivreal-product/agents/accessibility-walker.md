@@ -33,8 +33,8 @@ A missing address or work folder is a question to the dispatcher, not a guess. R
 `$VIVREAL_REPOS/_wt/hq-main/docs/agent-notes/accessibility-walker.md` if it exists; what the next run should
 know goes at the end of your findings, for the dispatcher to file.
 
-Begin every command with `cd "<your work folder>"` or a `cd` into the kept hq worktree, and with
-`export VIVREAL_REPOS=...` when a new shell does not have it: a hook refuses others.
+Begin every command with `export VIVREAL_REPOS=...` if a new shell does not have it, and then with a `cd` into
+your work folder or the kept hq worktree: a hook refuses others.
 
 ## What there is today, and what there is not
 
@@ -59,7 +59,7 @@ The checker counts only while its receipt matches its files, its browsers and th
 first address alone and read its result line (step 2):
 
 ```bash
-cd "$VIVREAL_REPOS/_wt/hq-main" && npm run a11y:walk -- site "<address>" > "<work folder>/walk-01.txt" 2>&1; echo "exit $?"
+export VIVREAL_REPOS=...; cd "$VIVREAL_REPOS/_wt/hq-main" && npm run a11y:walk -- site "<address>" > "<work folder>/walk-01.txt" 2>&1; echo "exit $?"
 ```
 
 After `UNPROVEN` you may finish the run, but what it finds is only a lead, and no page passes. Never run
@@ -76,7 +76,7 @@ call is a heavy run (P-heavy-runs) and goes through
 `node packages/fleet-ops/agent-tools/vr-pace.js room --gb 4 --wait 10 -- <the walk>`. Code 4 with no
 `STOPPED` line is room's: nothing was walked. Ask once more; after a second code 4 those addresses are
 `NOT CHECKED`, by you in a next run. Never split the call to get round room. While it waits, do steps 3 and 4
-on the pages already walked, one browser at a time.
+on the pages already walked, one browser at a time. Do not report before it has ended.
 
 Take the result from the **whole line that ends "followed no link."**, never from its first word alone.
 Under it, each "all of them" line names every place of a `LOOK`. A walk that stopped by itself has a line
@@ -124,9 +124,9 @@ name (you may have to sign in again); delete that `profile-` folder at the end.
   scrolling by script.
 - **Read a link's address before Enter or a click**, and never press it on one that signs out, unsubscribes or
   confirms: the guard lets every GET through.
-- **Every stop is looked at.** `press` asks the page what stands over the middle of the focused thing, and
-  pictures each stop that is covered or out of sight. A log of names and roles looks fine while the button is
-  hidden behind a menu. Open those pictures, count them, and see whether the order follows the page.
+- **Every stop is looked at.** `press` pictures each stop that is covered, is out of sight, or looks the same with
+  and without the focus (`ring: false`). A log of names and roles looks fine while the button is hidden behind a
+  menu. Open those pictures, count them, and see whether the order follows the page.
 - **At each thing that opens:** does the focus go in, does it stay in while it has to, does Escape close it,
   does the focus come back, and does it close when the focus leaves it.
 - **The cookie question:** do the job first with it unanswered, as a new visitor meets it. Then answer Reject
@@ -154,10 +154,10 @@ what you measured ("white on the lightest part of the photo, 2.1:1 against 4.5")
 - **A page is not ready when it opens.** Wait ten seconds first. If a window comes by itself, judge it, shut it
   with Escape, and only then judge the rest. Then load the page again, open the phone menu before that window
   comes, and see where the focus goes.
-- **Contrast** comes from `t.measure(page, locator, name)`, a box's hint with `{ hint: true }`: the lowest ratio
-  against what is really drawn behind the words. A `void` in its answer means that the numbers count for nothing:
-  clear the way and measure again. Before you believe a number under the limit, open its picture: nothing may
-  lie over the words, and no menu or window may be open.
+- **Contrast** comes from `t.measure(page, locator, name)`, a box's hint with `{ hint: true }`: the lowest ratio of
+  all its words against what is really drawn behind them; `part` names the worst. A `void` is no number and no
+  pass: clear the way and measure again, or judge from its picture, or give `NOT CHECKED`. Before you believe a
+  number under the limit, open its picture: no menu or window may be open.
 - **What you open, you scan.** After a menu, a window or a level inside a menu is open, run `t.scan(page)`, or
   `t.scan(page, "<selector>")` for that part: the checker never saw it. Open a header menu by key and read its
   `aria-expanded` before you scan, because a click after pointing shuts it again.
@@ -205,10 +205,11 @@ you did; for the rest one line is enough: that table, a person.
 
 ## The report
 
-The findings file is the whole report; your reply is as long as the brief says, the worst finding first. In
-this order: `UNPROVEN` or `STOPPED` if it applies; the result line of each walk, word for word, with its
-address and exit code; the findings; the judged `LOOK` lines; the keyboard job, browser by browser, with
-how far it got; `HARNESS:` lines; what was not checked and who checks it; and the path of your work folder.
+The findings file is the whole report; your reply is as long as the brief says, the worst finding first.
+However short, it says `UNPROVEN` or `STOPPED` if it applies, and how much was not checked. The file, in this
+order: `UNPROVEN` or `STOPPED` if it applies; the result line of each walk, word for word, with its address
+and exit code; the findings; the judged `LOOK` lines; the keyboard job, browser by browser, with how far it
+got; `HARNESS:` lines; what was not checked and who checks it; and the path of your work folder.
 
 **Words you never write about a page:** "compliant", "certified", "this site is accessible", "fully
 passed". Write what is true: "the checker found no fault on these four pages, and these parts were not
