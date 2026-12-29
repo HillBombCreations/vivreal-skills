@@ -278,6 +278,8 @@ test('ALLOW: building, planning or reviewing accessibility work is not an access
   for (const [cwd, description] of [
     [portal, 'A11y fix in the portal'],
     [hq, 'Accessibility review of PR 211'],
+    [hq, 'Accessibility review pass 2 of PR 211'],
+    [hq, 'A11y walker review pass 3'],
     [hq, 'Accessibility plan for release F'],
     [portal, 'Screen reader labels, add them to the menu'],
     [hq, 'Screen the new sign-ups for spam'],
