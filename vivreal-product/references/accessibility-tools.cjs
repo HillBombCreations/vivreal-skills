@@ -8,7 +8,7 @@
  *   const phone = await t.open('webkit', { width: 390, height: 844, mobile: true });
  *   try { await view.page.goto(address); ... } finally { await t.close(view); }
  *
- * Try it after a change:  node accessibility-tools.cjs --self-test <an empty folder under _ops>
+ * Try it after a change:  node accessibility-tools.cjs --self-test <an empty folder under _ops> [one browser]
  */
 const fs = require('fs');
 const path = require('path');
@@ -24,11 +24,56 @@ const ratio = (one, other) => {
   return (high + 0.05) / (low + 0.05);
 };
 
+/* ---- what may be given back ---- */
+
+const oneLine = (words) => words.replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim(); // as a name is made
+
+/** Shortens each piece that looks drawn by lot, and what follows a word such as `reset` in a path. */
+const short = (place) => place
+  .replace(/(\/(?:reset|invite|verify|confirm|unsubscribe|token|claim|magic|activate|join)[^/]*\/)[^/]+/gi, '$1\u2026')
+  .replace(/[\w.~-]{16,}/g, (piece) => {
+    const byLot = /\w{20}/.test(piece) || (/\w{16}/.test(piece) && /\d/.test(piece)) || /^[\da-f-]{32,}$/i.test(piece)
+      || (/\d/.test(piece) && /[a-z]/.test(piece) && /[A-Z]/.test(piece));
+    return byLot ? `${piece.slice(0, 4)}\u2026` : piece;
+  });
+
+/** An address with the names in its query, never their values: a token can stand under any name. */
+const address = (href) => {
+  let plain = href;
+  for (let k = 0; k < 5; k += 1) { try { plain = decodeURIComponent(plain); } catch { break; } } // one address can stand inside another
+  const [place, ...rest] = plain.split(/(?=[?#&;])/);
+  return short(place) + rest.map((part) => (part.includes('=') ? `${part.split('=')[0]}=\u2026` : short(part))).join('');
+};
+
+/** Cuts all that stands in a box out of some words. Longest first, so no end of it stays. */
+const cutter = (typed) => {
+  const pieces = [...new Set(typed.map(oneLine))].filter(Boolean).sort((a, b) => b.length - a.length);
+  return (words) => pieces.reduce((left, piece) => left.split(piece).join('\ue000'), oneLine(words))
+    .replace(/\bhttps?:\/\/\S+/g, address).replace(/\ue000/g, '[typed]');
+};
+
 /* ---- these run in the page ---- */
+
+/** All that stands in a box, or in a part that can be written in. No answer of these tools repeats it. */
+const readTyped = () => {
+  const typed = [];
+  const noWords = ['button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'range', 'color', 'hidden'];
+  const look = (root) => {
+    for (const n of root.querySelectorAll('*')) {
+      if (n.shadowRoot) look(n.shadowRoot);
+      if (n.matches('textarea, input')) { if (!noWords.includes(n.type)) typed.push(n.value); }
+      if (n.matches('textarea') || n.isContentEditable) typed.push(...[...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.data));
+      if (n.isContentEditable) typed.push(n.innerText);
+    }
+  };
+  look(document);
+  return typed.flatMap((words) => [words, ...words.split('\n')]);
+};
 
 /**
  * The words that somebody can see in `el`, one part for each piece of text: its color, size and lines, each
- * line cut to what the page shows of it. `hint`: the hint in a box instead.
+ * line cut to what the page shows of it. `unread` names what has words that cannot be read this way.
+ * `hint`: the hint in a box instead.
  */
 const readWords = (el, hint) => {
   const fillOf = (style) => (style.webkitTextFillColor && style.webkitTextFillColor !== 'currentcolor' ? style.webkitTextFillColor : style.color);
@@ -56,12 +101,22 @@ const readWords = (el, hint) => {
   };
   const parts = [];
   const leftOut = [];
+  const unread = new Set();
+  const big = (x) => x.width > 2 && x.height > 4;
+  const opacity = (from) => [...up(from)].reduce((all, n) => all * parseFloat(getComputedStyle(n).opacity), 1);
+  /** The size on the screen: a part drawn smaller than its CSS says has smaller words. */
+  const sizeOf = (from, style) => {
+    let n = from;
+    while (n.parentElement && !(n.offsetHeight > 0)) n = n.parentElement;
+    const drawn = n.getBoundingClientRect().height / n.offsetHeight;
+    return parseFloat(style.fontSize) * (drawn < 0.9 ? drawn : 1); // over 0.9 it may be only the rounding
+  };
   const add = (from, words, lines, style, more) => {
-    const boxes = lines.filter((x) => x.width > 2 && x.height > 4);
-    const seen = [...up(from)].reduce((all, n) => all * parseFloat(getComputedStyle(n).opacity), 1);
-    if (!boxes.length || !seen || style.visibility !== 'visible') { leftOut.push(words.slice(0, 40)); return; }
+    const boxes = lines.filter(big);
+    const seen = opacity(from);
+    if (!boxes.length || !seen || style.visibility !== 'visible') { leftOut.push(words); return; }
     parts.push({
-      from, words, boxes, seen, color: fillOf(style), size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+      from, words, boxes, seen, color: fillOf(style), size: sizeOf(from, style), weight: Number(style.fontWeight),
       painted: [...up(from)].some((n) => (getComputedStyle(n).webkitBackgroundClip || getComputedStyle(n).backgroundClip) === 'text'),
       picture: getComputedStyle(from).backgroundImage, ...more,
     });
@@ -79,35 +134,71 @@ const readWords = (el, hint) => {
       canvas.fillStyle = fillOf(style);
       canvas.fillRect(0, 0, 1, 1);
       const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
-      add(el, el.placeholder, [cut({ left: box.left + left, top: box.top + top, right: box.left + left + width, bottom: box.top + top + height }, el)], style,
+      const free = box.width - left - right - width;
+      const atEnd = own.textAlign === 'right' || own.textAlign === (own.direction === 'rtl' ? 'start' : 'end');
+      const x = box.left + left + (own.textAlign === 'center' ? free / 2 : atEnd ? free : 0);
+      add(el, el.placeholder, [cut({ left: x, top: box.top + top, right: x + width, bottom: box.top + top + height }, el)], style,
         { byBackground: true, color: `rgba(${r}, ${g}, ${b}, ${(a / 255) * parseFloat(style.opacity)})` });
     }
   } else {
+    const shown = (n) => {
+      const style = getComputedStyle(n);
+      if (style.visibility !== 'visible' || !opacity(n)) return false;
+      return style.display === 'contents' || big(cut(n.getBoundingClientRect(), n));
+    };
+    const noWords = ['checkbox', 'radio', 'range', 'color', 'hidden', 'image'];
+    const always = ['file', 'submit', 'reset', 'date', 'time', 'month', 'week', 'datetime-local']; // these show words of the browser
+    for (const n of [el, ...el.querySelectorAll('*')]) {
+      const tag = n.tagName.toLowerCase();
+      const box = n.matches('select, iframe, object, embed') || (n.matches('textarea') && (n.value || n.placeholder))
+        || (n.matches('input') && !noWords.includes(n.type) && (n.value || n.placeholder || always.includes(n.type)));
+      if (box && shown(n)) unread.add(`<${tag}>`);
+      if (!(n instanceof HTMLElement)) continue;
+      const style = getComputedStyle(n);
+      for (const which of ['::before', '::after']) {
+        const made = getComputedStyle(n, which);
+        const words = made.content.replace(/url\((?:"[^"]*"|[^)]*)\)/g, '').replace(/\/\s*"(?:[^"\\]|\\.)*"\s*$/, ''); // no picture, and not what is only said
+        const some = (words.match(/"(?:[^"\\]|\\.)*"/g) || []).some((x) => /[\p{L}\p{N}]/u.test(x)) || /\b(counters?|attr)\(/.test(words);
+        if (some && made.display !== 'none' && made.visibility === 'visible' && parseFloat(made.opacity) && shown(n)) unread.add(`<${tag}>${which}`);
+      }
+      for (const which of ['::first-line', '::first-letter', ...(style.display === 'list-item' ? ['::marker'] : [])]) {
+        const own = fillOf(getComputedStyle(n, which));
+        if (own && own !== fillOf(style) && n.innerText?.trim() && shown(n)) unread.add(`<${tag}>${which}`);
+      }
+    }
     const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) {
       const node = texts.currentNode;
       const from = node.parentElement;
-      if (!node.data.trim() || getComputedStyle(from).display === 'none') continue;
+      if (!node.data.trim() || getComputedStyle(from).display === 'none' || from.closest('select, textarea, datalist')) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const style = getComputedStyle(from);
+      if (!(from instanceof HTMLElement)) { // a drawing or a formula: its words take their color another way
+        const drawn = from.closest('text, math') && [...range.getClientRects()].some((line) => big(cut(line, from))) && shown(from);
+        if (drawn) unread.add(`<${from.closest('svg, math').tagName.toLowerCase()}>`); else leftOut.push(node.data.trim());
+        continue;
+      }
       // WebKit paints nothing behind words that stand straight in a button, or that cannot be selected.
       const byBackground = from.matches('button') || (style.webkitUserSelect || style.userSelect) === 'none';
       add(from, node.data.trim(), [...range.getClientRects()].map((line) => cut(line, from)), style, { byBackground, node });
     }
   }
   window[Symbol.for('a11y-parts')] = parts;
-  const lies = new Set();
+  const lies = new Map();
   for (const { boxes } of parts) {
     for (const box of boxes) {
       for (const at of [0.1, 0.5, 0.9]) {
         const top = document.elementFromPoint(box.x + box.width * at, box.y + box.height / 2);
-        if (top && !el.contains(top) && !top.contains(el)) lies.add(`${top.tagName.toLowerCase()} "${(top.innerText || '').trim().slice(0, 30)}"`);
+        if (top && !el.contains(top) && !top.contains(el)) lies.set(top, [top.tagName.toLowerCase(), top.innerText || '']);
       }
     }
   }
   return {
-    parts: parts.map(({ from, node, picture, ...rest }) => rest), leftOut, lies: [...lies],
+    parts: parts.map(({ from, node, picture, ...rest }) => rest), leftOut, unread: [...unread], lies: [...lies.values()], away: !el.isConnected,
+    bar: [el, ...el.querySelectorAll('*')].some((n) => n.shadowRoot) ? 'a part of it is closed off (a shadow root)'
+      : [...CSS.highlights].some(([name, marks]) => !name.startsWith('a11y-') && [...marks].some((mark) => el.contains(mark.startContainer) || el.contains(mark.endContainer))) ? 'the page has marked some of them itself'
+        : '',
     outside: parts.some(({ boxes }) => boxes.some((x) => x.x < -1 || x.y < -1 || x.x + x.width > innerWidth + 1 || x.y + x.height > innerHeight + 1)),
     windowWidth: innerWidth,
   };
@@ -120,13 +211,25 @@ const readWords = (el, hint) => {
  */
 const paint = async (el, how) => {
   const key = Symbol.for('a11y-sheet');
-  document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== window[key]); // a page's own rules may forbid a <style>
   const parts = window[Symbol.for('a11y-parts')];
-  parts.forEach((part, n) => { CSS.highlights.delete(`a11y-${n}`); part.from.removeAttribute('data-a11y-part'); });
-  if (!how) { el.removeAttribute('data-a11y-words'); return true; }
-  el.setAttribute('data-a11y-words', '');
   const all = '[data-a11y-words][data-a11y-words]';
-  const rules = [`${all},${all} *,${all}::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}`];
+  const each = [all, `${all} *`].flatMap((one) => [one, `${one}::before`, `${one}::after`]).join();
+  const lay = async (rules) => { // a page's own rules may forbid a <style>
+    const others = document.adoptedStyleSheets.filter((sheet) => sheet !== window[key]);
+    window[key] = new CSSStyleSheet();
+    window[key].replaceSync(rules.join('\n'));
+    document.adoptedStyleSheets = rules.length ? [...others, window[key]] : others;
+    await new Promise((drawn) => { requestAnimationFrame(() => requestAnimationFrame(drawn)); }); // WebKit pictures the frame before
+  };
+  parts.forEach((part, n) => { CSS.highlights.delete(`a11y-${n}`); part.from.removeAttribute('data-a11y-part'); });
+  if (!how) {
+    await lay([`${each}{transition:none!important}`]); // first the colors, at once: words with a transition of their own would fade back in
+    await lay([]);
+    el.removeAttribute('data-a11y-words');
+    return true;
+  }
+  el.setAttribute('data-a11y-words', '');
+  const rules = [`${each},${all}::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important;transition:none!important}`];
   parts.forEach((part, n) => {
     const color = { ink: part.color, probe: 'rgb(255, 0, 255)' }[how];
     if (!color) return;
@@ -140,14 +243,11 @@ const paint = async (el, how) => {
       rules.push(`::highlight(a11y-${n}){color:transparent!important;background-color:${color}!important}`);
     }
   });
-  window[key] = new CSSStyleSheet();
-  window[key].replaceSync(rules.join('\n'));
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, window[key]];
-  await new Promise((drawn) => { requestAnimationFrame(() => requestAnimationFrame(drawn)); }); // WebKit pictures the frame before
+  await lay(rules);
   return parts.every(({ from, node }) => !node || getComputedStyle(from).webkitTextFillColor === 'rgba(0, 0, 0, 0)');
 };
 
-/** The box of what has the focus, and whether something else lies over its middle. Never what stands in a box. */
+/** The box of what has the focus, and whether something else lies over its middle. */
 const readFocus = () => {
   const el = document.activeElement;
   if (!el || el === document.body || el === document.documentElement) return null;
@@ -159,16 +259,17 @@ const readFocus = () => {
   const covered = Boolean(top && !el.contains(top) && !top.contains(el));
   const isBox = el.matches('input, textarea, select') || el.isContentEditable;
   return {
-    text: isBox ? undefined : (el.innerText || '').trim().slice(0, 60) || undefined,
+    tag: el.tagName.toLowerCase(),
+    text: isBox ? '' : el.innerText || '',
     filled: isBox ? Boolean(el.isContentEditable ? el.innerText.trim() : el.value) : undefined,
     href: el.getAttribute('href') || undefined,
     box: [box.x, box.y, box.width, box.height].map(Math.round),
     inSight,
-    covered: covered ? `${top.tagName.toLowerCase()} "${(top.innerText || '').trim().slice(0, 30)}"` : false,
+    covered: covered && [top.tagName.toLowerCase(), top.innerText || ''],
   };
 };
 
-/** All that a ring could be drawn with, on the thing itself and on the two boxes around it. */
+/** Where a thing is, and all that a ring could be drawn with, on itself and on the two boxes around it. */
 const readLook = (el) => {
   const look = (n, pseudo) => {
     const style = getComputedStyle(n, pseudo);
@@ -176,7 +277,34 @@ const readLook = (el) => {
       style.borderWidth, style.backgroundColor, style.color, style.textDecorationLine, style.opacity, style.transform];
   };
   const around = [el, el.parentElement, el.parentElement?.parentElement].filter(Boolean);
-  return JSON.stringify([around.map((n) => look(n)), look(el, '::before'), look(el, '::after')]);
+  const { x, y, width, height } = el.getBoundingClientRect();
+  return { style: JSON.stringify([around.map((n) => look(n)), look(el, '::before'), look(el, '::after')]), box: [x, y, width, height].map(Math.round) };
+};
+
+/* ---- pictures ---- */
+
+const pixel = (png, spot) => [...png.data.subarray(spot, spot + 3)];
+const same = (one, other) => one.every((c, k) => Math.abs(c - other[k]) <= 3);
+
+/**
+ * Whether a thing and the edge around it look the same in two pictures, one with the focus and one after it went
+ * to `next`. Nothing under and around `next` counts: its own ring is there. No answer when nothing is left.
+ */
+const looksSame = (had, has, next, windowWidth) => {
+  const scale = had.png.width / windowWidth;
+  const edge = 5;
+  let compared = 0;
+  for (let y = -edge * scale; y < (had.box[3] + edge) * scale; y += 1) {
+    for (let x = -edge * scale; x < (had.box[2] + edge) * scale; x += 1) {
+      const [one, other] = [had, has].map(({ png, box }) => ({ png, x: Math.round(box[0] * scale + x), y: Math.round(box[1] * scale + y) }));
+      if ([one, other].some((at) => at.x < 0 || at.y < 0 || at.x >= at.png.width || at.y >= at.png.height)) continue;
+      const [atX, atY] = [other.x / scale, other.y / scale];
+      if (next && atX > next[0] - 7 && atX < next[0] + next[2] + 7 && atY > next[1] - 7 && atY < next[1] + next[3] + 7) continue;
+      if (!same(...[one, other].map((at) => pixel(at.png, (at.y * at.png.width + at.x) * 4)))) return false;
+      compared += 1;
+    }
+  }
+  return compared ? true : undefined;
 };
 
 /* ---- the tools ---- */
@@ -230,20 +358,40 @@ module.exports = function tools(workFolder, run) {
   /**
    * The lowest contrast of some words against what is really drawn behind them, out of every piece of text in
    * the element. `hint: true` measures the hint in a box. A `void` says why there is no number: then clear the
-   * way, or judge from the picture. `leftOut` names words that nobody sees (a screen reader may say them).
+   * way, or judge from the picture. `leftOut` names words that nobody sees (a screen reader may say them),
+   * `notRead` what else in it has words. With something not read it says "not enough", never "enough".
    */
   async function measure(page, locator, name, { hint = false } = {}) {
-    const el = locator.first();
-    if (!(await el.count())) return { name, void: 'not on the page' };
+    if (!(await locator.count())) return { name, void: 'not on the page' };
+    const el = await locator.first().elementHandle(); // the same one to the end, also when the page puts another in its place
     await el.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(700);
+    const out = { name };
+    const none = (why) => redact({ ...out, void: why });
+    const isAway = () => el.evaluate((n) => !n.isConnected).catch(() => true);
+    try {
+      return await measureWords(page, el, out, none, hint);
+    } catch (err) {
+      if (await isAway()) return none('it went away while it was measured');
+      throw err;
+    } finally {
+      await el.dispose();
+    }
+  }
+
+  async function measureWords(page, el, out, none, hint) {
     const still = (read) => JSON.stringify(read.parts.map((part) => [part.color, part.seen, part.boxes]));
+    const cut = cutter(await page.evaluate(readTyped));
     const before = await el.evaluate(readWords, hint);
     await page.waitForTimeout(400);
     const now = await el.evaluate(readWords, hint);
-    const out = { name, words: now.parts.map((part) => part.words).join(' ').slice(0, 70), picture: await picture(page, name) };
-    if (now.leftOut.length) out.leftOut = now.leftOut.slice(0, 5);
-    const none = (why) => redact({ ...out, void: why });
+    if (now.away) return none('it went away while it was measured');
+    for (const part of now.parts) part.words = cut(part.words);
+    Object.assign(out, { words: now.parts.map((part) => part.words).join(' ').slice(0, 70), picture: await picture(page, out.name) });
+    if (now.leftOut.length) out.leftOut = now.leftOut.slice(0, 5).map((words) => cut(words).slice(0, 40));
+    if (now.unread.length) out.notRead = now.unread.slice(0, 5);
+    if (now.bar) return none(`not all of its words can be measured: ${now.bar}`); // nor could a closed part be left as it was
+    if (!now.parts.length && now.unread.length) return none('its words cannot be measured: judge from the picture');
     if (!now.parts.length) return none(hint ? 'no hint to be seen: the box has none, or is filled' : 'no words to be seen in it');
     if (now.parts.some((part) => part.painted)) return none('the words are painted with a picture or a run of colors: judge from the picture');
     if (now.outside) return none('part of the words lies outside the window: measure a smaller piece');
@@ -252,53 +400,71 @@ module.exports = function tools(workFolder, run) {
     const shots = [];
     let gone = true;
     try {
-      for (const how of ['ground', 'ink', 'probe', 'ground']) {
+      for (const [how, wait] of [['ground', 0], ['ink', 0], ['ground', 70], ['probe', 0], ['ground', 170]]) { // uneven, so that a pulse is not met at the same beat
         gone = (await el.evaluate(paint, how)) && gone;
+        await page.waitForTimeout(wait);
         shots.push(PNG.sync.read(await page.screenshot()));
       }
     } finally {
-      await el.evaluate(paint, null);
+      await el.evaluate(paint, null).catch(() => {}); // a page that has gone took it all with it
     }
+    if ((await el.evaluate(readWords, hint)).away) return none('it went away while it was measured');
     if (!gone) return none('its words could not be taken out of the picture: judge from the picture');
-    const [ground, ink, probe, again] = shots;
+    const [ground, ink, again, probe, last] = shots;
     const scale = ground.width / now.windowWidth;
-    const at = (png, spot) => [...png.data.subarray(spot, spot + 3)];
-    const same = (one, other) => one.every((c, k) => Math.abs(c - other[k]) <= 3);
+    const lies = [...new Set(now.lies.map(([tag, words]) => `${tag} "${cut(words).slice(0, 30)}"`))];
     let worst;
     for (const part of now.parts) {
       const need = part.size >= 24 || (part.size >= 18.66 && part.weight >= 700) ? 3 : 4.5;
       const which = `"${part.words.slice(0, 30)}"`;
       let pixels = 0;
       let unseen = 0;
+      let edges = 0;
       for (const box of part.boxes) { // a pixel in from each side, and only as high as letters are
         for (let y = Math.ceil((box.y + box.height * 0.15) * scale); y < Math.min(ground.height, (box.y + box.height * 0.85) * scale - 1); y += 1) {
           for (let x = Math.max(0, Math.ceil(box.x * scale) + 1); x < Math.min(ground.width, (box.x + box.width) * scale - 1); x += 1) {
             const spot = (y * ground.width + x) * 4;
-            const behind = at(ground, spot);
-            if (!same(behind, at(again, spot))) return none('what lies behind the words moves: judge from the picture');
+            const behind = pixel(ground, spot);
+            if (!same(behind, pixel(again, spot)) || !same(behind, pixel(last, spot))) return none('what lies behind the words moves: judge from the picture');
             pixels += 1;
-            if (same(behind, at(probe, spot))) { unseen += 1; continue; }
-            const drawn = at(ink, spot);
+            const painted = pixel(probe, spot);
+            if (same(behind, painted)) { unseen += 1; continue; }
+            const beside = [x > 0 && spot - 4, x < ground.width - 1 && spot + 4, y > 0 && spot - ground.width * 4, y < ground.height - 1 && spot + ground.width * 4];
+            if (beside.some((at) => at !== false && !same(painted, pixel(probe, at)))) { edges += 1; continue; } // half covered: a mix of two colors
+            const drawn = pixel(ink, spot);
             const found = ratio(drawn, behind);
-            if (!worst || found / need < worst.lowest / worst.need) worst = { lowest: found, need, size: `${part.size}px ${part.weight}`, color: drawn, ground: behind, part: part.words };
+            if (!worst || found / need < worst.lowest / worst.need) worst = { lowest: found, need, size: `${Math.round(part.size * 100) / 100}px ${part.weight}`, color: drawn, ground: behind, part: part.words };
           }
         }
       }
       if (!pixels) return none(`${which} is too small to measure: judge from the picture`);
-      if (unseen > pixels / 100) return none(`${which} is covered${now.lies.length ? ` by ${now.lies.join(', ')}` : ', or too see-through to be seen'}`);
+      if (unseen > pixels / 100 || edges > pixels / 2) return none(`${which} is covered${lies.length ? ` by ${lies.join(', ')}` : ', or too see-through to be seen, or cannot be measured'}`);
     }
+    const lowest = Math.floor(worst.lowest * 100) / 100;
+    const enough = worst.lowest >= worst.need;
+    if (enough && now.unread.length) return none(`not all of its words can be measured, see notRead; the others have ${lowest}, and need ${worst.need}`);
     if (now.parts.length === 1) delete worst.part; else worst.part = worst.part.slice(0, 40);
-    return redact({ ...out, ...worst, lowest: Math.floor(worst.lowest * 100) / 100, enough: worst.lowest >= worst.need });
+    return redact({ ...out, ...worst, lowest, enough });
   }
 
-  /** What has the focus: role, name, address, box, whether it can be seen. What was typed is never given back. */
+  /** What has the focus: role, name, address, box, whether it can be seen. Nothing that was typed, no value in an address. */
   async function focus(page) {
-    let says = 'nothing has the focus';
-    try {
-      const [line] = (await page.locator(':focus').ariaSnapshot({ timeout: 1000 })).split('\n');
-      says = /^- '?([a-z]+(?: "(?:[^"\\]|\\.)*")?(?: \[[^\]]*\])*)/.exec(line)?.[1].slice(0, 160) ?? 'something without a role';
-    } catch { /* nothing has it */ }
-    return redact({ says, ...(await page.evaluate(readFocus)) });
+    const cut = cutter(await page.evaluate(readTyped));
+    const { tag, text, href, covered, ...rest } = (await page.evaluate(readFocus)) ?? {};
+    let says = tag ? `${tag}: what has the focus inside it cannot be read from here` : 'nothing has the focus';
+    if (tag && tag !== 'iframe') {
+      try {
+        const [line] = (await page.locator(':focus').ariaSnapshot({ timeout: 1000 })).split('\n');
+        const plain = line.startsWith("- '") ? line.slice(3).replace(/''/g, "'") : line.slice(2);
+        const [, role, named, more] = /^([a-z]+)(?: ("(?:[^"\\]|\\.)*"))?((?: \[[^\]]*\])*)/.exec(plain) ?? [];
+        says = role ? `${role}${named ? ` "${cut(JSON.parse(named)).slice(0, 120)}"` : ''}${more}` : 'something without a role';
+      } catch { /* it stands in a part of its own (a shadow root) */ }
+    }
+    if (!tag) return { says };
+    return redact({
+      says, text: cut(text).slice(0, 60) || undefined, href: href && address(cut(href)), ...rest,
+      covered: covered && `${covered[0]} "${cut(covered[1]).slice(0, 30)}"`,
+    });
   }
 
   /**
@@ -311,20 +477,26 @@ module.exports = function tools(workFolder, run) {
       stop.picture = path.join(pictures, `${run}-${name}-${stop.n}.png`);
       fs.writeFileSync(stop.picture, shot);
     };
+    const windowWidth = await page.evaluate(() => innerWidth);
     let last;
     for (let n = 1; n <= times; n += 1) {
       await page.keyboard.press(key);
       await page.waitForTimeout(150);
-      if (last?.look) {
-        const left = await last.el.evaluate((el) => el !== document.activeElement).catch(() => false); // false: a new page
-        if (left && await last.el.evaluate(readLook) === last.look) { last.stop.ring = false; keep(last.stop, last.shot); }
-      }
       const stop = { n, ...(await focus(page)) };
       const shot = await page.screenshot();
+      const png = PNG.sync.read(shot);
+      if (last?.look) {
+        const left = await last.el.evaluate((el) => el !== document.activeElement).catch(() => false); // false: a new page
+        const look = left && await last.el.evaluate(readLook);
+        if (left && (look.style === last.look.style || looksSame({ png: last.png, box: last.look.box }, { png, box: look.box }, stop.box, windowWidth))) {
+          last.stop.ring = false;
+          keep(last.stop, last.shot);
+        }
+      }
       if (stop.covered || stop.inSight === false) keep(stop, shot);
       stops.push(stop);
       const el = await page.evaluateHandle(() => document.activeElement);
-      last = { stop, shot, el, look: stop.box && await el.evaluate(readLook) };
+      last = { stop, shot, png, el, look: stop.box && await el.evaluate(readLook) };
     }
     return stops;
   }
@@ -335,13 +507,21 @@ module.exports = function tools(workFolder, run) {
    */
   async function scan(page, part) {
     if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(fromHq('axe-core').source);
-    return page.evaluate(async ({ part: where, tags }) => {
-      const found = await window.axe.run(where ? { include: [[where]] } : document, {
+    const cut = cutter(await page.evaluate(readTyped));
+    const clean = (place) => place.replace(/"((?:[^"\\]|\\.)*)"/g, (all, words) => { // a place can be named by what stands in a box
+      const plain = words.replace(/\\(.)/g, '$1');
+      const left = short(cut(plain));
+      return left === oneLine(plain) ? all : `"${left}"`;
+    });
+    const found = await page.evaluate(async ({ part: where, tags }) => {
+      const ran = await window.axe.run(where ? { include: [[where]] } : document, {
         runOnly: { type: 'tag', values: tags }, rules: { 'aria-dialog-name': { enabled: true } }, resultTypes: ['violations', 'incomplete'],
       });
-      const short = (list) => list.map((rule) => ({ rule: rule.id, says: rule.help, count: rule.nodes.length, places: rule.nodes.slice(0, 10).map((node) => node.target.join(' ')) }));
-      return { faults: short(found.violations), toJudge: short(found.incomplete) };
+      const list = (rules) => rules.map((rule) => ({ rule: rule.id, says: rule.help, count: rule.nodes.length, places: rule.nodes.slice(0, 10).map((node) => node.target.join(' ')) }));
+      return { faults: list(ran.violations), toJudge: list(ran.incomplete) };
     }, { part, tags: TAGS });
+    for (const rule of [...found.faults, ...found.toJudge]) rule.places = rule.places.map(clean);
+    return found;
   }
 
   return { open, close, picture, measure, focus, press, scan };
@@ -354,7 +534,12 @@ const HEAD = '<!doctype html><html lang="en"><meta name="viewport" content="widt
 const PAGE = `${HEAD}<main><h1>Test</h1>
 <p id="over">Words under a sheet</p>
 <label>Password <input id="secret" type="password"></label>
-<button id="hidden">Hidden</button> <button id="bare" style="outline:none">No ring</button> <a id="end" href="/account?token=made-up-token">Account</a></main>
+<button id="hidden">Hidden</button> <button id="bare" style="outline:none">No ring</button> <style>#clear:focus{outline:2px solid #fff}</style><button id="clear">White ring</button> <button id="ringed">A ring</button> <button id="last">Last</button>
+<a id="end" href="/account?token=made-up-token">Account</a> <a id="nested" href="/a?next=%2Fb%3Ftoken%3Dmade-up-token">Next</a> <a id="path" href="/invite/made-up-token">Join</a>
+<div id="row" role="row" tabindex="-1">Key <input type="password" aria-label="Key" value="made-up &quot;key&quot;: it's"></div>
+<div id="window" role="dialog" aria-label="Write" tabindex="-1"><div contenteditable="true"><h2>made-up heading</h2>made-up words</div></div>
+<div style="position:relative;height:40px"><button id="under-typed" style="position:absolute;inset:0">Under</button><div contenteditable="true" style="position:absolute;inset:0">made-up cover</div></div>
+<div id="host"></div></main>
 <div id="sheet" style="position:absolute;background:#eee">A sheet</div>
 <script>
   for (const id of ['over', 'hidden']) {
@@ -364,6 +549,7 @@ const PAGE = `${HEAD}<main><h1>Test</h1>
     document.body.append(s);
   }
   document.getElementById('sheet').remove();
+  document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML = '<input aria-label="Inside">';
   window.sent = fetch('/write', { method: 'POST', body: 'x' }).then((r) => r.status, () => 'failed');
   window.counted = fetch('https://www.clarity.ms/collect', { mode: 'no-cors' }).then(() => 'went out', () => 'stopped');
   new WebSocket('ws://' + location.host + '/socket').onopen = (e) => { try { e.target.send('x'); } catch {} };
@@ -386,10 +572,24 @@ const WORDS = {
   changing: ['<style>@keyframes go{from{color:#000}to{color:#bbb}}#changing{animation:go 3s linear infinite}</style><p id="changing">Words that change</p>', /still changing/],
   behind: ['<style>@keyframes by{from{background:#fff}to{background:#555}}#band{animation:by 1s linear infinite alternate}</style><div id="band"><p id="behind">Words on a ground that changes</p></div>', /behind the words moves/],
   painted: ['<p id="painted" style="background:linear-gradient(90deg,red,blue);-webkit-background-clip:text;background-clip:text;color:transparent">Painted words</p>', /are painted/],
+  smaller: ['<div style="transform:scale(.5);transform-origin:0 0"><p id="smaller" style="color:#888;font-size:26px;margin:0">Big words drawn small</p></div>', 3.54],
+  struck: ['<p id="struck" style="color:#777"><span style="text-decoration:line-through #777">Old price</span></p>', 4.47],
+  dot: ['<div style="position:relative"><p id="dot" style="color:#777">Words with a round dot on them</p><i style="position:absolute;left:40.5px;top:7.3px;width:3px;height:3px;border-radius:50%;background:#111"></i></div>', 4.47],
+  menu: ['<ul id="menu" style="padding:0;list-style:none"><li><a href="#x" style="color:#222;transition:color .8s">A menu</a></li></ul>', 15.9],
+  strict: ['<p id="strict"><span style="-webkit-text-fill-color:#777!important">Words with a strict color</span></p>', /could not be taken out/],
+  form: ['<label id="form">Email <input placeholder="you@example.com" style="background:#fff"></label><style>#form input::placeholder{color:#ccc;opacity:1}</style>', /not all of its words.* 21,/],
+  filled: ['<p id="filled">Email <input value="made-up value" style="color:#ccc;background:#fff"></p>', /not all of its words/],
+  choice: ['<p id="choice">Size <select style="color:#ccc;background:#fff"><option>Small</option></select></p>', /not all of its words/],
+  after: ['<style>#after::after{content:" Sold out";color:#ccc}</style><p id="after">A cup</p>', /not all of its words/],
+  drawing: ['<p id="drawing">A chart <svg width="90" height="20"><title>Chart</title><text x="0" y="15" fill="#bbb">Pale</text></svg></p>', /not all of its words/],
+  apart: ['<div id="apart">Words <div><template shadowrootmode="open"><b style="color:#bbb">Pale</b></template></div></div>', /not all of its words/],
+  bad: ['<p id="bad"><span style="color:#bbb">Pale</span> <input value="made-up value"></p>', 1.92],
+  wordless: ['<style>#wordless::before{content:"\\2022"}#wordless::after{content:url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")}</style><p id="wordless" style="color:#777"><input type="checkbox"> Yes <input aria-label="Name" style="width:20px"></p>', 4.47],
+  marked: ['<p id="marked">Words that the page has marked</p><style>::highlight(own){background:#c00}</style>', /has marked some/],
   long: [`<p id="long" style="width:120px">${'Many words in a narrow column. '.repeat(60)}</p>`, /outside the window/],
 };
 
-async function selfTest(folder) {
+async function selfTest(folder, browsers) {
   const assert = require('assert/strict');
   const seen = [];
   const server = require('http').createServer((req, res) => {
@@ -404,7 +604,7 @@ async function selfTest(folder) {
   await new Promise((ready) => { server.listen(0, '127.0.0.1', ready); });
   const home = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (const browser of ['chromium', 'webkit', 'firefox']) {
+    for (const browser of browsers) {
       const t = module.exports(folder, browser);
       const view = await t.open(browser);
       try {
@@ -422,32 +622,52 @@ async function selfTest(folder) {
         assert.deepEqual(stops.map((stop) => Boolean(stop.covered)), [false, true, false], `${browser}: the second stop lies under a sheet`);
         assert.ok(fs.existsSync(stops[1].picture), 'and has its picture');
         await page.locator('#hidden').evaluate((el) => el.focus());
-        const [bare] = await t.press(page, 2, 'ring'); // the second is what shows that the first had no ring
-        assert.equal(bare.says, 'button "No ring"');
-        assert.equal(bare.ring, false, `${browser}: a stop without a ring is named`);
-        assert.ok(fs.existsSync(bare.picture));
-        await page.locator('#end').evaluate((el) => el.focus());
-        const account = await t.focus(page);
-        assert.match(account.says, /link "Account"/);
-        assert.equal(/made-up/.test(JSON.stringify([...stops, account])), false, `${browser}: neither what was typed nor a token comes back`);
+        const rings = await t.press(page, 4, 'ring'); // the last is only there to show what the third looks like without the focus
+        assert.deepEqual(rings.map((stop) => stop.says), ['button "No ring"', 'button "White ring"', 'button "A ring"', 'button "Last"']);
+        assert.deepEqual(rings.map((stop) => stop.ring), [false, false, undefined, undefined], `${browser}: a stop with no ring to be seen is named, one with a ring is not`);
+        assert.ok(fs.existsSync(rings[0].picture));
+        const given = {};
+        for (const id of ['end', 'nested', 'path', 'row', 'window', 'under-typed', 'host']) {
+          await page.locator(`#${id}`).evaluate((el) => (el.shadowRoot?.querySelector('input') ?? el).focus());
+          given[id] = await t.focus(page);
+        }
+        assert.match(given.end.says, /link "Account"/);
+        assert.deepEqual([given.end.href, given.nested.href], ['/account?token=[redacted]', '/a?next=\u2026?token=\u2026'], 'the names stay');
+        assert.match(given.row.says, /^row "Key .*\[typed\]/);
+        assert.match(given['under-typed'].covered, /^div "\[typed\]"/);
+        assert.match(given.host.says, /^div: .*cannot be read/);
+        assert.equal(/made-up/.test(JSON.stringify([...stops, ...rings, given])), false, `${browser}: neither what was typed nor a token comes back: ${JSON.stringify(given)}`);
         assert.equal(await page.evaluate(() => window.sent), 403);
         assert.equal(view.guardLog.length > 0, true, 'the guard wrote down the write it refused');
         assert.equal(await page.evaluate(() => window.counted), 'stopped');
 
         await page.goto(`${home}/words`);
+        await page.locator('#marked').evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); CSS.highlights.set('own', new Highlight(range)); });
         for (const [id, [, expected, options]] of Object.entries(WORDS)) {
           const found = await t.measure(page, page.locator(`#${id}`), id, options);
           if (typeof expected === 'number') {
             assert.ok(Math.abs(found.lowest - expected) <= 0.03, `${browser}, ${id}: ${expected}, not ${JSON.stringify(found)}`);
             assert.equal(found.enough, expected >= 4.5, `${browser}, ${id}`);
-          } else assert.match(String(found.void), expected, `${browser}, ${id}: ${JSON.stringify(found)}`);
+          } else {
+            assert.match(String(found.void), expected, `${browser}, ${id}: ${JSON.stringify(found)}`);
+            assert.equal(found.enough, undefined, `${browser}, ${id}`);
+          }
+          assert.equal(/made-up/.test(JSON.stringify(found)), false, `${browser}, ${id}: what stands in a box does not come back`);
+          if (id === 'menu') assert.equal(await page.locator('#menu a').evaluate((el) => getComputedStyle(el).color), 'rgb(34, 34, 34)', `${browser}: the words are back at once`);
           if (id === 'spoken') assert.deepEqual(found.leftOut, ['about this shop']);
         }
         const traces = await page.evaluate(() => document.querySelectorAll('[data-a11y-words],[data-a11y-part]').length + document.adoptedStyleSheets.length + CSS.highlights.size);
-        assert.equal(traces, 0, `${browser}: the page is as it was`);
+        assert.equal(traces, 1, `${browser}: the page is as it was, with its own mark`);
+        await page.locator('h1').evaluate((el) => { setTimeout(() => el.replaceWith(el.cloneNode(true)), 1500); });
+        assert.match((await t.measure(page, page.locator('h1'), 'away')).void, /went away/, `${browser}: something that goes away gives no number`);
+        await page.evaluate(() => { setTimeout(() => location.reload(), 1300); });
+        assert.match((await t.measure(page, page.locator('h1'), 'reload')).void, /went away/, `${browser}: nor does a page that loads again`);
+        await page.waitForLoadState();
 
-        await page.locator('h1').evaluate((el) => { el.insertAdjacentHTML('afterend', '<div id="opened"><img src="data:,"><div role="dialog">A window with no name</div></div>'); });
-        assert.deepEqual((await t.scan(page, '#opened')).faults.map((f) => f.rule).sort(), ['aria-dialog-name', 'image-alt'], 'what was opened is scanned as it stands');
+        await page.locator('h1').evaluate((el) => { el.insertAdjacentHTML('afterend', '<div id="opened"><img src="data:,"><div role="dialog">A window with no name</div><input value="made-up value"></div>'); });
+        const { faults } = await t.scan(page, '#opened');
+        assert.deepEqual(faults.map((f) => f.rule).sort(), ['aria-dialog-name', 'image-alt', 'label'], 'what was opened is scanned as it stands');
+        assert.equal(/made-up/.test(JSON.stringify(faults)), false, JSON.stringify(faults));
       } finally {
         await t.close(view);
       }
@@ -471,8 +691,8 @@ async function selfTest(folder) {
 if (require.main === module) {
   const at = process.argv.indexOf('--self-test');
   if (at === -1 || !process.argv[at + 1]) {
-    console.error('node accessibility-tools.cjs --self-test <an empty folder under _ops>');
+    console.error('node accessibility-tools.cjs --self-test <an empty folder under _ops> [one browser]');
     process.exit(2);
   }
-  selfTest(path.resolve(process.argv[at + 1])).then(() => console.log('PASS'), (err) => { console.error(err); process.exitCode = 1; });
+  selfTest(path.resolve(process.argv[at + 1]), process.argv[at + 2] ? [process.argv[at + 2]] : ['chromium', 'webkit', 'firefox']).then(() => console.log('PASS'), (err) => { console.error(err); process.exitCode = 1; });
 }

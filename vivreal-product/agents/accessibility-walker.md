@@ -118,15 +118,17 @@ try {
 single page and open no second one. **Signed in, or once you have typed, do the job in Firefox first,** where
 the guard sees the leaving, and note each press that loads a new page (`performance.timeOrigin` changes). In
 Chromium stop before it: note the address, close the view, and open it in a new one with the same `profile`
-name (you may have to sign in again); delete that `profile-` folder at the end.
+name (you may have to sign in again); at the end delete every `profile-` folder of that name, one for each browser.
 
 - **Keys only:** Tab, Shift+Tab, Enter, Space, Escape, arrows. No click, no `focus()`, no `fill()`, no
   scrolling by script.
-- **Read a link's address before Enter or a click**, and never press it on one that signs out, unsubscribes or
-  confirms: the guard lets every GET through.
-- **Every stop is looked at.** `press` pictures each stop that is covered, is out of sight, or looks the same with
-  and without the focus (`ring: false`). A log of names and roles looks fine while the button is hidden behind a
-  menu. Open those pictures, count them, and see whether the order follows the page.
+- **Read a link's name and address before Enter or a click**, and never press it on one that signs out,
+  unsubscribes or confirms: the guard lets every GET through. An address comes with the names in its query,
+  never their values: when name and address do not say what it does, do not press it.
+- **Every stop is looked at.** `press` pictures each stop that is covered, is out of sight, or seems to look the
+  same with and without the focus (`ring: false`: a ring may still stand on something beside it). A log of names
+  and roles looks fine while the button is hidden behind a menu. Open those pictures, count them, and see whether
+  the order follows the page. What stands in a box comes back as `[typed]`.
 - **At each thing that opens:** does the focus go in, does it stay in while it has to, does Escape close it,
   does the focus come back, and does it close when the focus leaves it.
 - **The cookie question:** do the job first with it unanswered, as a new visitor meets it. Then answer Reject
@@ -155,9 +157,12 @@ what you measured ("white on the lightest part of the photo, 2.1:1 against 4.5")
   with Escape, and only then judge the rest. Then load the page again, open the phone menu before that window
   comes, and see where the focus goes.
 - **Contrast** comes from `t.measure(page, locator, name)`, a box's hint with `{ hint: true }`: the lowest ratio of
-  all its words against what is really drawn behind them; `part` names the worst. A `void` is no number and no
-  pass: clear the way and measure again, or judge from its picture, or give `NOT CHECKED`. Before you believe a
-  number under the limit, open its picture: no menu or window may be open.
+  its words against what is really drawn behind them; `part` names the worst. A `void` is no number and no pass:
+  clear the way and measure again, or judge from its picture, or give `NOT CHECKED`. `notRead` names what it
+  cannot read (a filled box, a list to choose from, words that a style adds): measure the rest in smaller pieces,
+  and judge these from the picture. `leftOut` names words it took for hidden: look whether they can be seen.
+  Before you believe a number under the limit, open its picture: nothing may lie over the words, no menu or
+  window may be open.
 - **What you open, you scan.** After a menu, a window or a level inside a menu is open, run `t.scan(page)`, or
   `t.scan(page, "<selector>")` for that part: the checker never saw it. Open a header menu by key and read its
   `aria-expanded` before you scan, because a click after pointing shuts it again.
