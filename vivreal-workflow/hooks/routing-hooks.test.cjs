@@ -274,9 +274,16 @@ test('REFUSE: "Walk the release" still routes to qa-walker, not accessibility-wa
   assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-product:qa-walker \(product walks/);
 });
 
-test('ALLOW: "screen" and "contrast" with no accessibility words are not an accessibility walk', () => {
-  for (const description of ['Screen the new sign-ups for spam', 'Contrast the two pricing plans']) {
-    const r = run(GUARD, { cwd: hq, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+test('ALLOW: building, planning or reviewing accessibility work is not an accessibility walk', () => {
+  for (const [cwd, description] of [
+    [portal, 'A11y fix in the portal'],
+    [hq, 'Accessibility review of PR 211'],
+    [hq, 'Accessibility plan for release F'],
+    [portal, 'Screen reader labels, add them to the menu'],
+    [hq, 'Screen the new sign-ups for spam'],
+    [hq, 'Contrast the two pricing plans'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
     assert.equal(r.status, 0, description);
     assert.equal(r.stdout, '', description);
   }
