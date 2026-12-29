@@ -245,6 +245,52 @@ test('REFUSE: a usability pass routes to regular-user, and a dry run of a data s
   }
 });
 
+test('REFUSE: an accessibility dispatch routes to accessibility-walker, in any repo; a named one passes', () => {
+  for (const [cwd, description] of [
+    [hq, 'Accessibility walk of three help pages'],
+    [cms, 'A11y check of one bakery site'],
+    [portal, 'Screen reader pass on the booking page'],
+    [hq, 'Screen-reader pass on the booking page'],
+    [cms, 'Contrast check on the pricing page'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+    assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-product:accessibility-walker \(accessibility walks/, description);
+  }
+  const named = run(
+    GUARD,
+    { cwd: hq, tool_input: { subagent_type: 'vivreal-product:accessibility-walker', description: 'Accessibility walk of three help pages' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.equal(named.status, 0);
+  assert.equal(named.stdout, '');
+});
+
+test('REFUSE: "Walk the release" still routes to qa-walker, not accessibility-walker', () => {
+  const r = run(
+    GUARD,
+    { cwd: hq, tool_input: { subagent_type: 'general-purpose', description: 'Walk the release' } },
+    { VIVREAL_REPOS: root },
+  );
+  assert.match(decisionOf(r.stdout).permissionDecisionReason, /^Route this to vivreal-product:qa-walker \(product walks/);
+});
+
+test('ALLOW: building, planning or reviewing accessibility work is not an accessibility walk', () => {
+  for (const [cwd, description] of [
+    [portal, 'A11y fix in the portal'],
+    [hq, 'Accessibility review of PR 211'],
+    [hq, 'Accessibility review pass 2 of PR 211'],
+    [hq, 'A11y walker review pass 3'],
+    [hq, 'Accessibility plan for release F'],
+    [portal, 'Screen reader labels, add them to the menu'],
+    [hq, 'Screen the new sign-ups for spam'],
+    [hq, 'Contrast the two pricing plans'],
+  ]) {
+    const r = run(GUARD, { cwd, tool_input: { subagent_type: 'general-purpose', description } }, { VIVREAL_REPOS: root });
+    assert.equal(r.status, 0, description);
+    assert.equal(r.stdout, '', description);
+  }
+});
+
 test('ALLOW: "seed" no longer routes; tenant data setup stays on the main thread (S7, Q11)', () => {
   const r = run(
     GUARD,
