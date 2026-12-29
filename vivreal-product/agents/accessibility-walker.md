@@ -123,12 +123,13 @@ name (you may have to sign in again); at the end delete every `profile-` folder 
 - **Keys only:** Tab, Shift+Tab, Enter, Space, Escape, arrows. No click, no `focus()`, no `fill()`, no
   scrolling by script.
 - **Read a link's name and address before Enter or a click**, and never press it on one that signs out,
-  unsubscribes or confirms: the guard lets every GET through. An address comes with the names in its query,
-  never their values: when name and address do not say what it does, do not press it.
+  unsubscribes or confirms: the guard lets every GET through. An address comes with its plain
+  words alone, and `…` for all that could be a code: when name and address do not say what it does, do not press it.
 - **Every stop is looked at.** `press` pictures each stop that is covered, is out of sight, or seems to look the
   same with and without the focus (`ring: false`: a ring may still stand on something beside it). A log of names
   and roles looks fine while the button is hidden behind a menu. Open those pictures, count them, and see whether
-  the order follows the page. What stands in a box comes back as `[typed]`.
+  the order follows the page. What stands in a box comes back as `[typed]`,
+  and so does the same word or digit anywhere else.
 - **At each thing that opens:** does the focus go in, does it stay in while it has to, does Escape close it,
   does the focus come back, and does it close when the focus leaves it.
 - **The cookie question:** do the job first with it unanswered, as a new visitor meets it. Then answer Reject
@@ -161,8 +162,9 @@ what you measured ("white on the lightest part of the photo, 2.1:1 against 4.5")
   clear the way and measure again, or judge from its picture, or give `NOT CHECKED`. `notRead` names what it
   cannot read (a filled box, a list to choose from, words that a style adds): measure the rest in smaller pieces,
   and judge these from the picture. `leftOut` names words it took for hidden: look whether they can be seen.
-  Before you believe a number under the limit, open its picture: nothing may lie over the words, no menu or
-  window may be open.
+  Open the picture of every number. Under the limit: nothing may lie over the words, no menu or window may be
+  open. Over it: every word you see must be in `words`, or be named in `notRead` or `leftOut`, and none may fade.
+  To judge from a picture, read both colors from it: `require('<the tools>').ratio([r, g, b], [r, g, b])`.
 - **What you open, you scan.** After a menu, a window or a level inside a menu is open, run `t.scan(page)`, or
   `t.scan(page, "<selector>")` for that part: the checker never saw it. Open a header menu by key and read its
   `aria-expanded` before you scan, because a click after pointing shuts it again.
@@ -183,7 +185,8 @@ Each one has:
 
 1. **What was seen**, in one sentence that a shop owner understands.
 2. **The measurement**: "1.15:1 against 4.5", "11 presses of Tab and no visible focus". Never "low contrast".
-3. **The place**: the whole address, the width, and the element as the checker or the page names it.
+3. **The place**: the whole address, the width, and the element: its place as `scan` gives it, and
+   its words.
 4. **The picture**: its path. Open it before you cite it.
 5. **The browser**, and whether the other two show the same.
 6. **The rule**, by its ACC id. Where one asks more than WCAG 2.2 AA, a miss is never called a

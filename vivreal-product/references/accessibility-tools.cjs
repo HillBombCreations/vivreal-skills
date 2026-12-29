@@ -28,28 +28,35 @@ const ratio = (one, other) => {
 
 const oneLine = (words) => words.replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim(); // as a name is made
 
-/** Shortens each piece that looks drawn by lot, and what follows a word such as `reset` in a path. */
-const short = (place) => place
-  .replace(/(\/(?:reset|invite|verify|confirm|unsubscribe|token|claim|magic|activate|join)[^/]*\/)[^/]+/gi, '$1\u2026')
-  .replace(/[\w.~-]{16,}/g, (piece) => {
-    const byLot = /\w{20}/.test(piece) || (/\w{16}/.test(piece) && /\d/.test(piece)) || /^[\da-f-]{32,}$/i.test(piece)
-      || (/\d/.test(piece) && /[a-z]/.test(piece) && /[A-Z]/.test(piece));
-    return byLot ? `${piece.slice(0, 4)}\u2026` : piece;
-  });
-
-/** An address with the names in its query, never their values: a token can stand under any name. */
+/**
+ * An address without anything that could be a code or a typed word. Only plain small words get through, so a step or a
+ * name with a digit, a capital or a sign in it is `…`, and so is all that follows a word such as `reset`.
+ */
+const plainWords = /^[a-z]+(?:[-_][a-z]+)*(?:\.[a-z]{2,4})?$/;
 const address = (href) => {
-  let plain = href;
-  for (let k = 0; k < 5; k += 1) { try { plain = decodeURIComponent(plain); } catch { break; } } // one address can stand inside another
-  const [place, ...rest] = plain.split(/(?=[?#&;])/);
-  return short(place) + rest.map((part) => (part.includes('=') ? `${part.split('=')[0]}=\u2026` : short(part))).join('');
+  const [, kind = '', host = '', rest] = /^([a-z][a-z\d+.-]*:)?(\/\/[^/?#]*)?([^]*)$/i.exec(href.trim());
+  if (kind && !/^https?:$/i.test(kind)) return `${kind}\u2026`; // mailto:, tel:, data:
+  const [place] = /^[^?#&;]*/.exec(rest);
+  const more = rest.slice(place.length).split(/(?=[?#&;])/).filter(Boolean);
+  let secret = false;
+  const steps = place.split('/').map((step) => {
+    const said = !step || (!secret && plainWords.test(step)) ? step : '\u2026';
+    secret ||= /^(?:reset|invite|verify|confirm|unsubscribe|token|claim|magic|activate|join|code)/i.test(step);
+    return said;
+  });
+  return kind + host.replace(/^\/\/.*@/, '//') + steps.join('/') + more.map((part) => {
+    const name = part.slice(1).split('=')[0];
+    const value = part.includes('=');
+    if (part.length === 1) return part; // a link to `#` goes nowhere, and that is worth reading
+    return part[0] + (plainWords.test(name) && (value || (part[0] === '#' && !secret)) ? name : '\u2026') + (value ? '=\u2026' : '');
+  }).join('');
 };
 
 /** Cuts all that stands in a box out of some words. Longest first, so no end of it stays. */
 const cutter = (typed) => {
   const pieces = [...new Set(typed.map(oneLine))].filter(Boolean).sort((a, b) => b.length - a.length);
-  return (words) => pieces.reduce((left, piece) => left.split(piece).join('\ue000'), oneLine(words))
-    .replace(/\bhttps?:\/\/\S+/g, address).replace(/\ue000/g, '[typed]');
+  return (words) => pieces.reduce((left, piece) => left.replace(new RegExp(piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '\ue000'), oneLine(words))
+    .replace(/\bhttps?:\/\/\S+/gi, address).replace(/(?<![\w@/.-])(?:[\w-]+\.)+[a-z]{2,}\/\S+/gi, (bare) => address(`//${bare}`).slice(2)).replace(/\ue000/g, '[typed]');
 };
 
 /* ---- these run in the page ---- */
@@ -88,7 +95,7 @@ const readWords = (el, hint) => {
       if (!(escapes && style.position === 'static') && style.display !== 'inline') {
         escapes = false;
         if (style.overflowX !== 'visible') {
-          const dots = (style.textOverflow === 'ellipsis' && right > box.right) || !['none', undefined].includes(style.webkitLineClamp);
+          const dots = (style.textOverflow === 'ellipsis' && right > box.right) || (!['none', undefined].includes(style.webkitLineClamp) && n.scrollHeight > n.clientHeight + 1);
           left = Math.max(left, box.left);
           right = Math.min(right, box.right - (dots ? 2 * parseFloat(style.fontSize) : 0)); // nothing is painted behind the three dots
         }
@@ -151,15 +158,16 @@ const readWords = (el, hint) => {
     for (const n of [el, ...el.querySelectorAll('*')]) {
       const tag = n.tagName.toLowerCase();
       const box = n.matches('select, iframe, object, embed') || (n.matches('textarea') && (n.value || n.placeholder))
-        || (n.matches('input') && !noWords.includes(n.type) && (n.value || n.placeholder || always.includes(n.type)));
+        || (n.matches('input') && !noWords.includes(n.type) && (n.value || n.placeholder || always.includes(n.type)))
+        || n.matches('canvas') || (n.matches('img') && n.alt && n.complete && !n.naturalWidth);
       if (box && shown(n)) unread.add(`<${tag}>`);
       if (!(n instanceof HTMLElement)) continue;
       const style = getComputedStyle(n);
       for (const which of ['::before', '::after']) {
         const made = getComputedStyle(n, which);
         const words = made.content.replace(/url\((?:"[^"]*"|[^)]*)\)/g, '').replace(/\/\s*"(?:[^"\\]|\\.)*"\s*$/, ''); // no picture, and not what is only said
-        const some = (words.match(/"(?:[^"\\]|\\.)*"/g) || []).some((x) => /[\p{L}\p{N}]/u.test(x)) || /\b(counters?|attr)\(/.test(words);
-        if (some && made.display !== 'none' && made.visibility === 'visible' && parseFloat(made.opacity) && shown(n)) unread.add(`<${tag}>${which}`);
+        const some = (words.match(/"(?:[^"\\]|\\.)*"/g) || []).some((x) => /[\p{L}\p{N}\p{Sc}]/u.test(x)) || /\b(counters?|attr)\(/.test(words);
+        if (some && made.display !== 'none' && made.visibility === 'visible' && parseFloat(made.opacity) && (shown(n) || (made.position === 'absolute' && opacity(n) && !n.offsetWidth))) unread.add(`<${tag}>${which}`);
       }
       for (const which of ['::first-line', '::first-letter', ...(style.display === 'list-item' ? ['::marker'] : [])]) {
         const own = fillOf(getComputedStyle(n, which));
@@ -223,7 +231,7 @@ const paint = async (el, how) => {
   };
   parts.forEach((part, n) => { CSS.highlights.delete(`a11y-${n}`); part.from.removeAttribute('data-a11y-part'); });
   if (!how) {
-    await lay([`${each}{transition:none!important}`]); // first the colors, at once: words with a transition of their own would fade back in
+    await lay([`${each},${all}::placeholder,${all} *::placeholder{transition:none!important}`]); // first the colors, at once: words with a transition of their own would fade back in
     await lay([]);
     el.removeAttribute('data-a11y-words');
     return true;
@@ -285,6 +293,7 @@ const readLook = (el) => {
 
 const pixel = (png, spot) => [...png.data.subarray(spot, spot + 3)];
 const same = (one, other) => one.every((c, k) => Math.abs(c - other[k]) <= 3);
+const step = (one, other) => one.some((c, k) => Math.abs(c - other[k]) > 24);
 
 /**
  * Whether a thing and the edge around it look the same in two pictures, one with the focus and one after it went
@@ -387,7 +396,7 @@ module.exports = function tools(workFolder, run) {
     const now = await el.evaluate(readWords, hint);
     if (now.away) return none('it went away while it was measured');
     for (const part of now.parts) part.words = cut(part.words);
-    Object.assign(out, { words: now.parts.map((part) => part.words).join(' ').slice(0, 70), picture: await picture(page, out.name) });
+    Object.assign(out, { words: now.parts.map((part) => part.words).join(' ').slice(0, 300), picture: await picture(page, out.name) });
     if (now.leftOut.length) out.leftOut = now.leftOut.slice(0, 5).map((words) => cut(words).slice(0, 40));
     if (now.unread.length) out.notRead = now.unread.slice(0, 5);
     if (now.bar) return none(`not all of its words can be measured: ${now.bar}`); // nor could a closed part be left as it was
@@ -430,7 +439,7 @@ module.exports = function tools(workFolder, run) {
             const painted = pixel(probe, spot);
             if (same(behind, painted)) { unseen += 1; continue; }
             const beside = [x > 0 && spot - 4, x < ground.width - 1 && spot + 4, y > 0 && spot - ground.width * 4, y < ground.height - 1 && spot + ground.width * 4];
-            if (beside.some((at) => at !== false && !same(painted, pixel(probe, at)))) { edges += 1; continue; } // half covered: a mix of two colors
+            if (beside.some((at) => at !== false && step(painted, pixel(probe, at)))) { edges += 1; continue; } // half covered: a mix of two colors
             const drawn = pixel(ink, spot);
             const found = ratio(drawn, behind);
             if (!worst || found / need < worst.lowest / worst.need) worst = { lowest: found, need, size: `${Math.round(part.size * 100) / 100}px ${part.weight}`, color: drawn, ground: behind, part: part.words };
@@ -462,7 +471,7 @@ module.exports = function tools(workFolder, run) {
     }
     if (!tag) return { says };
     return redact({
-      says, text: cut(text).slice(0, 60) || undefined, href: href && address(cut(href)), ...rest,
+      says, text: cut(text).slice(0, 60) || undefined, href: href && cut(address(href)), ...rest,
       covered: covered && `${covered[0]} "${cut(covered[1]).slice(0, 30)}"`,
     });
   }
@@ -482,7 +491,10 @@ module.exports = function tools(workFolder, run) {
     for (let n = 1; n <= times; n += 1) {
       await page.keyboard.press(key);
       await page.waitForTimeout(150);
-      const stop = { n, ...(await focus(page)) };
+      let stop;
+      for (let k = 0; !stop; k += 1) {
+        try { stop = { n, ...(await focus(page)) }; } catch (err) { if (k > 2 || !/context was destroyed|navigation/i.test(err.message)) throw err; await page.waitForLoadState(); }
+      }
       const shot = await page.screenshot();
       const png = PNG.sync.read(shot);
       if (last?.look) {
@@ -507,21 +519,14 @@ module.exports = function tools(workFolder, run) {
    */
   async function scan(page, part) {
     if (!(await page.evaluate(() => Boolean(window.axe)))) await page.evaluate(fromHq('axe-core').source);
-    const cut = cutter(await page.evaluate(readTyped));
-    const clean = (place) => place.replace(/"((?:[^"\\]|\\.)*)"/g, (all, words) => { // a place can be named by what stands in a box
-      const plain = words.replace(/\\(.)/g, '$1');
-      const left = short(cut(plain));
-      return left === oneLine(plain) ? all : `"${left}"`;
-    });
-    const found = await page.evaluate(async ({ part: where, tags }) => {
+    return page.evaluate(async ({ part: where, tags }) => {
       const ran = await window.axe.run(where ? { include: [[where]] } : document, {
         runOnly: { type: 'tag', values: tags }, rules: { 'aria-dialog-name': { enabled: true } }, resultTypes: ['violations', 'incomplete'],
+        ancestry: true, // a place by where it stands: the checker's own names repeat addresses, ids and what stands in a box
       });
-      const list = (rules) => rules.map((rule) => ({ rule: rule.id, says: rule.help, count: rule.nodes.length, places: rule.nodes.slice(0, 10).map((node) => node.target.join(' ')) }));
+      const list = (rules) => rules.map((rule) => ({ rule: rule.id, says: rule.help, count: rule.nodes.length, places: rule.nodes.slice(0, 10).map((node) => node.ancestry.join(' ')) }));
       return { faults: list(ran.violations), toJudge: list(ran.incomplete) };
     }, { part, tags: TAGS });
-    for (const rule of [...found.faults, ...found.toJudge]) rule.places = rule.places.map(clean);
-    return found;
   }
 
   return { open, close, picture, measure, focus, press, scan };
@@ -573,6 +578,12 @@ const WORDS = {
   behind: ['<style>@keyframes by{from{background:#fff}to{background:#555}}#band{animation:by 1s linear infinite alternate}</style><div id="band"><p id="behind">Words on a ground that changes</p></div>', /behind the words moves/],
   painted: ['<p id="painted" style="background:linear-gradient(90deg,red,blue);-webkit-background-clip:text;background-clip:text;color:transparent">Painted words</p>', /are painted/],
   smaller: ['<div style="transform:scale(.5);transform-origin:0 0"><p id="smaller" style="color:#888;font-size:26px;margin:0">Big words drawn small</p></div>', 3.54],
+  fading: ['<div style="position:relative"><p id="fading" style="color:#222;margin:0">Words that fade out at the foot<br>of what can be seen<br>of a longer text</p><i style="position:absolute;inset:auto 0 0;height:48px;background:linear-gradient(transparent,#fff)"></i></div>', (found) => found.lowest < 2],
+  masked: ['<p id="masked" style="color:#222;width:200px;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)">Words that fade out at their end</p>', /too see-through/],
+  clamped: ['<p id="clamped" style="color:#222">$ 12 <span style="color:#bbb;width:28px;overflow:hidden;display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">Tea</span></p>', (found) => found.lowest < 2 || /cannot be measured/.test(found.void)], // the second in WebKit
+  canvas: ['<p id="canvas">A drawing <canvas width="20" height="20"></canvas></p>', /not all of its words/],
+  broken: ['<p id="broken">A photo <img src="data:," alt="Two cakes"></p>', /not all of its words/],
+  price: ['<style>#price::before{content:"$";color:#ccc}</style><p id="price">12</p>', /not all of its words/],
   struck: ['<p id="struck" style="color:#777"><span style="text-decoration:line-through #777">Old price</span></p>', 4.47],
   dot: ['<div style="position:relative"><p id="dot" style="color:#777">Words with a round dot on them</p><i style="position:absolute;left:40.5px;top:7.3px;width:3px;height:3px;border-radius:50%;background:#111"></i></div>', 4.47],
   menu: ['<ul id="menu" style="padding:0;list-style:none"><li><a href="#x" style="color:#222;transition:color .8s">A menu</a></li></ul>', 15.9],
@@ -595,7 +606,8 @@ async function selfTest(folder, browsers) {
   const server = require('http').createServer((req, res) => {
     seen.push(`${req.method} ${req.url}`);
     res.setHeader('content-type', 'text/html');
-    if (req.url === '/words') {
+    if (req.url === '/slow') setTimeout(() => res.end(`${HEAD}<main><a href="/slow">Next page</a></main></body></html>`), 90 + (seen.length % 5) * 35); // while the tool reads the old page
+    else if (req.url === '/words') {
       res.setHeader('content-security-policy', "script-src 'none'"); // some live pages are as strict
       res.end(`${HEAD}<main><h1>Words</h1>${Object.values(WORDS).map(([html]) => html).join('\n')}</main></body></html>`);
     } else res.end(PAGE);
@@ -632,7 +644,10 @@ async function selfTest(folder, browsers) {
           given[id] = await t.focus(page);
         }
         assert.match(given.end.says, /link "Account"/);
-        assert.deepEqual([given.end.href, given.nested.href], ['/account?token=[redacted]', '/a?next=\u2026?token=\u2026'], 'the names stay');
+        assert.deepEqual([given.end.href, given.nested.href], ['/account?token=[redacted]', '/a?next=\u2026'], 'the names stay');
+        assert.deepEqual(['/auth/sign-out', '/s/Ab12', '/code/abc', '/search/a%20cup/2', '/go/%2Fb%3Ftoken%3Dx?d=100%', '/a?Ab12', '/a?t=1&b2=3', '?page=2', '#', '/verify/ab#cd', '#main', '#Ab1', 'https://a:b@shop.test/x9/menu', 'tel:+15550100'].map(address),
+          ['/auth/sign-out', '/s/\u2026', '/code/\u2026', '/search/\u2026/\u2026', '/go/\u2026?d=\u2026', '/a?\u2026', '/a?t=\u2026&\u2026=\u2026', '?page=\u2026', '#', '/verify/\u2026#\u2026', '#main', '#\u2026', 'https://shop.test/\u2026/menu', 'tel:\u2026'], 'only plain words of an address get through');
+        assert.equal(cutter(['Two cups'])('See shop.test/invite/ab and TWO CUPS, a@b.test/c'), 'See shop.test/invite/\u2026 and [typed], a@b.test/c');
         assert.match(given.row.says, /^row "Key .*\[typed\]/);
         assert.match(given['under-typed'].covered, /^div "\[typed\]"/);
         assert.match(given.host.says, /^div: .*cannot be read/);
@@ -645,7 +660,10 @@ async function selfTest(folder, browsers) {
         await page.locator('#marked').evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); CSS.highlights.set('own', new Highlight(range)); });
         for (const [id, [, expected, options]] of Object.entries(WORDS)) {
           const found = await t.measure(page, page.locator(`#${id}`), id, options);
-          if (typeof expected === 'number') {
+          if (typeof expected === 'function') {
+            assert.ok(expected(found), `${browser}, ${id}: ${JSON.stringify(found)}`);
+            assert.notEqual(found.enough, true, `${browser}, ${id}`);
+          } else if (typeof expected === 'number') {
             assert.ok(Math.abs(found.lowest - expected) <= 0.03, `${browser}, ${id}: ${expected}, not ${JSON.stringify(found)}`);
             assert.equal(found.enough, expected >= 4.5, `${browser}, ${id}`);
           } else {
@@ -664,10 +682,16 @@ async function selfTest(folder, browsers) {
         assert.match((await t.measure(page, page.locator('h1'), 'reload')).void, /went away/, `${browser}: nor does a page that loads again`);
         await page.waitForLoadState();
 
-        await page.locator('h1').evaluate((el) => { el.insertAdjacentHTML('afterend', '<div id="opened"><img src="data:,"><div role="dialog">A window with no name</div><input value="made-up value"></div>'); });
+        await page.locator('h1').evaluate((el) => { el.insertAdjacentHTML('afterend', '<div id="opened"><img src="data:,"><div role="dialog">A window with no name</div><input value="made-up value"><a id="made-up-id" href="/v?code=made-up"></a></div>'); });
         const { faults } = await t.scan(page, '#opened');
-        assert.deepEqual(faults.map((f) => f.rule).sort(), ['aria-dialog-name', 'image-alt', 'label'], 'what was opened is scanned as it stands');
+        assert.deepEqual(faults.map((f) => f.rule).sort(), ['aria-dialog-name', 'image-alt', 'label', 'link-name'], 'what was opened is scanned as it stands');
+        for (const { places } of faults) assert.equal(await page.locator(places[0]).count(), 1, `${browser}: a place leads to one thing: ${places[0]}`);
         assert.equal(/made-up/.test(JSON.stringify(faults)), false, JSON.stringify(faults));
+        for (let k = 0; k < 8; k += 1) {
+          await page.goto(`${home}/slow`);
+          await page.locator('a').evaluate((el) => el.focus());
+          assert.equal((await t.press(page, 1, 'enter', 'Enter')).length, 1, `${browser}: a press that loads a page still gives its stop`);
+        }
       } finally {
         await t.close(view);
       }
