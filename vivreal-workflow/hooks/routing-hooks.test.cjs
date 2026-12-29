@@ -728,6 +728,8 @@ fs.writeFileSync(
     "const mode = process.env.FAKE_AWS_MODE || 'ok';",
     "if (mode === 'notfound') { process.stderr.write('An error occurred (ResourceNotFoundException) when calling the GetSecretValue operation'); process.exit(254); }",
     "if (mode === 'nocreds') { process.stderr.write('Unable to locate credentials. You can configure credentials by running \"aws configure\".'); process.exit(253); }",
+    "if (mode === 'deadkey') { process.stderr.write('An error occurred (UnrecognizedClientException) when calling the GetSecretValue operation: The security token included in the request is invalid.'); process.exit(254); }",
+    "if (mode === 'expired') { process.stderr.write('An error occurred (ExpiredTokenException) when calling the GetSecretValue operation: The security token included in the request is expired'); process.exit(254); }",
     "if (mode === 'nokey') { process.stdout.write(JSON.stringify({ OTHER: 'x' })); process.exit(0); }",
     "const id = process.argv[process.argv.indexOf('--secret-id') + 1];",
     "process.stdout.write(JSON.stringify({ NODE_AUTH_TOKEN: id === process.env.FAKE_WRITE_ID ? process.env.FAKE_WRITE_TOKEN : process.env.FAKE_TOKEN }));",
@@ -1098,6 +1100,20 @@ test('REFUSE: no AWS credentials is named as the missing part', () => {
   const r = runWrapper(tokenRoot({ packagesTokenSecret: SECRET_NAME }), 'npm', ['ci'], { FAKE_AWS_MODE: 'nocreds' });
   assert.match(r.stderr, /AWS credentials: sign in with your own identity/);
   assert.doesNotMatch(r.stderr, /Unable to locate credentials/, 'the aws CLI output was echoed');
+  assert.equal(r.child.hasToken, false);
+});
+
+test('REFUSE: an AWS key that was switched off is named as that, with who to ask, never as a sign-in that ran out', () => {
+  const r = runWrapper(tokenRoot({ packagesTokenSecret: SECRET_NAME }), 'npm', ['ci'], { FAKE_AWS_MODE: 'deadkey' });
+  assert.match(r.stderr, /the AWS key on this machine was switched off, deleted or mistyped; ask an owner for an AWS sign-in of your own/);
+  assert.doesNotMatch(r.stderr, /security token included/, 'the aws CLI output was echoed');
+  assert.equal(r.child.hasToken, false);
+});
+
+test('ALLOW: a session that ran out still says to sign in again, never that a key was switched off', () => {
+  const r = runWrapper(tokenRoot({ packagesTokenSecret: SECRET_NAME }), 'npm', ['ci'], { FAKE_AWS_MODE: 'expired' });
+  assert.match(r.stderr, /AWS credentials: sign in with your own identity/);
+  assert.doesNotMatch(r.stderr, /switched off/);
   assert.equal(r.child.hasToken, false);
 });
 

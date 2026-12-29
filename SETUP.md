@@ -56,7 +56,9 @@ aws configure sso        # or `aws configure`, with your OWN identity as the def
 claude                   # Claude Code's own sign-in
 ```
 
-Never a shared key, and never a token pasted into a chat. Publishing a package needs `write:packages` as well, and
+Never a shared key, and never a token pasted into a chat. An owner makes your AWS sign-in, with two-step sign-in. When
+a tool says the AWS key on this machine was switched off (`InvalidClientTokenId`, `UnrecognizedClientException`), ask an
+owner for one of your own; signing in again with the old key does not help. Publishing a package needs `write:packages` as well, and
 only on the machine that publishes.
 
 Then point the browser tool's output folder outside every clone, once per machine, so the Playwright MCP never
