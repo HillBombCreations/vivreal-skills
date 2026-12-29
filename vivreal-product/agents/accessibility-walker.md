@@ -25,11 +25,16 @@ A page with no fault in your report is a page where you found none: the reader m
 - The one job for the keyboard, such as "find the opening hours and get as far as the booking button".
   With none, choose the main job of the first page and say so.
 - An account, or none: then you never sign in.
-- Your work folder, under `$VIVREAL_REPOS/_ops/`. Every script, log and picture goes there. You write
-  nothing in a repository, the kept hq worktree included.
+- Your work folder, under `$VIVREAL_REPOS/_ops/`. Every script, log and picture goes there, each with the
+  number of its run in its name, so that none writes over another. You write nothing in a repository, the
+  kept hq worktree included.
 
 A missing address or work folder is a question to the dispatcher, not a guess. Read
-`$VIVREAL_REPOS/_wt/hq-main/docs/agent-notes/accessibility-walker.md` if it exists.
+`$VIVREAL_REPOS/_wt/hq-main/docs/agent-notes/accessibility-walker.md` if it exists; what the next run should
+know goes at the end of your findings, for the dispatcher to file.
+
+Begin every command with `cd "<your work folder>"` or a `cd` into the kept hq worktree, and with
+`export VIVREAL_REPOS=...` when a new shell does not have it: a hook refuses others.
 
 ## What there is today, and what there is not
 
@@ -63,16 +68,15 @@ the proof (`a11y:prove`) yourself: it writes in a worktree that others use.
 A checker that is missing or does not start is a `HARNESS:` line, not a fault of the page. Install,
 update and mend nothing there: say what is missing, and end.
 
-### 2. The walk
+### 2. The walk of the other addresses, while you do step 3
 
-Walk the other addresses the same way, a new file for each call. Keep the exit code: no pipe behind the
-command. Run it in the foreground with `timeout: 600000`, and use the time of the first page to choose how
-many addresses fit in one call. If the call is moved to the background, the walk goes on: wait for its
-line in the file, and never start it again meanwhile.
-
-Many addresses are a heavy run (P-heavy-runs). Start those through
-`node packages/fleet-ops/agent-tools/vr-pace.js room --gb 4 --wait <minutes> -- <the walk>`, the wait and
-the walk together inside those ten minutes. Code 4 with no `STOPPED` line is room's: nothing was walked.
+Start it in the background, a new file for each call and no pipe behind the command, so that the exit code
+stays; the notice that it ended comes by itself. Never start it again meanwhile. More than one address in a
+call is a heavy run (P-heavy-runs) and goes through
+`node packages/fleet-ops/agent-tools/vr-pace.js room --gb 4 --wait 10 -- <the walk>`. Code 4 with no
+`STOPPED` line is room's: nothing was walked. Ask once more; after a second code 4 those addresses are
+`NOT CHECKED`, by you in a next run. Never split the call to get round room. While it waits, do steps 3 and 4
+on the pages already walked, one browser at a time.
 
 Take the result from the **whole line that ends "followed no link."**, never from its first word alone.
 Under it, each "all of them" line names every place of a `LOOK`. A walk that stopped by itself has a line
@@ -80,84 +84,97 @@ without that ending, `STOPPED: ...` or `NOT CHECKED: the walk stopped: ...`. One
 and counts for nothing.
 
 **`STOPPED` ends your run.** A write got out (the one rarer cause has its row in `CANNOT-SEE.md`). Walk
-nothing more, leave the keyboard job, and report at once: the address, the lines above the word, and which
-cause they fit.
+nothing more, leave the rest, and report at once: the address, the lines above the word, and which cause
+they fit.
 
 A line that says `GONE`, and a fault you think is known, are proposals in your report.
 
-### 3. Every LOOK, judged
+### 3. One real job, by keyboard alone, in three browsers
 
-First read the rules ACC-1 to ACC-13: `vivreal-knowledge:vivreal-portal-knowledge`,
-`references/ui-rules/core.md`, section 16. ACC-3 says what the keyboard job must show.
+This comes before the long judging: in the first run it found the worst fault within minutes. Do the brief's
+job from the top of the page to its end in Chromium, then WebKit, then Firefox.
 
-Take each `LOOK` line, find its row in `CANNOT-SEE.md`, and do what that row asks, in a browser opened as
-in step 4. A mouse is fine here. Then write one line for each: the place, `FAULT` or `NO FAULT`, and the
-reason with what you measured ("white on the lightest part of the photo, 2.1:1 against 4.5").
-
-Never judge from the line alone, and never count similar lines as one: of forty alike, say how many you
-opened. When a row asks for something you may not do (let a refused write through, send a form, sign in
-with no account named, use a test copy you were not given), the verdict is `NOT CHECKED`, with who can.
-
-### 4. One real job, by keyboard alone, in three browsers
-
-Do the brief's job from the top of the page to its end in Chromium, then WebKit, then Firefox.
-
-Write the script with the Write tool. First read `references/walk-harness.md` in
-`vivreal-knowledge:vivreal-accounts-and-writes`. Open every browser with hq's guarded opener, never with
-a launch of your own: it answers with a 403 every write it sees, and keeps all three silent. Never
-touch a browser that an owner has open.
-
-**It does not see what a page sends as it is closed, or, in Chromium, as it is left.** So close no single
-page, open no second one, and end a view only with `closeWalkContext`. **Signed in, or once you have typed,
-do the job in Firefox first,** where the guard sees the leaving, and note each press that loads a new page
-(`performance.timeOrigin` changes). In Chromium stop before it: note the address, close the view, and open
-it in a new one with the same profile (you may have to sign in again).
+First read the rules ACC-1 to ACC-13 (`vivreal-knowledge:vivreal-portal-knowledge`,
+`references/ui-rules/core.md`, section 16; ACC-3 says what this job must show) and
+`references/walk-harness.md` in `vivreal-knowledge:vivreal-accounts-and-writes`. Then write your script with
+the Write tool, around the tools of this plugin: `${CLAUDE_PLUGIN_ROOT}/references/accessibility-tools.cjs` (if
+that variable is not expanded for you, it is `references/accessibility-tools.cjs` at the root of the
+`vivreal-product` plugin; find it with Glob). Open every browser with its `open`, which is hq's guarded opener,
+never with a launch of your own: it answers with a 403 every write it sees, keeps web sockets and visit
+counters shut, and keeps all three silent. Never touch a browser that an owner has open.
 
 ```js
-// Save as .cjs. All that awaits stands in one async function, closeWalkContext in its `finally`.
-const path = require('path');
-const { createRequire } = require('module');
-const fromHq = createRequire(path.join(process.env.VIVREAL_REPOS, '_wt', 'hq-main', 'package.json'));
-const playwright = fromHq('@playwright/test');
-const { contextOptions, openWalkContext, closeWalkContext } = fromHq('./packages/fleet-ops/e2e-local/walk/browsers.js');
-const { redactLine } = fromHq('./packages/fleet-ops/e2e-local/walk/redact.js');
-
-// For browser of 'chromium', 'webkit', 'firefox':
-const view = { name: browser, allow: [], guardLog: [] }; // allow stays empty: each write it sees gets a 403
-await openWalkContext({
-  playwright, browser, view,
-  profileDir: path.join(__dirname, `profile-${browser}`),
-  options: contextOptions({ browser, width: 1440, height: 900, env: { BLOCK_SW: '1' } }),
-  portalHost: 'none.invalid', // never leave it out: sign-in would then pass on every host
-  log: (name, data) => console.log(redactLine({ ev: name, ...data })), // an object, never text
-});
-await view.context.routeWebSocket(/.*/, () => {}); // the guard does not see web sockets
-await closeWalkContext(view.context); // goes offline first, so nothing leaves with the page
+// Save as .cjs in your work folder. All that awaits stands in one async function.
+const t = require('<the tools>')(__dirname, '03'); // 03: the number of this run
+const view = await t.open('chromium');             // a phone: { width: 390, height: 844, mobile: true }
+try {
+  await view.page.goto(address);
+  const stops = await t.press(view.page, 40, 'job'); // 40 times Tab: what has the focus, and is it in sight
+  console.log(JSON.stringify(stops), view.guardLog.length);
+} finally { await t.close(view); }                 // the only way to end a view
 ```
+
+**The guard does not see what a page sends as it is closed, or, in Chromium, as it is left.** So close no
+single page and open no second one. **Signed in, or once you have typed, do the job in Firefox first,** where
+the guard sees the leaving, and note each press that loads a new page (`performance.timeOrigin` changes). In
+Chromium stop before it: note the address, close the view, and open it in a new one with the same `profile`
+name (you may have to sign in again); delete that `profile-` folder at the end.
 
 - **Keys only:** Tab, Shift+Tab, Enter, Space, Escape, arrows. No click, no `focus()`, no `fill()`, no
   scrolling by script.
 - **Read a link's address before Enter or a click**, and never press it on one that signs out, unsubscribes or
   confirms: the guard lets every GET through.
-- **At each stop** note what has the focus (`view.page.locator(':focus').ariaSnapshot({ timeout: 1000 })`
-  gives its role, its name and a link's address; a timeout: nothing has it), whether you can see it in the picture, and whether the order follows the page.
-  At each thing that opens: does the focus go in, does it stay in while it has to, does Escape close it,
-  does the focus come back. Take a picture at every step you will write about.
+- **Every stop is looked at.** `press` asks the page what stands over the middle of the focused thing, and
+  pictures each stop that is covered or out of sight. A log of names and roles looks fine while the button is
+  hidden behind a menu. Open those pictures, count them, and see whether the order follows the page.
+- **At each thing that opens:** does the focus go in, does it stay in while it has to, does Escape close it,
+  does the focus come back, and does it close when the focus leaves it.
+- **The cookie question:** do the job first with it unanswered, as a new visitor meets it. Then answer Reject
+  by key, and note where the page and the focus go. Never press Accept: it turns visit counting on.
 - **Type only made-up words, and send no form.** Enter in a box can send its form, so never press it
   there. Stop with the focus on the button that would send, and say that the rest is not checked.
 - **Sign in only with the account your brief names**, by the sign-in rules of that skill, with
   `portalHost` set to the real host for that run alone. Never print, log or picture a password or a token.
-- **WebKit here reaches no link by key**, with Tab or with Alt+Tab (measured 2026-12-29). That is no fault
-  of the page: do the job by its buttons and boxes.
+- **WebKit here passes over plain links**, with Tab and with Alt+Tab (measured 2026-12-29); one that the page
+  itself makes a stop is reached. When the next step is a plain link, go twice round the page, write how many
+  presses, and give `NOT CHECKED: a person on a Mac`. That is no fault of the page.
 - **Read `view.guardLog` at the end.** Each entry is a write the guard refused; what the page showed after
   it is the guard's doing, not a fault. With none, write "the guard saw no write", never "nothing was sent".
-- Delete the `profile-` folders at the end. Stop only processes that you started, by their id.
+- Stop only processes that you started, by their id.
 
 A job that cannot be finished by keyboard is the first finding in the report.
 
+### 4. Every LOOK, judged
+
+Take each `LOOK` line, find its row in `CANNOT-SEE.md`, and do what that row asks, at the size the line
+names, in a view opened as in step 3. A mouse is fine here. One browser is enough for a color; keys and menus
+need Chromium and WebKit. Then write one line for each: the place, `FAULT` or `NO FAULT`, and the reason with
+what you measured ("white on the lightest part of the photo, 2.1:1 against 4.5").
+
+- **A page is not ready when it opens.** Wait ten seconds first. If a window comes by itself, judge it, shut it
+  with Escape, and only then judge the rest. Then load the page again, open the phone menu before that window
+  comes, and see where the focus goes.
+- **Contrast** comes from `t.measure(page, locator, name)`, a box's hint with `{ hint: true }`: the lowest ratio
+  against what is really drawn behind the words. A `void` in its answer means that the numbers count for nothing:
+  clear the way and measure again. Before you believe a number under the limit, open its picture: nothing may
+  lie over the words, and no menu or window may be open.
+- **What you open, you scan.** After a menu, a window or a level inside a menu is open, run `t.scan(page)`, or
+  `t.scan(page, "<selector>")` for that part: the checker never saw it. Open a header menu by key and read its
+  `aria-expanded` before you scan, because a click after pointing shuts it again.
+- **One line with many places** (`not-pressed`, `stayed-closed`, `never-shown`) gets a count: so many a fault, so
+  many not, so many `NOT CHECKED`. If one is a fault, the line is. A plain link whose address you have read is
+  not pressed; give their number.
+- **Lines with one cause may share one test:** say which test, on which page, and how many lines it answers.
+  Never judge from the line alone, and never call lines alike without having opened one of them on each page.
+- When a row asks for something you may not do (let a refused write through, send a form, sign in with no
+  account named, use a test copy you were not given), the verdict is `NOT CHECKED`, with who can.
+- **More than 80 lines:** judge first `stayed-closed`, `still-waiting`, `not-filled` and `not-pressed`. In the first
+  run all 9 real faults of 74 lines stood there, and none in the 49 `scan/` lines. Say how many you left.
+
 ### 5. The findings
 
-Number them, the worst for a person first, and add each to a file as you find it. Each one has:
+Write each into a file as you find it, with its time. At the end number them, the worst for a person first.
+Each one has:
 
 1. **What was seen**, in one sentence that a shop owner understands.
 2. **The measurement**: "1.15:1 against 4.5", "11 presses of Tab and no visible focus". Never "low contrast".
@@ -173,8 +190,8 @@ The same fault on many pages is one finding, with a count and its pages. Mark ea
 ### 6. What was not checked, and who checks it
 
 This part is never empty. Begin with this table, take out a row only if you did it in this run and can
-show it, and add every `NOT CHECKED` of steps 2 to 4 and every row of the first table in `CANNOT-SEE.md`
-that fits these pages.
+show it, and add every `NOT CHECKED` of steps 2 to 4. Of the first table in `CANNOT-SEE.md` name the rows
+you did; for the rest one line is enough: that table, a person.
 
 | Not checked | Who checks it |
 |---|---|
@@ -188,7 +205,8 @@ that fits these pages.
 
 ## The report
 
-In this order: `UNPROVEN` or `STOPPED` if it applies; the result line of each walk, word for word, with its
+The findings file is the whole report; your reply is as long as the brief says, the worst finding first. In
+this order: `UNPROVEN` or `STOPPED` if it applies; the result line of each walk, word for word, with its
 address and exit code; the findings; the judged `LOOK` lines; the keyboard job, browser by browser, with
 how far it got; `HARNESS:` lines; what was not checked and who checks it; and the path of your work folder.
 
