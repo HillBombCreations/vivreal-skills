@@ -138,7 +138,11 @@ function resolvePackagesToken(env, kind) {
     if (/ResourceNotFoundException|can't find the specified secret/i.test(err)) {
       return { missing: `the shared ${label} packages token secret does not exist` };
     }
-    if (/Unable to locate credentials|ExpiredToken|InvalidClientTokenId|UnrecognizedClientException|SSO session|token has expired|could not be found/i.test(err)) {
+    // AWS answers these two when the key itself is off or gone; signing in again with the same key cannot help.
+    if (/InvalidClientTokenId|UnrecognizedClientException/.test(err)) {
+      return { missing: 'AWS key: the AWS key on this machine was switched off, deleted or mistyped; ask an owner for an AWS sign-in of your own, then `aws configure sso` (plain `aws configure` only if an owner gave you a key). Use no other key or profile meanwhile' };
+    }
+    if (/Unable to locate credentials|ExpiredToken|SSO session|SSO Token|token has expired|session has expired|could not be found/i.test(err)) {
       return { missing: 'AWS credentials: sign in with your own identity (`aws sso login` or `aws configure`)' };
     }
     if (/AccessDenied/i.test(err)) return { missing: `AWS access: your identity cannot read the shared ${label} packages token secret` };
